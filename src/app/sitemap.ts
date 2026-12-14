@@ -1,0 +1,47 @@
+import type { MetadataRoute } from "next";
+import { ALL_PROJECTS } from "@/data/career";
+import { getPublicPosts } from "@/lib/posts";
+import { getSiteUrl, toDate } from "@/lib/site";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const siteUrl = getSiteUrl();
+  const posts = await getPublicPosts();
+
+  const staticEntries: MetadataRoute.Sitemap = [
+    {
+      url: `${siteUrl}/`,
+      changeFrequency: "weekly",
+      priority: 1,
+    },
+    {
+      url: `${siteUrl}/about`,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/projects`,
+      changeFrequency: "monthly",
+      priority: 0.9,
+    },
+    {
+      url: `${siteUrl}/blog`,
+      changeFrequency: "daily",
+      priority: 0.9,
+    },
+  ];
+
+  const projectEntries: MetadataRoute.Sitemap = ALL_PROJECTS.map((project) => ({
+    url: `${siteUrl}/projects/${project.slug}`,
+    changeFrequency: "monthly",
+    priority: project.featured ? 0.85 : 0.75,
+  }));
+
+  const postEntries: MetadataRoute.Sitemap = posts.map((post) => ({
+    url: `${siteUrl}/blog/${post.slug}`,
+    lastModified: toDate(post.updatedAt ?? post.publishedAt),
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
+
+  return [...staticEntries, ...projectEntries, ...postEntries];
+}

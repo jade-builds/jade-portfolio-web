@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { ProjectFilterClient } from "@/components/public/ProjectFilterClient";
+import { ALL_PROJECTS } from "@/data/career";
+import { getPublicPosts } from "@/lib/posts";
+
+export const metadata: Metadata = {
+  title: "Projects",
+  description:
+    "금융·MLOps·스마트팩토리·차량 HMI 실무 10선과 Career-OS·정적 생성기 개인 작업 2선의 문제 해결 및 검증 결과.",
+};
+
+export default async function ProjectsPage() {
+  const posts = await getPublicPosts();
+  const postCountByProjectId: Record<string, number> = {};
+
+  for (const post of posts) {
+    if (post.projectId) {
+      postCountByProjectId[post.projectId] =
+        (postCountByProjectId[post.projectId] ?? 0) + 1;
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl px-6 py-14 sm:py-20">
+      <header className="max-w-[760px]">
+        <p className="font-mono text-[11px] tracking-[0.16em] text-accent uppercase">
+          Engineering Case Studies · 12 Cases
+        </p>
+        <h1 className="mt-3 text-[28px] font-semibold leading-[1.3] tracking-tight text-ink sm:text-[36px]">
+          Projects &amp; Systems
+        </h1>
+        <p className="mt-3 text-[16px] leading-relaxed text-muted">
+          실무 프로젝트 10선과 개인 엔지니어링 시스템 2선입니다. 모든 사례는 문제 맥락, 아키텍처 트레이드오프, 실측 지표와 함께 검증 한계(Boundary)를 분리해 기록합니다.
+        </p>
+      </header>
+
+      <ProjectFilterClient
+        projects={ALL_PROJECTS}
+        postCountByProjectId={postCountByProjectId}
+      />
+    </div>
+  );
+}
