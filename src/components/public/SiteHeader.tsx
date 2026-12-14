@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLogo } from "./BrandLogo";
@@ -69,7 +70,18 @@ export function SiteHeader() {
             })}
           </nav>
 
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link
+              href="/workspace"
+              prefetch={false}
+              aria-label="Private Workspace"
+              title="Private Workspace"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-rule bg-canvas text-muted no-underline transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <Lock className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </div>
     </header>

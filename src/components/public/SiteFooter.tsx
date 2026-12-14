@@ -50,6 +50,13 @@ export function SiteFooter() {
           >
             RSS
           </a>
+          <Link
+            href="/workspace"
+            prefetch={false}
+            className="transition-colors hover:text-accent"
+          >
+            Workspace
+          </Link>
         </div>
       </div>
     </footer>
