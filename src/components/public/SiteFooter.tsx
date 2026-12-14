@@ -51,11 +51,18 @@ export function SiteFooter() {
             RSS
           </a>
           <Link
-            href="/workspace"
+            href="/workspace/interview"
             prefetch={false}
             className="transition-colors hover:text-accent"
           >
-            Workspace
+            Interview
+          </Link>
+          <Link
+            href="/workspace/jobs"
+            prefetch={false}
+            className="transition-colors hover:text-accent"
+          >
+            Jobs
           </Link>
         </div>
       </div>

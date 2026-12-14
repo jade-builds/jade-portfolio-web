@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock } from "lucide-react";
+import { Briefcase, Lock } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLogo } from "./BrandLogo";
@@ -34,6 +34,21 @@ const PUBLIC_NAV_ITEMS: readonly NavItem[] = [
     match: (pathname) => pathname === "/blog" || pathname.startsWith("/blog/"),
   },
 ];
+
+const WORKSPACE_ENTRY_LINKS = [
+  {
+    href: "/workspace/interview",
+    ariaLabel: "Private Interview Workspace",
+    title: "Interview Workspace",
+    Icon: Lock,
+  },
+  {
+    href: "/workspace/jobs",
+    ariaLabel: "Private Jobs CRM",
+    title: "Jobs CRM",
+    Icon: Briefcase,
+  },
+] as const;
 
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
@@ -72,15 +87,18 @@ export function SiteHeader() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Link
-              href="/workspace"
-              prefetch={false}
-              aria-label="Private Workspace"
-              title="Private Workspace"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-rule bg-canvas text-muted no-underline transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Lock className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            </Link>
+            {WORKSPACE_ENTRY_LINKS.map(({ href, ariaLabel, title, Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                prefetch={false}
+                aria-label={ariaLabel}
+                title={title}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-rule bg-canvas text-muted no-underline transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            ))}
           </div>
         </div>
       </div>
