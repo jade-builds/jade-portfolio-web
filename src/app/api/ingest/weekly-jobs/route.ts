@@ -7,6 +7,7 @@ import {
 } from "@/db/schema";
 import {
   INGEST_NO_STORE_HEADERS,
+  isProtectedAppliedJob,
   normalizeCompany,
   normalizeJobNumber,
   normalizeJobStatus,
@@ -440,7 +441,8 @@ export async function POST(request: Request) {
   let updated = 0;
   let skippedDuplicates = 0;
   const items: Array<{
-    action: "inserted" | "updated" | "skipped_duplicate";
+    action: "inserted" | "updated" | "skipped_duplicate" | "skipped";
+    reason?: "already_applied_protected";
     id: string;
     title: string;
     company: string;
@@ -505,22 +507,39 @@ export async function POST(request: Request) {
         continue;
       }
 
-      if (!shouldUpsert) {
+      const existing = match.row;
+
+      // Never overwrite already-applied, in-progress, or finalized records during weekly_sync.
+      if (mode === "weekly_sync" && isProtectedAppliedJob(existing)) {
         skippedDuplicates += 1;
         items.push({
-          action: "skipped_duplicate",
-          id: match.row.id,
-          title: match.row.title,
-          company: match.row.company,
-          position: match.row.position,
-          normalized_url: match.row.normalizedUrl,
+          action: "skipped",
+          reason: "already_applied_protected",
+          id: existing.id,
+          title: existing.title,
+          company: existing.company,
+          position: existing.position,
+          normalized_url: existing.normalizedUrl,
           match_tier: match.tier,
           match_reason: match.reason,
         });
         continue;
       }
 
-      const existing = match.row;
+      if (!shouldUpsert) {
+        skippedDuplicates += 1;
+        items.push({
+          action: "skipped_duplicate",
+          id: existing.id,
+          title: existing.title,
+          company: existing.company,
+          position: existing.position,
+          normalized_url: existing.normalizedUrl,
+          match_tier: match.tier,
+          match_reason: match.reason,
+        });
+        continue;
+      }
       const canSetNotionId =
         !existing.notionPageId &&
         cand.notion_page_id &&

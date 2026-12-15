@@ -272,3 +272,109 @@ export function normalizeJobStatus(
   const cleaned = unescapeNotionMarkdown(String(rawStatus)).trim().toLowerCase();
   return STATUS_ALIASES.get(cleaned) ?? fallback;
 }
+
+export const PROTECTED_APPLIED_STATUSES = [
+  "지원 완료",
+  "서류 합격",
+  "서류 불합격",
+  "면접 진행",
+  "최종 합격",
+  "지원 철회",
+  "applied",
+  "assignment",
+  "rejected",
+  "interview",
+  "offer",
+  "withdrawn",
+] as const;
+
+const PROTECTED_RAW_STATUS_SET = new Set<string>([
+  ...PROTECTED_APPLIED_STATUSES.map((status) => status.toLowerCase()),
+  "지원완료",
+  "서류합격",
+  "서류불합격",
+  "면접진행",
+  "최종합격",
+  "지원철회",
+  "과제",
+  "면접",
+  "합격",
+  "불합격",
+  "철회",
+]);
+
+const PROTECTED_CANONICAL_STATUSES = new Set<JobApplicationStatus>([
+  "applied",
+  "assignment",
+  "interview",
+  "offer",
+  "rejected",
+]);
+
+const ELIGIBLE_TAILOR_RAW_STATUS_SET = new Set<string>([
+  "",
+  "radar",
+  "미작성",
+  "미작성(공란)",
+  "공란",
+  "미정",
+  "수집",
+  "reviewing",
+  "작성 중",
+  "작성중",
+]);
+
+/**
+ * Returns true if a job application is already applied, in progress, or finalized,
+ * either via status or via a non-empty appliedDate.
+ */
+export function isProtectedAppliedJob(row: {
+  status?: string | null;
+  appliedDate?: string | null;
+}): boolean {
+  const appliedDate = (row.appliedDate ?? "").trim();
+  if (appliedDate.length > 0) {
+    return true;
+  }
+
+  const rawStatus = unescapeNotionMarkdown(String(row.status ?? ""))
+    .trim()
+    .toLowerCase();
+  if (PROTECTED_RAW_STATUS_SET.has(rawStatus)) {
+    return true;
+  }
+
+  const canonical = normalizeJobStatus(rawStatus, "radar");
+  return PROTECTED_CANONICAL_STATUSES.has(canonical);
+}
+
+/**
+ * Returns true only for unapplied/draft jobs (empty/radar or reviewing) with
+ * no appliedDate and not expired as of todayKst (YYYY-MM-DD).
+ */
+export function isEligibleForTailor(
+  row: {
+    status?: string | null;
+    appliedDate?: string | null;
+    endDate?: string | null;
+  },
+  todayKst: string,
+): boolean {
+  if (isProtectedAppliedJob(row)) {
+    return false;
+  }
+
+  const rawStatus = unescapeNotionMarkdown(String(row.status ?? ""))
+    .trim()
+    .toLowerCase();
+  if (!ELIGIBLE_TAILOR_RAW_STATUS_SET.has(rawStatus)) {
+    return false;
+  }
+
+  const endDate = (row.endDate ?? "").trim();
+  if (endDate && endDate < todayKst) {
+    return false;
+  }
+
+  return true;
+}
