@@ -9,6 +9,7 @@ import { useState, useTransition } from "react";
 interface JobDetailEditorProps {
   jobId: string;
   initialStatus: JobApplicationStatus;
+  initialResearchedDate: string | null;
   initialAppliedDate: string | null;
   initialDocVersion: string | null;
   initialNextAction: string | null;
@@ -18,12 +19,16 @@ interface JobDetailEditorProps {
 export function JobDetailEditor({
   jobId,
   initialStatus,
+  initialResearchedDate,
   initialAppliedDate,
   initialDocVersion,
   initialNextAction,
   initialRetrospective,
 }: JobDetailEditorProps) {
   const [status, setStatus] = useState<JobApplicationStatus>(initialStatus);
+  const [researchedDate, setResearchedDate] = useState(
+    initialResearchedDate ?? "",
+  );
   const [appliedDate, setAppliedDate] = useState(initialAppliedDate ?? "");
   const [docVersion, setDocVersion] = useState(initialDocVersion ?? "");
   const [nextAction, setNextAction] = useState(initialNextAction ?? "");
@@ -43,6 +48,7 @@ export function JobDetailEditor({
     startTransition(async () => {
       const result = await updateJobApplication(jobId, {
         status,
+        researchedDate: researchedDate.trim() || null,
         appliedDate: appliedDate.trim() || null,
         docVersion: docVersion.trim() || null,
         nextAction: nextAction.trim() || null,
@@ -55,6 +61,7 @@ export function JobDetailEditor({
       }
 
       setStatus(result.item.status);
+      setResearchedDate(result.item.researchedDate ?? "");
       setAppliedDate(result.item.appliedDate ?? "");
       setDocVersion(result.item.docVersion ?? "");
       setNextAction(result.item.nextAction ?? "");
@@ -81,7 +88,7 @@ export function JobDetailEditor({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
+        <div className="sm:col-span-2">
           <label
             htmlFor="job-editor-status"
             className="mb-1.5 block font-mono text-xs text-muted"
@@ -100,6 +107,22 @@ export function JobDetailEditor({
               </option>
             ))}
           </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="job-editor-researched-date"
+            className="mb-1.5 block font-mono text-xs text-muted"
+          >
+            조사일 (YYYY-MM-DD)
+          </label>
+          <input
+            id="job-editor-researched-date"
+            type="date"
+            value={researchedDate}
+            onChange={(e) => setResearchedDate(e.target.value)}
+            className="w-full border border-rule bg-canvas px-3 py-2 font-mono text-sm text-ink focus:border-accent focus:outline-none"
+          />
         </div>
 
         <div>

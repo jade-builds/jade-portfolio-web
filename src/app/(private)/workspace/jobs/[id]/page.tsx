@@ -120,7 +120,13 @@ export default async function JobDetailPage({
           )}
         </div>
 
-        <dl className="grid grid-cols-2 gap-3 border border-rule bg-surface p-4 text-xs sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 border border-rule bg-surface p-4 text-xs sm:grid-cols-5">
+          <div>
+            <dt className="font-mono text-muted">조사일</dt>
+            <dd className="mt-1 font-mono text-ink tabular-nums">
+              {job.researchedDate ?? "—"}
+            </dd>
+          </div>
           <div>
             <dt className="font-mono text-muted">시작일</dt>
             <dd className="mt-1 font-mono text-ink tabular-nums">
@@ -185,6 +191,7 @@ export default async function JobDetailPage({
           <JobDetailEditor
             jobId={job.id}
             initialStatus={job.status}
+            initialResearchedDate={job.researchedDate}
             initialAppliedDate={job.appliedDate}
             initialDocVersion={job.docVersion}
             initialNextAction={job.nextAction}

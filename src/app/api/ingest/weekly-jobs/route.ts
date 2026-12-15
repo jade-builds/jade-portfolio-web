@@ -16,6 +16,7 @@ import {
   unescapeNotionMarkdown,
   verifyIngestBearer,
 } from "@/lib/ingest-auth";
+import { formatDateIso } from "@/lib/site";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
@@ -127,6 +128,9 @@ const jobInputSchema = z.preprocess(
       ),
       core_competencies:
         obj.core_competencies ?? obj.coreCompetencies ?? obj["핵심 역량"] ?? [],
+      researched_date: parseNullableDate(
+        obj.researched_date ?? obj.researchedDate ?? obj.조사일,
+      ),
       start_date: parseNullableDate(obj.start_date ?? obj.startDate ?? obj.시작일),
       end_date: parseNullableDate(
         obj.end_date ?? obj.endDate ?? obj.deadline ?? obj.종료일 ?? obj.마감일,
@@ -167,6 +171,7 @@ const jobInputSchema = z.preprocess(
     ]),
     source_channel: z.string().nullable(),
     core_competencies: competenciesSchema,
+    researched_date: z.string().nullable(),
     start_date: z.string().nullable(),
     end_date: z.string().nullable(),
     applied_date: z.string().nullable(),
@@ -190,13 +195,16 @@ const weeklyJobsSchema = z.preprocess(
     };
   },
   z.object({
-    mode: z.enum(["weekly_sync", "notion_migration"]).default("weekly_sync"),
+    mode: z
+      .enum(["weekly_sync", "notion_migration", "metadata_backfill"])
+      .default("weekly_sync"),
     idempotency_key: z.string().nullable().optional(),
     update_existing: z.boolean().default(false),
     jobs: z.array(jobInputSchema),
   }),
 );
 
+type WeeklyJobsMode = z.infer<typeof weeklyJobsSchema>["mode"];
 type ParsedJob = z.infer<typeof jobInputSchema>;
 
 interface DedupeIndex {
@@ -312,7 +320,7 @@ const STATUS_PROGRESSION_RANK: Record<JobApplicationStatus, number> = {
 function resolveUpsertStatus(
   existingStatus: JobApplicationStatus,
   cand: ParsedJob,
-  mode: "weekly_sync" | "notion_migration",
+  mode: WeeklyJobsMode,
 ): JobApplicationStatus {
   if (cand.raw_status === null) {
     return existingStatus;
@@ -453,9 +461,13 @@ export async function POST(request: Request) {
   }> = [];
 
   try {
+    const todayKst = formatDateIso(new Date());
     const existingRows = await db.select().from(jobApplications);
     const index = createDedupeIndex(existingRows);
-    const shouldUpsert = mode === "notion_migration" || update_existing;
+    const shouldUpsert =
+      mode === "notion_migration" ||
+      mode === "metadata_backfill" ||
+      update_existing;
 
     for (const cand of jobs) {
       const computedNormalizedUrl = cand.job_url
@@ -483,6 +495,7 @@ export async function POST(request: Request) {
             status: cand.status,
             sourceChannel: cand.source_channel,
             coreCompetenciesJson: cand.core_competencies,
+            researchedDate: cand.researched_date ?? todayKst,
             startDate: cand.start_date,
             endDate: cand.end_date,
             appliedDate: cand.applied_date,
@@ -508,6 +521,105 @@ export async function POST(request: Request) {
       }
 
       const existing = match.row;
+
+      if (mode === "metadata_backfill") {
+        const isProtected = isProtectedAppliedJob(existing);
+        const nextResearchedDate =
+          existing.researchedDate ?? cand.researched_date ?? null;
+
+        if (isProtected) {
+          // For protected rows, only backfill researched_date when it is currently null.
+          if (existing.researchedDate || !cand.researched_date) {
+            skippedDuplicates += 1;
+            items.push({
+              action: "skipped",
+              reason: "already_applied_protected",
+              id: existing.id,
+              title: existing.title,
+              company: existing.company,
+              position: existing.position,
+              normalized_url: existing.normalizedUrl,
+              match_tier: match.tier,
+              match_reason: match.reason,
+            });
+            continue;
+          }
+
+          const [updatedRow] = await db
+            .update(jobApplications)
+            .set({
+              researchedDate: nextResearchedDate,
+              updatedAt: new Date(),
+            })
+            .where(eq(jobApplications.id, existing.id))
+            .returning();
+
+          registerInIndex(index, updatedRow);
+          updated += 1;
+          items.push({
+            action: "updated",
+            id: updatedRow.id,
+            title: updatedRow.title,
+            company: updatedRow.company,
+            position: updatedRow.position,
+            normalized_url: updatedRow.normalizedUrl,
+            match_tier: match.tier,
+            match_reason: match.reason,
+          });
+          continue;
+        }
+
+        const nextFitScore =
+          cand.fit_score !== null ? cand.fit_score : existing.fitScore;
+        const nextDocVersion = cand.doc_version ?? existing.docVersion;
+        const nextNextAction = cand.next_action ?? existing.nextAction;
+        const hasChanges =
+          nextResearchedDate !== existing.researchedDate ||
+          nextFitScore !== existing.fitScore ||
+          nextDocVersion !== existing.docVersion ||
+          nextNextAction !== existing.nextAction;
+
+        if (!hasChanges) {
+          skippedDuplicates += 1;
+          items.push({
+            action: "skipped_duplicate",
+            id: existing.id,
+            title: existing.title,
+            company: existing.company,
+            position: existing.position,
+            normalized_url: existing.normalizedUrl,
+            match_tier: match.tier,
+            match_reason: match.reason,
+          });
+          continue;
+        }
+
+        const [updatedRow] = await db
+          .update(jobApplications)
+          .set({
+            researchedDate: nextResearchedDate,
+            fitScore: nextFitScore,
+            docVersion: nextDocVersion,
+            nextAction: nextNextAction,
+            updatedAt: new Date(),
+          })
+          .where(eq(jobApplications.id, existing.id))
+          .returning();
+
+        registerInIndex(index, updatedRow);
+        updated += 1;
+        items.push({
+          action: "updated",
+          id: updatedRow.id,
+          title: updatedRow.title,
+          company: updatedRow.company,
+          position: updatedRow.position,
+          normalized_url: updatedRow.normalizedUrl,
+          match_tier: match.tier,
+          match_reason: match.reason,
+        });
+        continue;
+      }
 
       // Never overwrite already-applied, in-progress, or finalized records during weekly_sync.
       if (mode === "weekly_sync" && isProtectedAppliedJob(existing)) {
@@ -569,6 +681,10 @@ export async function POST(request: Request) {
             cand.core_competencies.length > 0
               ? cand.core_competencies
               : existing.coreCompetenciesJson,
+          researchedDate:
+            mode === "notion_migration"
+              ? (cand.researched_date ?? existing.researchedDate)
+              : (existing.researchedDate ?? cand.researched_date ?? null),
           startDate: cand.start_date ?? existing.startDate,
           endDate: cand.end_date ?? existing.endDate,
           appliedDate: cand.applied_date ?? existing.appliedDate,

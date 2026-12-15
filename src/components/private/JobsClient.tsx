@@ -27,6 +27,7 @@ export interface JobApplicationView {
   status: JobApplicationStatus;
   sourceChannel: string | null;
   coreCompetencies: string[];
+  researchedDate: string | null;
   startDate: string | null;
   endDate: string | null;
   appliedDate: string | null;
@@ -38,7 +39,12 @@ export interface JobApplicationView {
   updatedAt: string;
 }
 
-type SortKey = "updated_desc" | "fit_desc" | "end_asc" | "applied_desc";
+type SortKey =
+  | "updated_desc"
+  | "researched_desc"
+  | "fit_desc"
+  | "end_asc"
+  | "applied_desc";
 
 interface JobsClientProps {
   initialJobs: JobApplicationView[];
@@ -88,6 +94,13 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
 
     const sorted = [...filtered];
     sorted.sort((a, b) => {
+      if (sortBy === "researched_desc") {
+        const resA = a.researchedDate ?? "";
+        const resB = b.researchedDate ?? "";
+        if (resA !== resB) return resB.localeCompare(resA);
+        return b.updatedAt.localeCompare(a.updatedAt);
+      }
+
       if (sortBy === "fit_desc") {
         const scoreA = a.fitScore ?? -1;
         const scoreB = b.fitScore ?? -1;
@@ -265,6 +278,7 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
               className="w-full border border-rule bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
             >
               <option value="updated_desc">최신 수정순</option>
+              <option value="researched_desc">조사일 최신순</option>
               <option value="fit_desc">적합도 높은순</option>
               <option value="end_asc">마감일 임박순</option>
               <option value="applied_desc">지원일 최신순</option>
@@ -312,7 +326,7 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
         </div>
       ) : (
         <div className="overflow-x-auto border border-rule bg-canvas">
-          <table className="w-full min-w-[860px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[940px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-rule bg-surface font-mono text-xs text-muted">
                 <th className="px-4 py-3 font-medium">회사 · 지원명</th>
@@ -320,6 +334,7 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
                 <th className="px-4 py-3 font-medium">공고번호</th>
                 <th className="px-4 py-3 font-medium">상태</th>
                 <th className="px-4 py-3 font-medium">적합도</th>
+                <th className="px-4 py-3 font-medium">조사일</th>
                 <th className="px-4 py-3 font-medium">마감일</th>
                 <th className="px-4 py-3 font-medium">지원일</th>
                 <th className="px-4 py-3 text-right font-medium">링크</th>
@@ -419,6 +434,10 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
                       ) : (
                         <span className="text-muted">—</span>
                       )}
+                    </td>
+
+                    <td className="px-4 py-3.5 align-top font-mono text-xs text-muted tabular-nums">
+                      {job.researchedDate || "—"}
                     </td>
 
                     <td className="px-4 py-3.5 align-top font-mono text-xs text-muted tabular-nums">

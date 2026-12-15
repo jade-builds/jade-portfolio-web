@@ -23,6 +23,14 @@ function isValidIsoDate(value: string): boolean {
 
 const updateJobSchema = z.object({
   status: z.string().optional(),
+  researchedDate: z
+    .string()
+    .nullable()
+    .optional()
+    .refine(
+      (val) => val === undefined || val === null || val === "" || isValidIsoDate(val),
+      "조사일은 YYYY-MM-DD 형식이어야 합니다.",
+    ),
   appliedDate: z
     .string()
     .nullable()
@@ -38,6 +46,7 @@ const updateJobSchema = z.object({
 
 export interface UpdateJobApplicationInput {
   status?: JobApplicationStatus | string;
+  researchedDate?: string | null;
   appliedDate?: string | null;
   docVersion?: string | null;
   nextAction?: string | null;
@@ -50,6 +59,7 @@ export type UpdateJobApplicationResult =
       item: {
         id: string;
         status: JobApplicationStatus;
+        researchedDate: string | null;
         appliedDate: string | null;
         docVersion: string | null;
         nextAction: string | null;
@@ -87,6 +97,7 @@ export async function updateJobApplication(
 
   const updateSet: {
     status?: JobApplicationStatus;
+    researchedDate?: string | null;
     appliedDate?: string | null;
     docVersion?: string | null;
     nextAction?: string | null;
@@ -98,6 +109,9 @@ export async function updateJobApplication(
 
   if (parsed.data.status !== undefined) {
     updateSet.status = normalizeJobStatus(parsed.data.status, "radar");
+  }
+  if (parsed.data.researchedDate !== undefined) {
+    updateSet.researchedDate = toNullableTrimmed(parsed.data.researchedDate);
   }
   if (parsed.data.appliedDate !== undefined) {
     updateSet.appliedDate = toNullableTrimmed(parsed.data.appliedDate);
@@ -120,6 +134,7 @@ export async function updateJobApplication(
       .returning({
         id: jobApplications.id,
         status: jobApplications.status,
+        researchedDate: jobApplications.researchedDate,
         appliedDate: jobApplications.appliedDate,
         docVersion: jobApplications.docVersion,
         nextAction: jobApplications.nextAction,
@@ -139,6 +154,7 @@ export async function updateJobApplication(
       item: {
         id: updated.id,
         status: updated.status,
+        researchedDate: updated.researchedDate,
         appliedDate: updated.appliedDate,
         docVersion: updated.docVersion,
         nextAction: updated.nextAction,

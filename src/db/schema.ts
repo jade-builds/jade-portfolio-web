@@ -252,6 +252,7 @@ export const jobApplications = pgTable(
     status: text("status").$type<JobApplicationStatus>().notNull().default("radar"),
     sourceChannel: text("source_channel"),
     coreCompetenciesJson: jsonb("core_competencies_json").$type<string[]>().notNull().default([]),
+    researchedDate: date("researched_date", { mode: "string" }),
     startDate: date("start_date", { mode: "string" }),
     endDate: date("end_date", { mode: "string" }),
     appliedDate: date("applied_date", { mode: "string" }),

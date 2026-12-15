@@ -52,6 +52,7 @@ export default async function JobsWorkspacePage() {
     status: row.status,
     sourceChannel: row.sourceChannel,
     coreCompetencies: row.coreCompetenciesJson,
+    researchedDate: row.researchedDate,
     startDate: row.startDate,
     endDate: row.endDate,
     appliedDate: row.appliedDate,
