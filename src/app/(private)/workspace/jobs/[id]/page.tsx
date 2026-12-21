@@ -8,6 +8,7 @@ import { getDb } from "@/db";
 import { jobApplications } from "@/db/schema";
 import { renderMarkdown } from "@/lib/markdown";
 import { requireOwnerSession } from "@/lib/owner-guard";
+import { formatDateIso } from "@/lib/site";
 import { eq } from "drizzle-orm";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
@@ -120,7 +121,7 @@ export default async function JobDetailPage({
           )}
         </div>
 
-        <dl className="grid grid-cols-2 gap-3 border border-rule bg-surface p-4 text-xs sm:grid-cols-5">
+        <dl className="grid grid-cols-2 gap-3 border border-rule bg-surface p-4 text-xs sm:grid-cols-3 lg:grid-cols-6">
           <div>
             <dt className="font-mono text-muted">조사일</dt>
             <dd className="mt-1 font-mono text-ink tabular-nums">
@@ -143,6 +144,12 @@ export default async function JobDetailPage({
             <dt className="font-mono text-muted">지원일</dt>
             <dd className="mt-1 font-mono text-ink tabular-nums">
               {job.appliedDate ?? "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-mono text-muted">최근 상태 변경일</dt>
+            <dd className="mt-1 font-mono text-ink tabular-nums">
+              {job.statusChangedAt ? formatDateIso(job.statusChangedAt) || "—" : "—"}
             </dd>
           </div>
           <div>

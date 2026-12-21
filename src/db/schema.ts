@@ -266,6 +266,7 @@ export const jobApplications = pgTable(
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
+    statusChangedAt: timestamp("status_changed_at", { withTimezone: true }),
   },
   (t) => [
     index("idx_job_applications_status").on(t.status, t.updatedAt),

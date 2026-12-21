@@ -68,6 +68,7 @@ export async function GET(request: Request) {
         nextAction: jobApplications.nextAction,
         retrospective: jobApplications.retrospective,
         updatedAt: jobApplications.updatedAt,
+        statusChangedAt: jobApplications.statusChangedAt,
       })
       .from(jobApplications)
       .orderBy(desc(jobApplications.updatedAt), desc(jobApplications.fitScore));
@@ -94,6 +95,7 @@ export async function GET(request: Request) {
       doc_version: row.docVersion,
       next_action: row.nextAction,
       updated_at: row.updatedAt.toISOString(),
+      status_changed_at: row.statusChangedAt?.toISOString() ?? null,
     }));
 
     return NextResponse.json(

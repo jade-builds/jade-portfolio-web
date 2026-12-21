@@ -482,6 +482,7 @@ export async function POST(request: Request) {
             ? `urn:notion:${cand.notion_page_id}`
             : `urn:job:${randomUUID()}`);
 
+        const now = new Date();
         const [created] = await db
           .insert(jobApplications)
           .values({
@@ -504,6 +505,7 @@ export async function POST(request: Request) {
             nextAction: cand.next_action,
             retrospective: cand.retrospective,
             bodyMd: cand.body_md,
+            statusChangedAt: now,
           })
           .returning();
 
@@ -661,6 +663,8 @@ export async function POST(request: Request) {
         (computedNormalizedUrl === existing.normalizedUrl ||
           !index.byNormalizedUrl.has(computedNormalizedUrl));
 
+      const nextStatus = resolveUpsertStatus(existing.status, cand, mode);
+      const now = new Date();
       const [updatedRow] = await db
         .update(jobApplications)
         .set({
@@ -675,7 +679,8 @@ export async function POST(request: Request) {
           normalizedUrl: canUpdateNormalizedUrl
             ? computedNormalizedUrl
             : existing.normalizedUrl,
-          status: resolveUpsertStatus(existing.status, cand, mode),
+          status: nextStatus,
+          ...(nextStatus !== existing.status ? { statusChangedAt: now } : {}),
           sourceChannel: cand.source_channel ?? existing.sourceChannel,
           coreCompetenciesJson:
             cand.core_competencies.length > 0
@@ -693,7 +698,7 @@ export async function POST(request: Request) {
           nextAction: cand.next_action ?? existing.nextAction,
           retrospective: cand.retrospective ?? existing.retrospective,
           bodyMd: cand.body_md ? cand.body_md : existing.bodyMd,
-          updatedAt: new Date(),
+          updatedAt: now,
         })
         .where(eq(jobApplications.id, existing.id))
         .returning();
