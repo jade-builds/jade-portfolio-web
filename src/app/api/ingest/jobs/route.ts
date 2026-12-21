@@ -52,6 +52,7 @@ export async function GET(request: Request) {
     const rows = await db
       .select({
         id: jobApplications.id,
+        jobNumber: jobApplications.jobNumber,
         notionPageId: jobApplications.notionPageId,
         title: jobApplications.title,
         company: jobApplications.company,
@@ -79,6 +80,7 @@ export async function GET(request: Request) {
 
     const items = filteredRows.map((row) => ({
       id: row.id,
+      job_number: row.jobNumber,
       notion_page_id: row.notionPageId,
       title: row.title,
       company: row.company,

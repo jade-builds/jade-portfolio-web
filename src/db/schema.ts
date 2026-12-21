@@ -6,6 +6,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  serial,
   text,
   timestamp,
   uniqueIndex,
@@ -242,6 +243,7 @@ export const jobApplications = pgTable(
   "job_applications",
   {
     id: uuid("id").defaultRandom().primaryKey(),
+    jobNumber: serial("job_number").notNull().unique(),
     notionPageId: text("notion_page_id").unique(),
     title: text("title").notNull(),
     company: text("company").notNull(),

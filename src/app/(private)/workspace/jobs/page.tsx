@@ -38,6 +38,7 @@ export default async function JobsWorkspacePage() {
 
   const jobs: JobApplicationView[] = rows.map((row) => ({
     id: row.id,
+    jobNumber: row.jobNumber,
     notionPageId: row.notionPageId,
     title: row.title,
     company: row.company,

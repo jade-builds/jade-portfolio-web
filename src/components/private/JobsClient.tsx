@@ -23,6 +23,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 export interface JobApplicationView {
   id: string;
+  jobNumber: number;
   notionPageId: string | null;
   title: string;
   company: string;
@@ -47,10 +48,10 @@ export interface JobApplicationView {
 }
 
 type SortColumn =
+  | "jobNumber"
   | "updatedAt"
   | "company"
   | "position"
-  | "postingNumber"
   | "status"
   | "fitScore"
   | "researchedDate"
@@ -70,10 +71,10 @@ const DEFAULT_SORT: SortState = { column: "updatedAt", direction: "desc" };
 const BULK_CHUNK_SIZE = 100;
 
 const COLUMN_LABELS: Record<SortColumn, string> = {
+  jobNumber: "번호",
   updatedAt: "최신 수정일",
   company: "회사 · 지원명",
   position: "직무",
-  postingNumber: "공고번호",
   status: "상태",
   fitScore: "적합도",
   researchedDate: "조사일",
@@ -83,10 +84,10 @@ const COLUMN_LABELS: Record<SortColumn, string> = {
 };
 
 const DEFAULT_COLUMN_DIRECTION: Record<SortColumn, SortDirection> = {
+  jobNumber: "desc",
   updatedAt: "desc",
   company: "asc",
   position: "asc",
-  postingNumber: "asc",
   status: "asc",
   fitScore: "desc",
   researchedDate: "desc",
@@ -100,6 +101,8 @@ const PRESET_SORT_OPTIONS: ReadonlyArray<{
   label: string;
 }> = [
   { value: "updatedAt:desc", label: "최신 수정순" },
+  { value: "jobNumber:desc", label: "번호 높은순" },
+  { value: "jobNumber:asc", label: "번호 낮은순" },
   { value: "researchedDate:desc", label: "조사일 최신순" },
   { value: "statusChangedAt:desc", label: "상태 변경일 최신순" },
   { value: "fitScore:desc", label: "적합도 높은순" },
@@ -162,12 +165,12 @@ function compareJobs(
         (x, y) => x.localeCompare(y, "ko", { sensitivity: "base" }),
       );
       break;
-    case "postingNumber":
+    case "jobNumber":
       primary = compareNullable(
-        a.postingNumber?.trim() || null,
-        b.postingNumber?.trim() || null,
+        a.jobNumber,
+        b.jobNumber,
         sort.direction,
-        (x, y) => x.localeCompare(y, "ko", { numeric: true, sensitivity: "base" }),
+        (x, y) => x - y,
       );
       break;
     case "status": {
@@ -315,6 +318,7 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
 
       if (kw) {
         const haystack = [
+          String(job.jobNumber),
           job.title,
           job.company,
           job.position,
@@ -623,7 +627,11 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
     setSearchQuery("");
   }
 
-  function renderSortableHeader(column: SortColumn, label: string) {
+  function renderSortableHeader(
+    column: SortColumn,
+    label: string,
+    thClassName = "px-4 py-3 font-medium",
+  ) {
     const active = sortState.column === column;
     const ariaSort: "ascending" | "descending" | "none" = active
       ? sortState.direction === "asc"
@@ -633,7 +641,7 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
     const arrow = active ? (sortState.direction === "asc" ? "↑" : "↓") : "↕";
 
     return (
-      <th aria-sort={ariaSort} className="px-4 py-3 font-medium">
+      <th aria-sort={ariaSort} className={thClassName}>
         <button
           type="button"
           onClick={() => handleColumnSort(column)}
@@ -733,7 +741,7 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
                   htmlFor="jobs-search-input"
                   className="mb-1 block font-mono text-xs text-muted"
                 >
-                  회사 · 직무 · 공고번호 검색
+                  번호 · 회사 · 직무 · 공고번호 검색
                 </label>
                 <div className="relative">
                   <Search
@@ -745,7 +753,7 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="회사명, 직무, 공고번호, 핵심 역량, 문서 버전 검색"
+                    placeholder="번호, 회사명, 직무, 공고번호, 핵심 역량, 문서 버전 검색"
                     className="w-full border border-rule bg-canvas py-2 pr-3 pl-9 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                   />
                 </div>
@@ -976,10 +984,9 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
                         className="h-4 w-4 cursor-pointer accent-accent"
                       />
                     </th>
-                    <th className="w-14 px-3 py-3 font-medium">번호</th>
+                    {renderSortableHeader("jobNumber", "번호", "w-14 px-3 py-3 font-medium")}
                     {renderSortableHeader("company", "회사 · 지원명")}
                     {renderSortableHeader("position", "직무")}
-                    {renderSortableHeader("postingNumber", "공고번호")}
                     {renderSortableHeader("status", "상태")}
                     {renderSortableHeader("fitScore", "적합도")}
                     {renderSortableHeader("researchedDate", "조사일")}
@@ -990,7 +997,7 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-rule">
-                  {filteredAndSorted.map((job, index) => {
+                  {filteredAndSorted.map((job) => {
                     const bucket = getJobStatusBucket(job);
                     const badgeClass = getJobStatusBadgeClass(bucket);
                     const externalUrl = getSafeExternalJobUrl(
@@ -1020,7 +1027,7 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
                         </td>
 
                         <td className="px-3 py-3.5 align-top font-mono text-xs text-muted tabular-nums">
-                          {index + 1}
+                          {job.jobNumber}
                         </td>
 
                         <td className="px-4 py-3.5 align-top">
@@ -1054,10 +1061,6 @@ export function JobsClient({ initialJobs }: JobsClientProps) {
 
                         <td className="px-4 py-3.5 align-top text-ink">
                           {job.position || "—"}
-                        </td>
-
-                        <td className="px-4 py-3.5 align-top font-mono text-xs text-muted tabular-nums">
-                          {job.postingNumber || "—"}
                         </td>
 
                         <td className="px-4 py-3.5 align-top">

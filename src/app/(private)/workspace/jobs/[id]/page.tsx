@@ -75,6 +75,9 @@ export default async function JobDetailPage({
       {/* Metadata Header */}
       <header className="space-y-4 border-b border-rule pb-6">
         <div className="flex flex-wrap items-center gap-2.5">
+          <span className="border border-rule bg-surface px-2.5 py-0.5 font-mono text-xs text-ink tabular-nums">
+            No.{job.jobNumber}
+          </span>
           <span
             className={`border px-2.5 py-0.5 font-mono text-xs font-medium ${badgeClass}`}
           >
