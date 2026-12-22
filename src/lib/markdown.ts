@@ -311,6 +311,22 @@ export function calculateReadingMinutes(markdown: string): number {
 }
 
 /**
+ * Renders a standalone fenced code snippet into a dual-theme Shiki `.code-block` HTML string
+ * compatible with `CodeCopyEnhancer`.
+ */
+export async function highlightCodeHtml(
+  code: string,
+  requestedLang: string,
+): Promise<string> {
+  const block = await highlightCodeBlock(code.replace(/\n$/, ""), requestedLang);
+  const processor = unified().use(rehypeStringify);
+  return processor.stringify({
+    type: "root",
+    children: [block],
+  } as unknown as Parameters<typeof processor.stringify>[0]);
+}
+
+/**
  * Compiles Markdown on the server with GFM support, heading IDs, sticky TOC extraction,
  * dual-theme Shiki syntax highlighting, and reading time calculation.
  */

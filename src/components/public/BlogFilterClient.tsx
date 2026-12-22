@@ -132,16 +132,16 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
 
   if (posts.length === 0) {
     return (
-      <section className="mt-10 border-y border-rule bg-surface px-6 py-10">
-        <p className="font-mono text-xs tracking-widest text-accent uppercase">
+      <section className="callout-b callout-cs mt-10 px-6 py-10">
+        <p className="font-mono text-xs font-semibold tracking-widest text-cat-cs uppercase">
           Automated Publishing Pipeline Ready
         </p>
-        <h2 className="mt-2 text-lg font-semibold text-ink">
+        <h2 className="mt-2 text-lg font-bold text-ink">
           아직 발행된 아티클이 없습니다.
         </h2>
-        <p className="mt-2 max-w-[650px] text-[15px] leading-relaxed text-muted">
+        <p className="mt-2 max-w-[650px] text-[15px] leading-relaxed text-body">
           매일 09:00 KST 파이프라인이 실무 10개 프로젝트를 순환하며 중복 없는 5주제 통합 Daily CS 딥다이브 아티클을 자동 발행합니다. 그동안{" "}
-          <Link href="/projects" className="text-accent underline underline-offset-4">
+          <Link href="/projects" className="font-medium text-cat-portfolio underline underline-offset-4">
             12개 엔지니어링 케이스 스터디
           </Link>
           와{" "}
@@ -149,7 +149,7 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
             href="https://jade-builds.github.io/blogs/"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-accent underline underline-offset-4"
+            className="font-medium text-cat-cs underline underline-offset-4"
           >
             Engineering Notebook 아카이브
           </a>
@@ -184,8 +184,8 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
                 onClick={() => handleKindChange(tab.key)}
                 className={
                   isActive
-                    ? "rounded-sm border border-accent bg-accent-soft px-3.5 py-1.5 font-mono text-[12px] font-medium text-accent transition-colors"
-                    : "rounded-sm border border-rule bg-canvas px-3.5 py-1.5 font-mono text-[12px] text-muted transition-colors hover:border-ink/40 hover:text-ink"
+                    ? "cursor-pointer rounded-lg border-[1.5px] border-cat-cs-border bg-cat-cs-bg px-3.5 py-1.5 font-mono text-[12px] font-semibold text-cat-cs transition-all duration-150"
+                    : "cursor-pointer rounded-lg border border-rule bg-surface px-3.5 py-1.5 font-mono text-[12px] text-muted transition-colors duration-150 hover:border-rule-strong hover:text-ink"
                 }
               >
                 {tab.label}
@@ -205,7 +205,7 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
             onChange={(e) => handleQueryChange(e.target.value)}
             placeholder="제목, TL;DR, 태그 검색..."
             aria-label="글 검색"
-            className="h-9 w-full rounded-sm border border-rule bg-canvas pr-8 pl-9 text-[14px] text-ink placeholder:text-muted/75 focus:border-accent focus:outline-none"
+            className="h-9 w-full rounded-lg border border-rule bg-surface pr-8 pl-9 text-[14px] text-ink placeholder:text-muted/75 shadow-xs focus:border-cat-cs-dot focus:outline-none"
           />
           {query ? (
             <button
@@ -230,8 +230,8 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
             onClick={() => handleTagToggle("all")}
             className={
               selectedTag === "all"
-                ? "rounded-xs border border-accent bg-accent-soft px-2 py-0.5 font-mono text-[11px] text-accent"
-                : "rounded-xs border border-rule bg-surface px-2 py-0.5 font-mono text-[11px] text-muted hover:text-ink"
+                ? "cursor-pointer rounded-md border border-cat-cs-border bg-cat-cs-bg px-2 py-0.5 font-mono text-[11px] font-semibold text-cat-cs"
+                : "cursor-pointer rounded-md border border-rule bg-cover px-2 py-0.5 font-mono text-[11px] text-muted hover:text-ink"
             }
           >
             All
@@ -245,8 +245,8 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
                 onClick={() => handleTagToggle(tag)}
                 className={
                   isSelected
-                    ? "rounded-xs border border-accent bg-accent-soft px-2 py-0.5 font-mono text-[11px] text-accent"
-                    : "rounded-xs border border-rule bg-surface px-2 py-0.5 font-mono text-[11px] text-muted hover:text-ink"
+                    ? "cursor-pointer rounded-md border border-cat-cs-border bg-cat-cs-bg px-2 py-0.5 font-mono text-[11px] font-semibold text-cat-cs"
+                    : "cursor-pointer rounded-md border border-rule bg-cover px-2 py-0.5 font-mono text-[11px] text-muted hover:text-ink"
                 }
               >
                 #{formatTagLabel(tag)} ({count})
@@ -268,57 +268,61 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
           </button>
         </div>
       ) : (
-        <ul className="mt-8 divide-y divide-rule border-y border-rule">
+        <ul className="mt-8 grid gap-4">
           {filteredPosts.map((post) => {
             const leadText = post.summary || post.tldr[0] || "";
             const projectLabel = post.projectId ? projectTitles[post.projectId] : undefined;
+            const isDailyCs = post.kind === "daily_cs";
 
             return (
-              <li key={post.id} className="py-5">
-                <article className="group flex flex-col gap-2 sm:grid sm:grid-cols-[150px_1fr_auto] sm:items-baseline sm:gap-6">
-                  <div className="flex items-center gap-2.5 font-mono text-[12px] text-muted tabular-nums sm:flex-col sm:items-start sm:gap-1">
-                    <time dateTime={post.publishedAt}>{formatDateDot(post.publishedAt)}</time>
-                    <span
-                      className={
-                        post.kind === "daily_cs"
-                          ? "rounded-xs border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-[10px] tracking-wider text-accent uppercase"
-                          : "rounded-xs border border-rule bg-surface px-1.5 py-0.5 text-[10px] tracking-wider text-muted uppercase"
-                      }
-                    >
-                      {post.kind === "daily_cs" ? "Daily CS" : "Essay"}
-                    </span>
-                  </div>
-
-                  <div className="min-w-0">
-                    <h2 className="text-[18px] font-semibold leading-snug tracking-tight text-ink">
-                      <Link
-                        href={`/blog/${post.slug}`}
-                        className="no-underline transition-colors group-hover:text-accent"
+              <li key={post.id}>
+                <article className="b-card b-card-interactive group p-5">
+                  <div className="flex flex-col gap-2.5 sm:grid sm:grid-cols-[160px_1fr_auto] sm:items-baseline sm:gap-6">
+                    <div className="flex items-center gap-2.5 font-mono text-[12px] text-muted tabular-nums sm:flex-col sm:items-start sm:gap-1.5">
+                      <time dateTime={post.publishedAt}>{formatDateDot(post.publishedAt)}</time>
+                      <span
+                        className={
+                          isDailyCs
+                            ? "cat-badge cat-badge-cs"
+                            : "cat-badge cat-badge-portfolio"
+                        }
                       >
-                        {post.title}
-                      </Link>
-                    </h2>
+                        <span className="cat-badge-dot" aria-hidden="true" />
+                        {isDailyCs ? "Daily CS" : "Essay"}
+                      </span>
+                    </div>
 
-                    {leadText ? (
-                      <p className="mt-1.5 line-clamp-2 text-[14.5px] leading-relaxed text-muted">
-                        {leadText}
-                      </p>
-                    ) : null}
+                    <div className="min-w-0">
+                      <h2 className="text-[18px] font-bold leading-snug tracking-tight text-ink">
+                        <Link
+                          href={`/blog/${post.slug}`}
+                          className="no-underline transition-colors duration-150 group-hover:text-cat-cs"
+                        >
+                          {post.title}
+                        </Link>
+                      </h2>
 
-                    {(projectLabel || post.tags.length > 0) ? (
-                      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] text-muted">
-                        {projectLabel ? (
-                          <span className="text-accent">Project: {projectLabel}</span>
-                        ) : null}
-                        {post.tags.slice(0, 4).map((tag) => (
-                          <span key={tag}>#{formatTagLabel(tag)}</span>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
+                      {leadText ? (
+                        <p className="mt-1.5 line-clamp-2 text-[14.5px] leading-relaxed text-body">
+                          {leadText}
+                        </p>
+                      ) : null}
 
-                  <div className="font-mono text-[12px] text-muted tabular-nums sm:text-right">
-                    {post.readingMinutes} min read
+                      {(projectLabel || post.tags.length > 0) ? (
+                        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] text-muted">
+                          {projectLabel ? (
+                            <span className="font-medium text-cat-portfolio">Project: {projectLabel}</span>
+                          ) : null}
+                          {post.tags.slice(0, 4).map((tag) => (
+                            <span key={tag}>#{formatTagLabel(tag)}</span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <div className="font-mono text-[12px] text-muted tabular-nums sm:text-right">
+                      {post.readingMinutes} min read
+                    </div>
                   </div>
                 </article>
               </li>

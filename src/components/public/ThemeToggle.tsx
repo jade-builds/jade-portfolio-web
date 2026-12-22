@@ -73,17 +73,17 @@ export function ThemeToggle() {
       onClick={handleToggle}
       aria-label={mounted ? (theme === "dark" ? "라이트 모드로 전환" : "다크 모드로 전환") : "테마 전환"}
       title={mounted ? (theme === "dark" ? "Light mode" : "Dark mode") : "Toggle theme"}
-      className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-rule bg-canvas px-2.5 font-mono text-[11px] tracking-wider text-muted uppercase transition-colors hover:border-ink/40 hover:text-ink"
+      className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-rule bg-surface px-2.5 font-mono text-[11px] font-medium tracking-wider text-muted uppercase shadow-xs transition-all duration-150 hover:border-accent hover:bg-accent-soft hover:text-ink"
     >
       {mounted ? (
         theme === "dark" ? (
           <>
-            <Sun className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
+            <Sun className="h-3.5 w-3.5 text-cat-algo-dot" strokeWidth={2} aria-hidden="true" />
             <span className="hidden sm:inline">Light</span>
           </>
         ) : (
           <>
-            <Moon className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} aria-hidden="true" />
+            <Moon className="h-3.5 w-3.5 text-accent" strokeWidth={2} aria-hidden="true" />
             <span className="hidden sm:inline">Dark</span>
           </>
         )

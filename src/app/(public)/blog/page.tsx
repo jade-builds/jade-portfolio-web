@@ -21,13 +21,14 @@ export default async function BlogIndexPage() {
   return (
     <div className="mx-auto max-w-5xl px-6 py-14 sm:py-20">
       <header className="max-w-[760px]">
-        <p className="font-mono text-[11px] tracking-[0.16em] text-accent uppercase">
-          Writing · Engineering Essays &amp; Daily CS
-        </p>
-        <h1 className="mt-3 text-[28px] font-semibold leading-[1.3] tracking-tight text-ink sm:text-[36px]">
+        <span className="cat-badge cat-badge-cs">
+          <span className="cat-badge-dot" aria-hidden="true" />
+          CS · Essays &amp; Daily Deep-Dive
+        </span>
+        <h1 className="mt-3 text-[30px] font-bold leading-[1.26] tracking-tight text-ink sm:text-[38px]">
           Technical Writing
         </h1>
-        <p className="mt-3 text-[16px] leading-relaxed text-muted">
+        <p className="mt-3 text-[16px] leading-relaxed text-body">
           아키텍처 의사결정 회고(Essays)와 매일 09:00 KST 실무 프로젝트 기반 5주제 통합 CS 딥다이브(Daily CS) 아티클을 기록합니다.
         </p>
       </header>

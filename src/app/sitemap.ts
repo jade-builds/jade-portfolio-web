@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { getPublishedProblems } from "@/content/algorithm";
+import { getPublishedK8sTopics } from "@/content/kubernetes";
 import { ALL_PROJECTS } from "@/data/career";
 import { getPublicPosts } from "@/lib/posts";
 import { getSiteUrl, toDate } from "@/lib/site";
@@ -6,6 +8,8 @@ import { getSiteUrl, toDate } from "@/lib/site";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const posts = await getPublicPosts();
+  const algorithmProblems = getPublishedProblems();
+  const kubernetesTopics = getPublishedK8sTopics();
 
   const staticEntries: MetadataRoute.Sitemap = [
     {
@@ -28,6 +32,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.9,
     },
+    {
+      url: `${siteUrl}/algorithm`,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${siteUrl}/kubernetes`,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
   ];
 
   const projectEntries: MetadataRoute.Sitemap = ALL_PROJECTS.map((project) => ({
@@ -43,5 +57,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...staticEntries, ...projectEntries, ...postEntries];
+  const algorithmEntries: MetadataRoute.Sitemap = algorithmProblems.map((problem) => ({
+    url: `${siteUrl}/algorithm/${problem.slug}`,
+    lastModified: toDate(problem.updatedAt),
+    changeFrequency: "monthly",
+    priority: 0.85,
+  }));
+
+  const kubernetesEntries: MetadataRoute.Sitemap = kubernetesTopics.map((topic) => ({
+    url: `${siteUrl}/kubernetes/${topic.slug}`,
+    lastModified: toDate(topic.updatedAt),
+    changeFrequency: "monthly",
+    priority: 0.85,
+  }));
+
+  return [
+    ...staticEntries,
+    ...projectEntries,
+    ...postEntries,
+    ...algorithmEntries,
+    ...kubernetesEntries,
+  ];
 }

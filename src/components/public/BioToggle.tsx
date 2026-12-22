@@ -22,7 +22,7 @@ export function BioToggle({ shortBio, detailedBio }: BioToggleProps) {
         <div
           role="group"
           aria-label="자기소개 길이 선택"
-          className="inline-flex rounded-sm border border-rule bg-surface p-0.5"
+          className="inline-flex rounded-lg border border-rule bg-cover p-0.5"
         >
           <button
             type="button"
@@ -30,8 +30,8 @@ export function BioToggle({ shortBio, detailedBio }: BioToggleProps) {
             aria-pressed={mode === "short"}
             className={
               mode === "short"
-                ? "rounded-xs border border-rule bg-canvas px-3 py-1 font-mono text-[12px] font-medium text-accent transition-colors"
-                : "border border-transparent px-3 py-1 font-mono text-[12px] text-muted transition-colors hover:text-ink"
+                ? "cursor-pointer rounded-md border border-rule bg-surface px-3 py-1 font-mono text-[12px] font-semibold text-accent shadow-xs transition-all duration-150"
+                : "cursor-pointer border border-transparent px-3 py-1 font-mono text-[12px] text-muted transition-colors duration-150 hover:text-ink"
             }
           >
             Short
@@ -42,8 +42,8 @@ export function BioToggle({ shortBio, detailedBio }: BioToggleProps) {
             aria-pressed={mode === "detailed"}
             className={
               mode === "detailed"
-                ? "rounded-xs border border-rule bg-canvas px-3 py-1 font-mono text-[12px] font-medium text-accent transition-colors"
-                : "border border-transparent px-3 py-1 font-mono text-[12px] text-muted transition-colors hover:text-ink"
+                ? "cursor-pointer rounded-md border border-rule bg-surface px-3 py-1 font-mono text-[12px] font-semibold text-accent shadow-xs transition-all duration-150"
+                : "cursor-pointer border border-transparent px-3 py-1 font-mono text-[12px] text-muted transition-colors duration-150 hover:text-ink"
             }
           >
             Detailed
@@ -51,7 +51,7 @@ export function BioToggle({ shortBio, detailedBio }: BioToggleProps) {
         </div>
       </div>
 
-      <div className="mt-4 max-w-[700px] space-y-3 text-[16.5px] leading-[1.7] text-ink">
+      <div className="mt-4 max-w-[700px] space-y-3 text-[16.5px] leading-[1.72] text-body">
         {paragraphs.map((paragraph, index) => (
           <p key={`${mode}-${index}`}>{paragraph}</p>
         ))}

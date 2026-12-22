@@ -94,8 +94,8 @@ export function ProjectFilterClient({
                 onClick={() => handleCategoryChange(tab.key)}
                 className={
                   isActive
-                    ? "rounded-sm border border-accent bg-accent-soft px-3.5 py-1.5 font-mono text-[12px] font-medium text-accent transition-colors"
-                    : "rounded-sm border border-rule bg-canvas px-3.5 py-1.5 font-mono text-[12px] text-muted transition-colors hover:border-ink/40 hover:text-ink"
+                    ? "cursor-pointer rounded-lg border-[1.5px] border-cat-portfolio-border bg-cat-portfolio-bg px-3.5 py-1.5 font-mono text-[12px] font-semibold text-cat-portfolio transition-all duration-150"
+                    : "cursor-pointer rounded-lg border border-rule bg-surface px-3.5 py-1.5 font-mono text-[12px] text-muted transition-colors duration-150 hover:border-rule-strong hover:text-ink"
                 }
               >
                 {tab.label}
@@ -118,8 +118,8 @@ export function ProjectFilterClient({
           onClick={() => setSelectedTag("all")}
           className={
             selectedTag === "all"
-              ? "rounded-xs border border-accent bg-accent-soft px-2.5 py-0.5 font-mono text-[11px] text-accent"
-              : "rounded-xs border border-rule bg-surface px-2.5 py-0.5 font-mono text-[11px] text-muted hover:text-ink"
+              ? "cursor-pointer rounded-md border border-cat-portfolio-border bg-cat-portfolio-bg px-2.5 py-0.5 font-mono text-[11px] font-semibold text-cat-portfolio"
+              : "cursor-pointer rounded-md border border-rule bg-cover px-2.5 py-0.5 font-mono text-[11px] text-muted transition-colors duration-150 hover:text-ink"
           }
         >
           All Domains
@@ -133,8 +133,8 @@ export function ProjectFilterClient({
               onClick={() => setSelectedTag(isSelected ? "all" : tag)}
               className={
                 isSelected
-                  ? "rounded-xs border border-accent bg-accent-soft px-2.5 py-0.5 font-mono text-[11px] text-accent"
-                  : "rounded-xs border border-rule bg-surface px-2.5 py-0.5 font-mono text-[11px] text-muted hover:text-ink"
+                  ? "cursor-pointer rounded-md border border-cat-portfolio-border bg-cat-portfolio-bg px-2.5 py-0.5 font-mono text-[11px] font-semibold text-cat-portfolio"
+                  : "cursor-pointer rounded-md border border-rule bg-cover px-2.5 py-0.5 font-mono text-[11px] text-muted transition-colors duration-150 hover:text-ink"
               }
             >
               {formatTagLabel(tag)}
@@ -158,83 +158,85 @@ export function ProjectFilterClient({
           </button>
         </div>
       ) : (
-        <ol className="mt-8 divide-y divide-rule border-y border-rule">
+        <ol className="mt-8 grid gap-4">
           {filteredProjects.map((project) => {
             const leadMetric = project.verifiedMetrics[0];
             const relatedCount = postCountByProjectId[project.id] ?? 0;
 
             return (
-              <li key={project.id} className="py-7">
-                <article className="grid gap-4 md:grid-cols-[210px_1fr] md:gap-8">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-2 font-mono text-[11px] tracking-widest uppercase">
-                      <span className="text-accent">{project.code}</span>
-                      <span className="text-muted">·</span>
-                      <span className="text-muted">
-                        {project.category === "professional" ? "Production" : "Personal"}
-                      </span>
-                    </div>
-                    <p className="font-mono text-[12px] text-muted tabular-nums">
-                      {project.period}
-                    </p>
-                    <p className="text-[13px] leading-snug text-muted">{project.company}</p>
-                    {relatedCount > 0 ? (
-                      <p className="pt-1 font-mono text-[11px] text-accent">
-                        Linked CS Notes: {relatedCount}
+              <li key={project.id}>
+                <article className="b-card b-card-interactive border-t-2 border-t-cat-portfolio-dot/70 p-5 sm:p-6">
+                  <div className="grid gap-4 md:grid-cols-[210px_1fr] md:gap-8">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-2 font-mono text-[11px] tracking-widest uppercase">
+                        <span className="font-semibold text-cat-portfolio">{project.code}</span>
+                        <span className="text-muted">·</span>
+                        <span className="text-muted">
+                          {project.category === "professional" ? "Production" : "Personal"}
+                        </span>
+                      </div>
+                      <p className="font-mono text-[12px] text-muted tabular-nums">
+                        {project.period}
                       </p>
-                    ) : null}
-                  </div>
+                      <p className="text-[13px] leading-snug text-muted">{project.company}</p>
+                      {relatedCount > 0 ? (
+                        <p className="pt-1 font-mono text-[11px] font-medium text-cat-cs">
+                          Linked CS Notes: {relatedCount}
+                        </p>
+                      ) : null}
+                    </div>
 
-                  <div className="min-w-0">
-                    <h2 className="text-[20px] font-semibold leading-snug tracking-tight text-ink">
-                      <Link
-                        href={`/projects/${project.slug}`}
-                        className="no-underline transition-colors hover:text-accent"
-                      >
-                        {project.title}
-                      </Link>
-                    </h2>
+                    <div className="min-w-0">
+                      <h2 className="text-[20px] font-bold leading-snug tracking-tight text-ink">
+                        <Link
+                          href={`/projects/${project.slug}`}
+                          className="no-underline transition-colors duration-150 hover:text-accent"
+                        >
+                          {project.title}
+                        </Link>
+                      </h2>
 
-                    <p className="mt-2 text-[15.5px] leading-relaxed text-ink">
-                      {project.oneLineImpact}
-                    </p>
+                      <p className="mt-2 text-[15.5px] leading-relaxed text-body">
+                        {project.oneLineImpact}
+                      </p>
 
-                    <p className="mt-1.5 text-[13.5px] text-muted">{project.roleSummary}</p>
+                      <p className="mt-1.5 text-[13.5px] text-muted">{project.roleSummary}</p>
 
-                    {leadMetric ? (
-                      <div className="mt-3.5 inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-sm border border-rule bg-surface px-3 py-1.5 font-mono text-[12px] tabular-nums">
-                        <span className="text-muted">{leadMetric.label}:</span>
-                        {leadMetric.before ? (
-                          <>
-                            <span className="text-warn">{leadMetric.before}</span>
-                            <span className="text-muted">→</span>
-                          </>
-                        ) : null}
-                        <span className="font-medium text-accent">{leadMetric.after}</span>
-                        {leadMetric.delta ? (
-                          <span className="text-muted">({leadMetric.delta})</span>
-                        ) : null}
+                      {leadMetric ? (
+                        <div className="mt-3.5 inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-rule bg-cover px-3 py-1.5 font-mono text-[12px] tabular-nums">
+                          <span className="text-muted">{leadMetric.label}:</span>
+                          {leadMetric.before ? (
+                            <>
+                              <span className="text-cat-cs">{leadMetric.before}</span>
+                              <span className="text-muted">→</span>
+                            </>
+                          ) : null}
+                          <span className="font-semibold text-cat-portfolio">{leadMetric.after}</span>
+                          {leadMetric.delta ? (
+                            <span className="text-muted">({leadMetric.delta})</span>
+                          ) : null}
+                        </div>
+                      ) : null}
+
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-3.5">
+                        <div className="flex flex-wrap gap-1.5">
+                          {project.tags.slice(0, 5).map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-md border border-rule bg-cover px-2 py-0.5 font-mono text-[11px] text-muted"
+                            >
+                              {formatTagLabel(tag)}
+                            </span>
+                          ))}
+                        </div>
+
+                        <Link
+                          href={`/projects/${project.slug}`}
+                          className="font-mono text-[12px] font-semibold text-cat-portfolio no-underline hover:underline"
+                        >
+                          Read Case Study →
+                        </Link>
                       </div>
-                    ) : null}
-
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        {project.tags.slice(0, 5).map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded-xs border border-rule bg-canvas px-2 py-0.5 font-mono text-[11px] text-muted"
-                          >
-                            {formatTagLabel(tag)}
-                          </span>
-                        ))}
-                      </div>
-
-                      <Link
-                        href={`/projects/${project.slug}`}
-                        className="font-mono text-[12px] font-medium text-accent no-underline hover:underline"
-                      >
-                        Read Case Study →
-                      </Link>
                     </div>
                   </div>
                 </article>

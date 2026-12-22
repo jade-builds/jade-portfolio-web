@@ -72,8 +72,8 @@ export function StickyToc({ items, variant = "responsive" }: StickyTocProps) {
   return (
     <>
       {showMobile ? (
-        <details className="mb-8 rounded-sm border border-rule bg-surface px-4 py-3 xl:hidden">
-          <summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[12px] tracking-wider text-ink uppercase">
+        <details className="b-card mb-8 px-4 py-3 xl:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[12px] font-semibold tracking-wider text-ink uppercase">
             <span>On This Page ({items.length})</span>
             <ChevronDown className="h-4 w-4 text-muted" aria-hidden="true" />
           </summary>
@@ -120,10 +120,10 @@ export function StickyToc({ items, variant = "responsive" }: StickyTocProps) {
                       href={`#${item.id}`}
                       onClick={() => setActiveId(item.id)}
                       className={[
-                        "block py-1.5 text-[13px] leading-snug no-underline transition-colors",
+                        "block py-1.5 text-[13px] leading-snug no-underline transition-colors duration-150",
                         item.level === 3 ? "pl-5" : "pl-3",
                         isActive
-                          ? "-ml-[1px] border-l-2 border-accent font-medium text-accent"
+                          ? "-ml-[1px] border-l-2 border-accent font-semibold text-accent"
                           : "text-muted hover:text-ink",
                       ].join(" ")}
                     >

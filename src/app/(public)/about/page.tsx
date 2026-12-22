@@ -23,17 +23,18 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-5xl px-6 py-14 sm:py-20">
       {/* Intro Header */}
-      <header className="max-w-[760px]">
-        <p className="font-mono text-[11px] tracking-[0.16em] text-accent uppercase">
-          About · Background &amp; Engineering Practice
-        </p>
-        <h1 className="mt-3 text-[28px] font-semibold leading-[1.3] tracking-tight text-ink sm:text-[36px]">
+      <header className="theme-hero-backdrop b-card max-w-[820px] p-6 sm:p-8">
+        <span className="cat-badge cat-badge-portfolio">
+          <span className="cat-badge-dot" aria-hidden="true" />
+          About · Background &amp; Practice
+        </span>
+        <h1 className="mt-3 text-[29px] font-bold leading-[1.28] tracking-tight text-ink sm:text-[38px]">
           임재원 (Jaewon Lim)
         </h1>
         <p className="mt-3 font-mono text-[13px] text-muted tabular-nums">
           {CAREER_PROFILE.summaryMeta}
         </p>
-        <div className="mt-6 space-y-3 text-[16.5px] leading-[1.7] text-ink">
+        <div className="mt-5 space-y-3 text-[16px] leading-[1.72] text-body">
           {CAREER_PROFILE.bio.detailed.map((paragraph, index) => (
             <p key={index}>{paragraph}</p>
           ))}
@@ -74,7 +75,7 @@ export default function AboutPage() {
                   </ul>
 
                   {company.note ? (
-                    <p className="mt-4 border-l-2 border-warn bg-surface px-3.5 py-2 text-[13.5px] text-muted">
+                    <p className="callout-b callout-warn mt-4 px-4 py-2.5 text-[13.5px] text-body">
                       {company.note}
                     </p>
                   ) : null}
@@ -87,7 +88,7 @@ export default function AboutPage() {
                         <Link
                           key={proj.id}
                           href={`/projects/${proj.slug}`}
-                          className="rounded-xs border border-rule bg-surface px-2.5 py-1 font-mono text-[11.5px] text-ink no-underline transition-colors hover:border-accent hover:text-accent"
+                          className="rounded-lg border border-rule bg-surface px-2.5 py-1 font-mono text-[11.5px] font-medium text-ink no-underline shadow-xs transition-all duration-150 hover:border-cat-portfolio-border hover:bg-cat-portfolio-bg hover:text-cat-portfolio"
                         >
                           {proj.code} · {proj.titleShort}
                         </Link>
@@ -113,20 +114,20 @@ export default function AboutPage() {
           주관적 숙련도 점수 대신 실제 프로덕션·검증 사례와 연결된 기술 범주를 정리합니다.
         </p>
 
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
+        <div className="mt-6 grid gap-5 md:grid-cols-2">
           {CORE_SKILL_GROUPS.map((group) => (
             <div
               key={group.category}
-              className="flex flex-col justify-between rounded-sm border border-rule bg-surface p-5"
+              className="b-card flex flex-col justify-between p-5"
             >
               <div>
-                <h3 className="font-mono text-[12px] tracking-widest text-accent uppercase">
+                <h3 className="font-mono text-[12px] font-semibold tracking-widest text-accent uppercase">
                   {group.category}
                 </h3>
-                <ul className="mt-3 space-y-1.5 text-[14.5px] leading-relaxed text-ink">
+                <ul className="mt-3 space-y-1.5 text-[14.5px] leading-relaxed text-body">
                   {group.skills.map((skill) => (
                     <li key={skill} className="flex items-start gap-2">
-                      <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-muted" />
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-cat-portfolio-dot/70" />
                       <span>{skill}</span>
                     </li>
                   ))}
@@ -141,7 +142,7 @@ export default function AboutPage() {
                     <Link
                       key={proj.id}
                       href={`/projects/${proj.slug}`}
-                      className="rounded-xs border border-rule bg-canvas px-2 py-0.5 font-mono text-[11px] text-muted no-underline transition-colors hover:border-accent hover:text-accent"
+                      className="rounded-md border border-rule bg-cover px-2 py-0.5 font-mono text-[11px] text-muted no-underline transition-colors duration-150 hover:border-cat-portfolio-border hover:bg-cat-portfolio-bg hover:text-cat-portfolio"
                     >
                       {proj.code}
                     </Link>
@@ -172,16 +173,16 @@ export default function AboutPage() {
                 {item.axis}
               </p>
 
-              <div className="mt-3 grid gap-6 md:grid-cols-2">
+              <div className="mt-3 grid gap-5 md:grid-cols-2">
                 {/* Strengths */}
-                <div className="rounded-sm border border-rule bg-surface p-5">
-                  <p className="font-mono text-[11px] tracking-wider text-accent uppercase">
+                <div className="callout-b callout-portfolio p-5">
+                  <p className="font-mono text-[11px] font-semibold tracking-wider text-cat-portfolio uppercase">
                     Strength · 검증된 강점
                   </p>
-                  <h3 className="mt-1.5 text-[17px] font-semibold text-ink">
+                  <h3 className="mt-1.5 text-[17px] font-bold text-ink">
                     {item.strengthTitle}
                   </h3>
-                  <p className="mt-2 text-[14.5px] leading-relaxed text-ink">
+                  <p className="mt-2 text-[14.5px] leading-relaxed text-body">
                     {item.strengthDetail}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-1.5">
@@ -192,7 +193,7 @@ export default function AboutPage() {
                         <Link
                           key={proj.id}
                           href={`/projects/${proj.slug}`}
-                          className="rounded-xs border border-rule bg-canvas px-2 py-0.5 font-mono text-[11px] text-accent no-underline hover:border-accent"
+                          className="rounded-md border border-cat-portfolio-border bg-surface px-2 py-0.5 font-mono text-[11px] font-medium text-cat-portfolio no-underline transition-colors duration-150 hover:bg-accent hover:text-canvas"
                         >
                           {proj.code} · {proj.titleShort}
                         </Link>
@@ -202,21 +203,21 @@ export default function AboutPage() {
                 </div>
 
                 {/* Growth Areas & Mitigations */}
-                <div className="rounded-sm border border-rule bg-canvas p-5">
+                <div className="b-card p-5">
                   <div>
-                    <p className="font-mono text-[11px] tracking-wider text-warn uppercase">
+                    <p className="font-mono text-[11px] font-semibold tracking-wider text-cat-cs uppercase">
                       Growth Area · 의식적 보완점
                     </p>
-                    <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink">
+                    <p className="mt-1.5 text-[14.5px] leading-relaxed text-body">
                       {item.growthArea}
                     </p>
                   </div>
 
                   <div className="mt-4 border-t border-rule pt-4">
-                    <p className="font-mono text-[11px] tracking-wider text-accent uppercase">
+                    <p className="font-mono text-[11px] font-semibold tracking-wider text-cat-k8s uppercase">
                       Mitigation · 적용 중인 완화 장치
                     </p>
-                    <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink">
+                    <p className="mt-1.5 text-[14.5px] leading-relaxed text-body">
                       {item.mitigation}
                     </p>
                   </div>
@@ -236,33 +237,33 @@ export default function AboutPage() {
           개인 엔지니어링 작업
         </h2>
 
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
+        <div className="mt-6 grid gap-5 md:grid-cols-2">
           {PERSONAL_PROJECTS.map((project) => (
             <article
               key={project.id}
-              className="flex flex-col justify-between rounded-sm border border-rule bg-surface p-5"
+              className="b-card b-card-interactive flex flex-col justify-between p-5"
             >
               <div>
                 <div className="flex items-center justify-between font-mono text-[11px] text-muted tabular-nums">
-                  <span className="text-accent">{project.code}</span>
+                  <span className="font-semibold text-cat-portfolio">{project.code}</span>
                   <span>{project.period}</span>
                 </div>
-                <h3 className="mt-2 text-[17px] font-semibold leading-snug text-ink">
+                <h3 className="mt-2 text-[17px] font-bold leading-snug text-ink">
                   <Link
                     href={`/projects/${project.slug}`}
-                    className="no-underline hover:text-accent"
+                    className="no-underline transition-colors duration-150 hover:text-accent"
                   >
                     {project.title}
                   </Link>
                 </h3>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-muted">
+                <p className="mt-2 text-[14.5px] leading-relaxed text-body">
                   {project.oneLineImpact}
                 </p>
               </div>
               <div className="mt-4 border-t border-rule pt-3">
                 <Link
                   href={`/projects/${project.slug}`}
-                  className="font-mono text-[12px] text-accent no-underline hover:underline"
+                  className="font-mono text-[12px] font-medium text-cat-portfolio no-underline hover:underline"
                 >
                   케이스 스터디 보기 →
                 </Link>

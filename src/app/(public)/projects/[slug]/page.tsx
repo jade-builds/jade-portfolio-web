@@ -60,39 +60,45 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
     <article className="mx-auto max-w-5xl px-6 py-14 sm:py-20">
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="font-mono text-[12px] text-muted">
-        <Link href="/projects" className="no-underline hover:text-accent">
+        <Link href="/projects" className="no-underline hover:text-cat-portfolio">
           Projects
         </Link>
-        <span className="mx-2 text-rule">/</span>
-        <span className="text-accent">{project.code}</span>
+        <span className="mx-2 text-rule-strong">/</span>
+        <span className="font-semibold text-cat-portfolio">{project.code}</span>
       </nav>
 
       {/* Case Header */}
       <header className="mt-5 max-w-[780px]">
-        <p className="font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
-          {project.kicker}
-        </p>
-        <h1 className="mt-3 text-[26px] font-semibold leading-[1.3] tracking-tight text-ink sm:text-[34px]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="cat-badge cat-badge-portfolio">
+            <span className="cat-badge-dot" aria-hidden="true" />
+            Portfolio · {project.code}
+          </span>
+          <p className="font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
+            {project.kicker}
+          </p>
+        </div>
+        <h1 className="mt-3 text-[27px] font-bold leading-[1.28] tracking-tight text-ink sm:text-[36px]">
           {project.title}
         </h1>
 
-        <dl className="mt-6 grid gap-3 border-y border-rule py-4 text-[13.5px] sm:grid-cols-3">
+        <dl className="b-card mt-6 grid gap-3 p-4 text-[13.5px] sm:grid-cols-3 sm:p-5">
           <div>
             <dt className="font-mono text-[11px] text-muted uppercase">Organization</dt>
-            <dd className="mt-0.5 text-ink">{project.company}</dd>
+            <dd className="mt-0.5 font-medium text-ink">{project.company}</dd>
           </div>
           <div>
             <dt className="font-mono text-[11px] text-muted uppercase">Period</dt>
-            <dd className="mt-0.5 font-mono text-ink tabular-nums">{project.period}</dd>
+            <dd className="mt-0.5 font-mono font-medium text-ink tabular-nums">{project.period}</dd>
           </div>
           <div>
             <dt className="font-mono text-[11px] text-muted uppercase">Role</dt>
-            <dd className="mt-0.5 text-ink">{project.roleSummary}</dd>
+            <dd className="mt-0.5 font-medium text-ink">{project.roleSummary}</dd>
           </div>
         </dl>
 
-        <div className="mt-5 rounded-sm border border-rule bg-surface p-5">
-          <p className="font-mono text-[11px] tracking-widest text-accent uppercase">
+        <div className="callout-b callout-portfolio mt-5 p-5">
+          <p className="font-mono text-[11px] font-semibold tracking-widest text-cat-portfolio uppercase">
             Key Impact Summary
           </p>
           <p className="mt-1.5 text-[16px] font-medium leading-relaxed text-ink">
@@ -104,7 +110,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
           {project.tags.map((tag) => (
             <span
               key={tag}
-              className="rounded-xs border border-rule bg-canvas px-2 py-0.5 font-mono text-[11px] text-muted"
+              className="rounded-md border border-rule bg-cover px-2.5 py-0.5 font-mono text-[11px] text-muted"
             >
               {formatTagLabel(tag)}
             </span>
@@ -132,23 +138,23 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
           Architecture &amp; Trade-off
         </h2>
 
-        <div className="mt-5 overflow-x-auto border border-rule">
+        <div className="b-card mt-5 overflow-x-auto">
           <table className="w-full border-collapse text-left text-[14.5px]">
             <thead>
-              <tr className="border-b border-rule bg-surface font-mono text-[11.5px] tracking-wider text-muted uppercase">
-                <th className="w-1/4 px-4 py-3 font-medium">Decision Point</th>
-                <th className="w-1/3 px-4 py-3 font-medium">Alternatives vs Choice</th>
-                <th className="px-4 py-3 font-medium">Trade-off &amp; Rationale</th>
+              <tr className="border-b border-rule bg-cover font-mono text-[11.5px] tracking-wider text-muted uppercase">
+                <th className="w-1/4 px-4 py-3 font-semibold">Decision Point</th>
+                <th className="w-1/3 px-4 py-3 font-semibold">Alternatives vs Choice</th>
+                <th className="px-4 py-3 font-semibold">Trade-off &amp; Rationale</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-rule bg-canvas">
+            <tbody className="divide-y divide-rule bg-surface">
               {project.tradeoffs.map((item) => (
                 <tr key={item.issue} className="align-top">
                   <td className="px-4 py-4 font-semibold text-ink">{item.issue}</td>
-                  <td className="px-4 py-4 font-mono text-[13px] leading-relaxed text-accent">
+                  <td className="px-4 py-4 font-mono text-[13px] leading-relaxed text-cat-portfolio">
                     {item.choice}
                   </td>
-                  <td className="px-4 py-4 leading-relaxed text-ink">{item.tradeoff}</td>
+                  <td className="px-4 py-4 leading-relaxed text-body">{item.tradeoff}</td>
                 </tr>
               ))}
             </tbody>
@@ -174,20 +180,20 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
               </div>
 
               <div>
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[14px] tabular-nums">
-                  {metric.before ? (
-                    <>
-                      <span className="text-warn">{metric.before}</span>
-                      <span className="text-muted">→</span>
-                    </>
-                  ) : null}
-                  <span className="font-semibold text-accent">{metric.after}</span>
-                  {metric.delta ? (
-                    <span className="rounded-xs border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11.5px] text-accent">
-                      {metric.delta}
-                    </span>
-                  ) : null}
-                </div>
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[14px] tabular-nums">
+                    {metric.before ? (
+                      <>
+                        <span className="text-cat-cs">{metric.before}</span>
+                        <span className="text-muted">→</span>
+                      </>
+                    ) : null}
+                    <span className="font-semibold text-cat-portfolio">{metric.after}</span>
+                    {metric.delta ? (
+                      <span className="rounded-md border border-cat-portfolio-border bg-cat-portfolio-bg px-2 py-0.5 text-[11.5px] font-semibold text-cat-portfolio">
+                        {metric.delta}
+                      </span>
+                    ) : null}
+                  </div>
                 <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{metric.note}</p>
               </div>
             </div>
@@ -202,19 +208,19 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
           Limitation &amp; Boundary
         </h2>
 
-        <div className="mt-4 space-y-2.5 border-l-2 border-warn bg-surface p-5">
+        <div className="mt-4 space-y-2.5 callout-b callout-warn p-5">
           {project.boundaries.map((boundary, idx) => (
-            <p key={idx} className="text-[14.5px] leading-relaxed text-ink">
+            <p key={idx} className="text-[14.5px] leading-relaxed text-body">
               {boundary}
             </p>
           ))}
         </div>
 
-        <div className="mt-6 rounded-sm border border-rule bg-canvas p-5">
-          <p className="font-mono text-[11px] tracking-widest text-muted uppercase">
+        <div className="b-card mt-6 p-5">
+          <p className="font-mono text-[11px] font-semibold tracking-widest text-muted uppercase">
             Next Step &amp; Architectural Extension
           </p>
-          <p className="mt-2 text-[15px] leading-relaxed text-ink">{project.nextStep}</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-body">{project.nextStep}</p>
         </div>
 
         {project.links && project.links.length > 0 ? (
@@ -225,7 +231,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-sm border border-rule bg-surface px-3.5 py-2 font-mono text-[12px] text-ink no-underline transition-colors hover:border-accent hover:text-accent"
+                className="b-card b-card-interactive inline-flex items-center gap-1.5 px-3.5 py-2 font-mono text-[12px] font-medium text-ink no-underline hover:text-accent"
               >
                 <span>{link.label}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -315,12 +321,12 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
           {prevProject ? (
             <Link
               href={`/projects/${prevProject.slug}`}
-              className="block rounded-sm border border-rule bg-surface p-4 no-underline transition-colors hover:border-accent"
+              className="b-card b-card-interactive block p-4 no-underline"
             >
               <span className="font-mono text-[11px] text-muted uppercase">
                 ← Previous Case ({prevProject.code})
               </span>
-              <p className="mt-1 text-[15px] font-medium text-ink">{prevProject.titleShort}</p>
+              <p className="mt-1 text-[15px] font-semibold text-ink">{prevProject.titleShort}</p>
             </Link>
           ) : null}
         </div>
@@ -328,12 +334,12 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
           {nextProject ? (
             <Link
               href={`/projects/${nextProject.slug}`}
-              className="block rounded-sm border border-rule bg-surface p-4 no-underline transition-colors hover:border-accent"
+              className="b-card b-card-interactive block p-4 no-underline"
             >
               <span className="font-mono text-[11px] text-muted uppercase">
                 Next Case ({nextProject.code}) →
               </span>
-              <p className="mt-1 text-[15px] font-medium text-ink">{nextProject.titleShort}</p>
+              <p className="mt-1 text-[15px] font-semibold text-ink">{nextProject.titleShort}</p>
             </Link>
           ) : null}
         </div>
