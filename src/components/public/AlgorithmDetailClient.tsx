@@ -2,11 +2,8 @@
 
 import {
   ArrowUpRight,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Eye,
-  GraduationCap,
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -40,18 +37,18 @@ function verdictMeta(verdict: AlgorithmApproach["verdict"]): {
   if (verdict === "baseline") {
     return {
       label: "Baseline",
-      className: "border-cat-cs-border bg-cat-cs-bg text-cat-cs font-semibold",
+      className: "border-rule bg-cover text-muted font-semibold",
     };
   }
   if (verdict === "improved") {
     return {
       label: "1차 개선",
-      className: "border-cat-algo-border bg-cat-algo-bg text-cat-algo font-semibold",
+      className: "border-rule bg-surface text-ink font-semibold",
     };
   }
   return {
     label: "최적 풀이",
-    className: "border-cat-k8s-border bg-cat-k8s-bg text-cat-k8s font-semibold",
+    className: "border-rule-strong bg-ink text-canvas font-semibold",
   };
 }
 
@@ -154,7 +151,7 @@ export function AlgorithmDetailClient({
 
   return (
     <CodeCopyEnhancer>
-      <div className="mt-8 space-y-8">
+      <div className="space-y-8">
         {/* Training Control Bar & Step Progress */}
         <section
           aria-label="훈련 모드 및 단계 진행바"
@@ -168,12 +165,11 @@ export function AlgorithmDetailClient({
                 aria-pressed={trainingMode}
                 className={
                   trainingMode
-                    ? "inline-flex items-center gap-1.5 rounded-sm border border-accent bg-accent px-3 py-1.5 font-mono text-[12px] font-medium text-canvas transition-colors"
-                    : "inline-flex items-center gap-1.5 rounded-sm border border-rule bg-canvas px-3 py-1.5 font-mono text-[12px] text-muted transition-colors hover:border-accent hover:text-accent"
+                    ? "inline-flex items-center rounded-[2px] border border-rule-strong bg-ink px-3 py-1.5 font-mono text-[12px] font-medium text-canvas transition-colors"
+                    : "inline-flex items-center rounded-[2px] border border-rule bg-canvas px-3 py-1.5 font-mono text-[12px] text-muted transition-colors hover:border-rule-strong hover:text-ink"
                 }
               >
-                <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>훈련 모드 (단계별 접기)</span>
+                훈련 모드 (단계별 접기)
               </button>
 
               <button
@@ -182,12 +178,11 @@ export function AlgorithmDetailClient({
                 aria-pressed={!trainingMode}
                 className={
                   !trainingMode
-                    ? "inline-flex items-center gap-1.5 rounded-sm border border-accent bg-accent-soft px-3 py-1.5 font-mono text-[12px] font-medium text-accent transition-colors"
-                    : "inline-flex items-center gap-1.5 rounded-sm border border-rule bg-canvas px-3 py-1.5 font-mono text-[12px] text-muted transition-colors hover:border-accent hover:text-accent"
+                    ? "inline-flex items-center rounded-[2px] border border-accent bg-accent-soft px-3 py-1.5 font-mono text-[12px] font-medium text-accent transition-colors"
+                    : "inline-flex items-center rounded-[2px] border border-rule bg-canvas px-3 py-1.5 font-mono text-[12px] text-muted transition-colors hover:border-rule-strong hover:text-ink"
                 }
               >
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>전체 펼치기</span>
+                전체 펼치기
               </button>
             </div>
 
@@ -206,18 +201,17 @@ export function AlgorithmDetailClient({
                   onClick={() => jumpToStep(item.step)}
                   className={
                     isOpen
-                      ? "rounded-xs border border-accent bg-accent-soft px-2.5 py-2 text-left transition-colors"
-                      : "rounded-xs border border-rule bg-canvas px-2.5 py-2 text-left transition-colors hover:border-ink/40"
+                      ? "rounded-[2px] border border-accent bg-accent-soft px-2.5 py-2 text-left transition-colors"
+                      : "rounded-[2px] border border-rule bg-canvas px-2.5 py-2 text-left transition-colors hover:border-rule-strong hover:bg-cover"
                   }
                 >
                   <div className="flex items-center justify-between font-mono text-[10.5px] uppercase">
                     <span className={isOpen ? "font-semibold text-accent" : "text-muted"}>
                       {item.short}
                     </span>
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${isOpen ? "bg-accent" : "bg-rule"}`}
-                      aria-hidden="true"
-                    />
+                    <span className={isOpen ? "text-accent" : "text-muted"}>
+                      {isOpen ? "OPEN" : "FOLD"}
+                    </span>
                   </div>
                   <p className="mt-0.5 truncate text-[12px] font-medium text-ink">
                     {item.label}
@@ -258,7 +252,7 @@ export function AlgorithmDetailClient({
             <div data-accordion-content className="space-y-6 p-5 sm:p-6">
               {/* Problem Statement & Sample Cases */}
               {problem.spec.problemStatement.length > 0 ? (
-                <div className="rounded-xs border border-rule bg-surface p-4 sm:p-5">
+                <div className="rounded-[2px] border border-rule bg-surface p-4 sm:p-5">
                   <p className="font-mono text-[11px] tracking-wider text-accent uppercase">
                     Problem Statement
                   </p>
@@ -278,7 +272,7 @@ export function AlgorithmDetailClient({
                   <h3 className="font-mono text-[11px] tracking-wider text-muted uppercase">
                     입출력 예 및 설명
                   </h3>
-                  <div className="overflow-x-auto rounded-xs border border-rule bg-surface">
+                  <div className="overflow-x-auto rounded-[2px] border border-rule bg-surface">
                     <table className="w-full border-collapse text-left text-[13px]">
                       <thead>
                         <tr className="border-b border-rule bg-cover/50 font-mono text-[11px] tracking-wider text-muted uppercase">
@@ -319,7 +313,7 @@ export function AlgorithmDetailClient({
 
               {/* Signatures */}
               <div className="grid gap-3 md:grid-cols-2">
-                <div className="rounded-xs border border-rule bg-surface px-4 py-3">
+                <div className="rounded-[2px] border border-rule bg-surface px-4 py-3">
                   <p className="font-mono text-[10.5px] tracking-wider text-muted uppercase">
                     Java Signature
                   </p>
@@ -327,7 +321,7 @@ export function AlgorithmDetailClient({
                     {problem.spec.signature.java}
                   </code>
                 </div>
-                <div className="rounded-xs border border-rule bg-surface px-4 py-3">
+                <div className="rounded-[2px] border border-rule bg-surface px-4 py-3">
                   <p className="font-mono text-[10.5px] tracking-wider text-muted uppercase">
                     Python Signature
                   </p>
@@ -391,7 +385,7 @@ export function AlgorithmDetailClient({
 
               {/* Complexity Deduction Callout */}
               <div className="callout-b callout-algo p-5">
-                <p className="font-mono text-[11px] font-semibold tracking-wider text-cat-algo uppercase">
+                <p className="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">
                   30-Second Complexity Deduction
                 </p>
                 <h3 className="mt-1 text-[16px] font-bold text-ink">
@@ -407,20 +401,20 @@ export function AlgorithmDetailClient({
               {/* Edge Cases & Examples */}
               <div className="grid gap-5 lg:grid-cols-2">
                 <div className="callout-b callout-warn p-4">
-                  <h3 className="font-mono text-[11px] font-semibold tracking-wider text-cat-cs uppercase">
+                  <h3 className="font-mono text-[11px] font-semibold tracking-wider text-warn uppercase">
                     Edge Case Checklist
                   </h3>
                   <ul className="mt-2.5 space-y-2 text-[13.5px] leading-relaxed text-body">
                     {problem.spec.edgeCases.map((edge) => (
                       <li key={edge} className="flex items-start gap-2">
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cat-cs-dot" />
+                        <span className="font-mono text-warn" aria-hidden="true">–</span>
                         <span>{edge}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="rounded-xs border border-rule bg-surface p-4">
+                <div className="rounded-[2px] border border-rule bg-surface p-4">
                   <h3 className="font-mono text-[11px] tracking-wider text-muted uppercase">
                     Examples
                   </h3>
@@ -428,7 +422,7 @@ export function AlgorithmDetailClient({
                     {problem.spec.examples.map((ex) => (
                       <div
                         key={ex.label}
-                        className="rounded-xs border border-rule bg-canvas px-3 py-2.5"
+                        className="rounded-[2px] border border-rule bg-canvas px-3 py-2.5"
                       >
                         <div className="flex items-center justify-between font-mono text-[11px]">
                           <span className="font-medium text-ink">{ex.label}</span>
@@ -445,14 +439,14 @@ export function AlgorithmDetailClient({
               </div>
 
               {trainingMode ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-cat-algo-border bg-cat-algo-bg/45 px-4 py-3 no-print">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[2px] border border-dashed border-rule-strong bg-cover px-4 py-3 no-print">
                   <p className="text-[13.5px] text-muted">
                     스스로 시간복잡도와 자료구조를 떠올렸다면 다음 단계를 열어 비교해 보세요.
                   </p>
                   <button
                     type="button"
                     onClick={() => jumpToStep(2)}
-                    className="rounded-sm border border-accent bg-accent-soft px-3 py-1.5 font-mono text-[12px] font-medium text-accent hover:bg-accent hover:text-canvas"
+                    className="rounded-[2px] border border-accent bg-accent-soft px-3 py-1.5 font-mono text-[12px] font-medium text-accent hover:bg-accent hover:text-canvas"
                   >
                     Step 2 사고 흐름 열기 →
                   </button>
@@ -508,7 +502,7 @@ export function AlgorithmDetailClient({
                         <tr key={approach.id} className="align-top">
                           <td className="px-4 py-3">
                             <span
-                              className={`inline-block rounded-xs border px-1.5 py-0.5 font-mono text-[10px] ${badge.className}`}
+                              className={`inline-block rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] ${badge.className}`}
                             >
                               {badge.label}
                             </span>
@@ -560,17 +554,17 @@ export function AlgorithmDetailClient({
                   return (
                     <div
                       key={approach.id}
-                      className="rounded-xs border border-rule bg-surface/40"
+                      className="rounded-[2px] border border-rule bg-surface"
                     >
                       <button
                         type="button"
                         onClick={() => toggleApproach(approach.id)}
                         aria-expanded={isOpen}
-                        className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface"
+                        className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-cover"
                       >
                         <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className={`rounded-xs border px-2 py-0.5 font-mono text-[10.5px] ${badge.className}`}
+                            className={`rounded-[2px] border px-2 py-0.5 font-mono text-[10.5px] ${badge.className}`}
                           >
                             {badge.label}
                           </span>
@@ -594,10 +588,10 @@ export function AlgorithmDetailClient({
                           className="space-y-4 border-t border-rule bg-canvas p-4 sm:p-5"
                         >
                           <div className="flex flex-wrap gap-2 font-mono text-[11.5px]">
-                            <span className="rounded-xs border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-accent">
+                            <span className="rounded-[2px] border border-accent/40 bg-accent-soft px-2.5 py-0.5 text-accent">
                               Time: {approach.timeComplexity}
                             </span>
-                            <span className="rounded-xs border border-rule bg-surface px-2.5 py-0.5 text-ink">
+                            <span className="rounded-[2px] border border-rule bg-surface px-2.5 py-0.5 text-ink">
                               Space: {approach.spaceComplexity}
                             </span>
                           </div>
@@ -607,7 +601,7 @@ export function AlgorithmDetailClient({
                           </p>
 
                           <blockquote className="callout-b callout-portfolio px-4 py-3.5">
-                            <p className="font-mono text-[10.5px] font-semibold tracking-wider text-cat-portfolio uppercase">
+                            <p className="font-mono text-[10.5px] font-semibold tracking-wider text-accent uppercase">
                               Interviewer Spoken Script
                             </p>
                             <p className="mt-1.5 text-[14px] leading-relaxed text-ink">
@@ -616,8 +610,8 @@ export function AlgorithmDetailClient({
                           </blockquote>
 
                           <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="rounded-lg border border-cat-k8s-border/70 bg-cat-k8s-bg/45 p-3">
-                              <p className="font-mono text-[10.5px] font-semibold tracking-wider text-cat-k8s uppercase">
+                            <div className="rounded-[2px] border border-rule bg-surface p-3">
+                              <p className="font-mono text-[10.5px] font-semibold tracking-wider text-ink uppercase">
                                 Pros
                               </p>
                               <ul className="mt-1.5 space-y-1 text-[13px] leading-relaxed text-ink">
@@ -626,8 +620,8 @@ export function AlgorithmDetailClient({
                                 ))}
                               </ul>
                             </div>
-                            <div className="rounded-lg border border-cat-cs-border/70 bg-cat-cs-bg/45 p-3">
-                              <p className="font-mono text-[10.5px] font-semibold tracking-wider text-cat-cs uppercase">
+                            <div className="rounded-[2px] border border-rule bg-cover/40 p-3">
+                              <p className="font-mono text-[10.5px] font-semibold tracking-wider text-warn uppercase">
                                 Cons
                               </p>
                               <ul className="mt-1.5 space-y-1 text-[13px] leading-relaxed text-ink">
@@ -655,7 +649,7 @@ export function AlgorithmDetailClient({
                   <button
                     type="button"
                     onClick={() => jumpToStep(3)}
-                    className="rounded-sm border border-accent bg-accent-soft px-3 py-1.5 font-mono text-[12px] font-medium text-accent hover:bg-accent hover:text-canvas"
+                    className="rounded-[2px] border border-accent bg-accent-soft px-3 py-1.5 font-mono text-[12px] font-medium text-accent hover:bg-accent hover:text-canvas"
                   >
                     Step 3 구현 코드 &amp; Dry-Run 열기 →
                   </button>
@@ -708,8 +702,8 @@ export function AlgorithmDetailClient({
                           onClick={() => setSelectedLang(lang)}
                           className={
                             isActive
-                              ? "rounded-sm border border-accent bg-accent px-3.5 py-1.5 font-mono text-[12px] font-medium text-canvas uppercase"
-                              : "rounded-sm border border-rule bg-canvas px-3.5 py-1.5 font-mono text-[12px] text-muted uppercase hover:border-ink/40 hover:text-ink"
+                              ? "rounded-[2px] border border-rule-strong bg-ink px-3.5 py-1.5 font-mono text-[12px] font-medium text-canvas uppercase"
+                              : "rounded-[2px] border border-rule bg-canvas px-3.5 py-1.5 font-mono text-[12px] text-muted uppercase hover:border-rule-strong hover:text-ink"
                           }
                         >
                           {lang}
@@ -733,8 +727,8 @@ export function AlgorithmDetailClient({
                           }
                           className={
                             isSelected
-                              ? "rounded-xs border border-accent bg-accent-soft px-2.5 py-1 font-mono text-[11px] font-medium text-accent"
-                              : "rounded-xs border border-rule bg-surface px-2.5 py-1 font-mono text-[11px] text-muted hover:text-ink"
+                              ? "rounded-[2px] border border-accent bg-accent-soft px-2.5 py-1 font-mono text-[11px] font-medium text-accent"
+                              : "rounded-[2px] border border-rule bg-surface px-2.5 py-1 font-mono text-[11px] text-muted hover:text-ink"
                           }
                         >
                           {impl.label}
@@ -815,7 +809,7 @@ export function AlgorithmDetailClient({
                   </table>
                 </div>
 
-                <p className="mt-3 rounded-xs border border-rule bg-surface px-4 py-2.5 text-[13.5px] text-ink">
+                <p className="mt-3 rounded-[2px] border border-rule bg-surface px-4 py-2.5 text-[13.5px] text-ink">
                   {problem.dryRun.resultSummary}
                 </p>
               </div>
@@ -825,7 +819,7 @@ export function AlgorithmDetailClient({
                   <button
                     type="button"
                     onClick={() => jumpToStep(4)}
-                    className="rounded-sm border border-accent bg-accent-soft px-3 py-1.5 font-mono text-[12px] font-medium text-accent hover:bg-accent hover:text-canvas"
+                    className="rounded-[2px] border border-accent bg-accent-soft px-3 py-1.5 font-mono text-[12px] font-medium text-accent hover:bg-accent hover:text-canvas"
                   >
                     Step 4 풀이 결과 &amp; 실측 벤치마크 열기 →
                   </button>
@@ -864,7 +858,7 @@ export function AlgorithmDetailClient({
           {openSteps.has(4) ? (
             <div data-accordion-content className="space-y-8 p-5 sm:p-6">
               {/* Dataset Banner */}
-              <div className="rounded-xs border border-rule bg-surface p-4">
+              <div className="rounded-[2px] border border-rule bg-surface p-4">
                 <p className="font-mono text-[11px] tracking-wider text-muted uppercase">
                   Measured Worst-Case Fixture
                 </p>
@@ -922,7 +916,7 @@ export function AlgorithmDetailClient({
                     </div>
 
                     {/* Visual Bars (Median) */}
-                    <div className="space-y-2.5 rounded-xl border border-rule bg-cover/55 p-4">
+                    <div className="space-y-2.5 rounded-[2px] border border-rule bg-cover p-4">
                       <p className="font-mono text-[10.5px] tracking-wider text-muted uppercase">
                         Median Latency Comparison (Lower is Better)
                       </p>
@@ -948,9 +942,9 @@ export function AlgorithmDetailClient({
                                 <span className="text-muted">({row.ratioVsBest})</span>
                               </span>
                             </div>
-                            <div className="h-2.5 w-full overflow-hidden rounded-full bg-cover">
+                            <div className="h-2.5 w-full overflow-hidden rounded-[1px] border border-rule bg-surface">
                               <div
-                                className={`h-full rounded-full ${isBest ? "bg-cat-k8s-dot" : "bg-cat-algo-dot/80"}`}
+                                className={`h-full ${isBest ? "bg-ink" : "bg-muted/45"}`}
                                 style={{ width: `${widthPct}%` }}
                               />
                             </div>
@@ -1040,8 +1034,7 @@ export function AlgorithmDetailClient({
                               </td>
                               <td className="px-3 py-2 text-muted">{tc.note}</td>
                               <td className="whitespace-nowrap px-3 py-2">
-                                <span className="inline-flex items-center gap-1 rounded-md border border-cat-k8s-border bg-cat-k8s-bg px-2 py-0.5 font-mono text-[10.5px] font-semibold text-cat-k8s">
-                                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                                <span className="inline-flex items-center rounded-[2px] border border-rule bg-surface px-2 py-0.5 font-mono text-[10.5px] font-semibold text-ink">
                                   {tc.status}
                                 </span>
                               </td>
@@ -1056,7 +1049,7 @@ export function AlgorithmDetailClient({
 
               {/* Honest Notes */}
               <div className="callout-b callout-warn p-4">
-                <p className="font-mono text-[11px] font-semibold tracking-wider text-cat-cs uppercase">
+                <p className="font-mono text-[11px] font-semibold tracking-wider text-warn uppercase">
                   Measurement Notes &amp; Boundaries
                 </p>
                 <ul className="mt-2 space-y-1.5 text-[13.5px] leading-relaxed text-body">
@@ -1071,7 +1064,7 @@ export function AlgorithmDetailClient({
                   <button
                     type="button"
                     onClick={() => jumpToStep(5)}
-                    className="rounded-sm border border-accent bg-accent-soft px-3 py-1.5 font-mono text-[12px] font-medium text-accent hover:bg-accent hover:text-canvas"
+                    className="rounded-[2px] border border-accent bg-accent-soft px-3 py-1.5 font-mono text-[12px] font-medium text-accent hover:bg-accent hover:text-canvas"
                   >
                     Step 5 면접관 후속 질문 열기 →
                   </button>
@@ -1136,13 +1129,13 @@ export function AlgorithmDetailClient({
                   return (
                     <div
                       key={fu.id}
-                      className="rounded-xs border border-rule bg-surface/40"
+                      className="rounded-[2px] border border-rule bg-surface"
                     >
                       <button
                         type="button"
                         onClick={() => toggleFollowUp(fu.id)}
                         aria-expanded={isOpen}
-                        className="flex w-full items-start justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-surface"
+                        className="flex w-full items-start justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-cover"
                       >
                         <div>
                           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
@@ -1181,7 +1174,7 @@ export function AlgorithmDetailClient({
                           </div>
 
                           <blockquote className="callout-b callout-portfolio px-4 py-3.5">
-                            <p className="font-mono text-[10.5px] font-semibold tracking-wider text-cat-portfolio uppercase">
+                            <p className="font-mono text-[10.5px] font-semibold tracking-wider text-accent uppercase">
                               Spoken Answer Script
                             </p>
                             <p className="mt-1.5 text-[14px] leading-relaxed text-ink">
@@ -1189,8 +1182,8 @@ export function AlgorithmDetailClient({
                             </p>
                           </blockquote>
 
-                          <p className="rounded-lg border border-cat-algo-border/70 bg-cat-algo-bg/45 px-3.5 py-2.5 text-[13px] leading-relaxed text-body">
-                            <span className="font-mono text-[11px] font-semibold text-cat-algo uppercase">
+                          <p className="rounded-[2px] border border-rule bg-cover/40 px-3.5 py-2.5 text-[13px] leading-relaxed text-body">
+                            <span className="font-mono text-[11px] font-semibold text-warn uppercase">
                               Trade-off Note:{" "}
                             </span>
                             {fu.tradeoffNote}
@@ -1212,7 +1205,7 @@ export function AlgorithmDetailClient({
         >
           <Link
             href="/algorithm"
-            className="b-card b-card-interactive inline-flex items-center px-4 py-2 font-mono text-[12px] font-medium text-ink no-underline hover:text-cat-algo"
+            className="b-card b-card-interactive inline-flex items-center px-4 py-2 font-mono text-[12px] font-medium text-ink no-underline hover:text-accent"
           >
             ← {categoryName} · 전체 47문제 로드맵으로
           </Link>

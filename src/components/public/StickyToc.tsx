@@ -123,7 +123,7 @@ export function StickyToc({ items, variant = "responsive" }: StickyTocProps) {
                         "block py-1.5 text-[13px] leading-snug no-underline transition-colors duration-150",
                         item.level === 3 ? "pl-5" : "pl-3",
                         isActive
-                          ? "-ml-[1px] border-l-2 border-accent font-semibold text-accent"
+                          ? "-ml-[1px] border-l border-rule-strong font-semibold text-accent"
                           : "text-muted hover:text-ink",
                       ].join(" ")}
                     >

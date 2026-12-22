@@ -132,8 +132,8 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
 
   if (posts.length === 0) {
     return (
-      <section className="callout-b callout-cs mt-10 px-6 py-10">
-        <p className="font-mono text-xs font-semibold tracking-widest text-cat-cs uppercase">
+      <section className="callout-b callout-cs px-6 py-10">
+        <p className="font-mono text-xs font-semibold tracking-widest text-accent uppercase">
           Automated Publishing Pipeline Ready
         </p>
         <h2 className="mt-2 text-lg font-bold text-ink">
@@ -141,7 +141,7 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
         </h2>
         <p className="mt-2 max-w-[650px] text-[15px] leading-relaxed text-body">
           매일 09:00 KST 파이프라인이 실무 10개 프로젝트를 순환하며 중복 없는 5주제 통합 Daily CS 딥다이브 아티클을 자동 발행합니다. 그동안{" "}
-          <Link href="/projects" className="font-medium text-cat-portfolio underline underline-offset-4">
+          <Link href="/projects" className="font-medium text-accent underline underline-offset-4">
             12개 엔지니어링 케이스 스터디
           </Link>
           와{" "}
@@ -149,7 +149,7 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
             href="https://jade-builds.github.io/blogs/"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-cat-cs underline underline-offset-4"
+            className="font-medium text-accent underline underline-offset-4"
           >
             Engineering Notebook 아카이브
           </a>
@@ -160,7 +160,7 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
   }
 
   return (
-    <div className="mt-8">
+    <div className="mt-0">
       <div className="flex flex-col gap-4 border-b border-rule pb-6 md:flex-row md:items-center md:justify-between">
         <div
           role="tablist"
@@ -184,8 +184,8 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
                 onClick={() => handleKindChange(tab.key)}
                 className={
                   isActive
-                    ? "cursor-pointer rounded-lg border-[1.5px] border-cat-cs-border bg-cat-cs-bg px-3.5 py-1.5 font-mono text-[12px] font-semibold text-cat-cs transition-all duration-150"
-                    : "cursor-pointer rounded-lg border border-rule bg-surface px-3.5 py-1.5 font-mono text-[12px] text-muted transition-colors duration-150 hover:border-rule-strong hover:text-ink"
+                    ? "cursor-pointer rounded-[2px] border border-rule-strong bg-ink px-3.5 py-1.5 font-mono text-[12px] font-semibold text-canvas transition-colors duration-150"
+                    : "cursor-pointer rounded-[2px] border border-rule bg-surface px-3.5 py-1.5 font-mono text-[12px] text-muted transition-colors duration-150 hover:border-rule-strong hover:bg-cover hover:text-ink"
                 }
               >
                 {tab.label}
@@ -205,7 +205,7 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
             onChange={(e) => handleQueryChange(e.target.value)}
             placeholder="제목, TL;DR, 태그 검색..."
             aria-label="글 검색"
-            className="h-9 w-full rounded-lg border border-rule bg-surface pr-8 pl-9 text-[14px] text-ink placeholder:text-muted/75 shadow-xs focus:border-cat-cs-dot focus:outline-none"
+            className="h-9 w-full rounded-[2px] border border-rule bg-surface pr-8 pl-9 text-[14px] text-ink placeholder:text-muted/75 focus:border-rule-strong focus:outline-none"
           />
           {query ? (
             <button
@@ -230,8 +230,8 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
             onClick={() => handleTagToggle("all")}
             className={
               selectedTag === "all"
-                ? "cursor-pointer rounded-md border border-cat-cs-border bg-cat-cs-bg px-2 py-0.5 font-mono text-[11px] font-semibold text-cat-cs"
-                : "cursor-pointer rounded-md border border-rule bg-cover px-2 py-0.5 font-mono text-[11px] text-muted hover:text-ink"
+                ? "cursor-pointer rounded-[2px] border border-accent bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-accent"
+                : "cursor-pointer rounded-[2px] border border-rule bg-surface px-2 py-0.5 font-mono text-[11px] text-muted hover:border-rule-strong hover:text-ink"
             }
           >
             All
@@ -245,8 +245,8 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
                 onClick={() => handleTagToggle(tag)}
                 className={
                   isSelected
-                    ? "cursor-pointer rounded-md border border-cat-cs-border bg-cat-cs-bg px-2 py-0.5 font-mono text-[11px] font-semibold text-cat-cs"
-                    : "cursor-pointer rounded-md border border-rule bg-cover px-2 py-0.5 font-mono text-[11px] text-muted hover:text-ink"
+                    ? "cursor-pointer rounded-[2px] border border-accent bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-accent"
+                    : "cursor-pointer rounded-[2px] border border-rule bg-surface px-2 py-0.5 font-mono text-[11px] text-muted hover:border-rule-strong hover:text-ink"
                 }
               >
                 #{formatTagLabel(tag)} ({count})
@@ -262,13 +262,13 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
           <button
             type="button"
             onClick={handleReset}
-            className="mt-3 rounded-sm border border-rule bg-canvas px-3.5 py-1.5 font-mono text-[12px] text-ink hover:border-accent hover:text-accent"
+            className="mt-3 rounded-[2px] border border-rule-strong bg-canvas px-3.5 py-1.5 font-mono text-[12px] text-ink transition-colors duration-150 hover:bg-cover"
           >
             필터 초기화
           </button>
         </div>
       ) : (
-        <ul className="mt-8 grid gap-4">
+        <ul className="mt-8 divide-y divide-rule border-y border-rule-strong bg-surface">
           {filteredPosts.map((post) => {
             const leadText = post.summary || post.tldr[0] || "";
             const projectLabel = post.projectId ? projectTitles[post.projectId] : undefined;
@@ -276,18 +276,11 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
 
             return (
               <li key={post.id}>
-                <article className="b-card b-card-interactive group p-5">
+                <article className="group px-4 py-5 transition-colors duration-150 hover:bg-cover">
                   <div className="flex flex-col gap-2.5 sm:grid sm:grid-cols-[160px_1fr_auto] sm:items-baseline sm:gap-6">
                     <div className="flex items-center gap-2.5 font-mono text-[12px] text-muted tabular-nums sm:flex-col sm:items-start sm:gap-1.5">
                       <time dateTime={post.publishedAt}>{formatDateDot(post.publishedAt)}</time>
-                      <span
-                        className={
-                          isDailyCs
-                            ? "cat-badge cat-badge-cs"
-                            : "cat-badge cat-badge-portfolio"
-                        }
-                      >
-                        <span className="cat-badge-dot" aria-hidden="true" />
+                      <span className="cat-badge">
                         {isDailyCs ? "Daily CS" : "Essay"}
                       </span>
                     </div>
@@ -296,7 +289,7 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
                       <h2 className="text-[18px] font-bold leading-snug tracking-tight text-ink">
                         <Link
                           href={`/blog/${post.slug}`}
-                          className="no-underline transition-colors duration-150 group-hover:text-cat-cs"
+                          className="no-underline transition-colors duration-150 group-hover:text-accent"
                         >
                           {post.title}
                         </Link>
@@ -311,7 +304,7 @@ export function BlogFilterClient({ posts, projectTitles }: BlogFilterClientProps
                       {(projectLabel || post.tags.length > 0) ? (
                         <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] text-muted">
                           {projectLabel ? (
-                            <span className="font-medium text-cat-portfolio">Project: {projectLabel}</span>
+                            <span className="font-medium text-ink">Project: {projectLabel}</span>
                           ) : null}
                           {post.tags.slice(0, 4).map((tag) => (
                             <span key={tag}>#{formatTagLabel(tag)}</span>

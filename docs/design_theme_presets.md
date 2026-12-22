@@ -1,12 +1,14 @@
 # Design Theme Presets (`jade-portfolio-web`)
 
-본 문서는 `jade-portfolio-web` 리디자인 시안 비교(`/design-samples`)에서 확정된 **시안 B (현재 적용)** 와 향후 즉시 전환할 수 있도록 영구 보존하는 **시안 C (대체 프리셋)** 의 디자인 토큰, 컴포넌트 규칙, 다크 모드 대응 및 전환 가이드를 기록합니다.
+본 문서는 `jade-portfolio-web` 리디자인 시안 비교(`/design-samples`)에서 테스트 중인 **현재 활성 테마: 시안 C (Swiss Editorial Magazine / Bauhaus Tech) — 시안 B 커밋 스냅샷: `bbb4c32`** 와 기준 보존 프리셋의 디자인 토큰, 컴포넌트 규칙, 다크 모드 대응 및 전환 가이드를 기록합니다.
+
+> **활성 상태:** 현재 활성 테마: 시안 C (Swiss Editorial Magazine / Bauhaus Tech) — 시안 B 커밋 스냅샷: `bbb4c32` (로컬 워킹트리 프리뷰 적용 중)
 
 ---
 
-## 1. 현재 적용 테마 — 시안 B · Expressive Interactive Dev Blog
+## 1. 보존 스냅샷 테마 — 시안 B · Expressive Interactive Dev Blog
 
-- **적용 상태:** 사이트 전역 적용 완료 (`src/app/globals.css`, 공용/퍼블릭 레이아웃·컴포넌트)
+- **적용 상태:** Git HEAD 커밋 스냅샷 보존 (`bbb4c32`) — 시안 C 프리뷰 적용으로 현재 비활성
 - **레퍼런스 DNA:** Josh W. Comeau · samwho.dev · Overreacted
 - **핵심 성격:**
   - Snow White 캔버스 위에 순백 카드(`bg-surface`), 얇은 룰(`#E2E8F0`), 은은한 그림자와 150ms hover elevation을 적용해 시각적 리듬감과 탐색 피드백을 강화합니다.
@@ -59,9 +61,9 @@
 
 ---
 
-## 2. 보존 프리셋 — 시안 C · Swiss Editorial Magazine / Bauhaus Tech
+## 2. 현재 활성 테마 — 시안 C · Swiss Editorial Magazine / Bauhaus Tech
 
-- **보존 상태:** 영구 기록 (추후 디자인 톤을 모노크롬·고밀도 스위스 그리드로 전환할 때 참조)
+- **적용 상태:** 로컬 워킹트리 사이트 전역 적용 중 (Light + Dark 모드, `src/app/globals.css` 및 퍼블릭 UI/라우트) · 시안 B 커밋 스냅샷: `bbb4c32`
 - **레퍼런스 DNA:** Rauno · Emil Kowalski · Linear
 - **핵심 성격:**
   - 무채색 모노크롬(`#FAFAFA` / `#F4F4F5` / `#FFFFFF` / `#09090B`)을 절대적인 바탕으로 삼고, **Electric Cobalt(`#0055FF`)** 와 **Vermilion(`#EA580C`)** 을 작은 점과 핵심 숫자·활성 상태에만 극도로 절제해 사용합니다.
@@ -71,9 +73,9 @@
 
 | 역할 | Token (참고 변수명) | Light Hex | Dark Hex (전환 시 권장) | 비고 |
 | :--- | :--- | :--- | :--- | :--- |
-| Canvas | `--bg-canvas` | `#FAFAFA` | `#09090B` | 전역 배경 |
-| Surface | `--bg-surface` | `#F4F4F5` | `#111113` | 보조 면·필터 바 |
-| Elevated / Card | `--bg-card` | `#FFFFFF` | `#18181B` | 헤어라인 프레임 내부 카드 |
+| Canvas | `--bg-canvas` | `#FAFAFA` | `#09090B` | 전역 단색 배경 (본문 및 `/workspace`) |
+| Surface | `--bg-surface` | `#FFFFFF` | `#111114` | 카드·매트릭스·콜아웃·배지 표면 |
+| Cover / Hover | `--bg-cover` | `#F4F4F5` | `#18181B` | 테이블 헤더·인라인 코드·hover 틴트 |
 | Ink (Primary Text) | `--text-primary` | `#09090B` | `#FAFAFA` | 제목·본문 |
 | Secondary Text | `--text-body` | `#52525B` | `#D4D4D8` | 설명·요약 |
 | Muted Text | `--text-secondary` | `#71717A` | `#A1A1AA` | 메타·날짜·라벨 |
@@ -105,14 +107,15 @@
 
 - **Radius:** 카드·배지·버튼·코드 블록 모두 **`2px`** (직각에 가까운 바우하우스 컷)
 - **Shadow:** **`none`** (그림자 완전 배제)
-- **히어로 1px 헤어라인 격자 배경:**
+- **상단 헤더 밴드(`.theme-hero-backdrop`) 36px × 36px 1px 헤어라인 격자 배경 (전 공개 페이지 공통):**
   ```css
-  background-color: #FAFAFA;
+  background-color: var(--bg-canvas);
   background-image:
-    linear-gradient(to right, rgba(9, 9, 11, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(9, 9, 11, 0.05) 1px, transparent 1px);
+    linear-gradient(to right, var(--bg-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bg-grid-line) 1px, transparent 1px);
   background-size: 36px 36px;
-  border-bottom: 1px solid #09090B;
+  background-position: top left;
+  border-bottom: 1px solid var(--border-strong);
   ```
 - **히어로 포인트 넘버:** 우측 정렬 `font-mono text-[42px] font-light tracking-tighter tabular-nums text-[#0055FF]` (예: `04`)
 - **1행 매트릭스 프로젝트 리스트 (1-Row Hairline Matrix):**
@@ -147,6 +150,18 @@
 
 ---
 
-## 4. 비교 프리뷰 보존
+## 4. Anti-AI-Design 정제 (2026-12)
+
+시안 C 적용 후 반복적으로 AI 생성물처럼 보이던 장식 패턴을 제거하고, 전체 공개 라우트를 절제된 모노크롬 스위스 헤어라인 체계로 통일했습니다.
+
+- **좌측 세로 강조선 전면 제거:** `.callout-b` / `.callout-*` 및 컴포넌트의 `border-l-2` 좌측 컬러 바를 제거하고, 4면 균일 `1px solid var(--border-rule)` + 표면 배경(`var(--bg-surface)`, Light `#FFFFFF` / Dark `#111114`) + 상단 모노스페이스 라벨로 정리했습니다. (`.callout-warn` 역시 좌측 바 없이 라벨 텍스트만 `var(--accent-warn)` 사용, `blockquote`만 1px 단색 인용선 유지)
+- **컬러 도트 및 장식 배지 제거:** `.cat-badge-dot`, 헤더·푸터 메뉴의 6px 컬러 원형 점, 섹션 내 장식 원형 불릿을 전면 제거하고 순수 모노크롬 타이포 배지(`1px solid var(--border-rule)`, `bg-surface`, `text-muted`, `font-mono 11px`, `rounded-[2px]`)와 활성 메뉴 하단 2px 라인으로 단순화했습니다.
+- **상단 헤더 밴드 한정 36px × 36px 헤어라인 격자 (`.theme-hero-backdrop`):** 모든 공개 페이지 상단 헤더 밴드(`.theme-hero-backdrop`)에만 `36px × 36px` 1px 헤어라인 격자(Light `rgba(9,9,11,0.05)` / Dark `rgba(250,250,250,0.06)`)와 하단 `1px solid var(--border-strong)` 경계를 적용합니다. `body`와 본문 영역, `/workspace`는 순수 단색 `--bg-canvas`(Light `#FAFAFA` / Dark `#09090B`)를 유지하며, 내부 카드·매트릭스·콜아웃은 `--bg-surface`(Light `#FFFFFF` / Dark `#111114`)와 1px 헤어라인 보더로 구분합니다. (`@media print`에서는 `body`·`.theme-hero-backdrop` 모두 격자 제거 및 `#ffffff` 배경 강제)
+- **KPI 카드·장식 아이콘 절제:** 홈 대형 카운터, `/algorithm`·`/kubernetes` 우측 KPI Progress 박스와 컬러 진행 바, 섹션 헤딩 장식 아이콘을 제거하고 1줄 모노스페이스 메타 스트립(`47 Problems · 10 Categories · Java & Python` 등)과 정갈한 타이포 위계로 전환했습니다.
+- **컬러 절제 및 3대 매트릭스 통일:** 화면 95% 이상을 모노크롬으로 유지하며 Cobalt(`#0055FF`)는 링크 hover·활성 상태·Primary CTA에만, Vermilion(`#EA580C`)은 경고 라벨 텍스트와 로고 마침표에만 사용합니다. `/projects` · `/algorithm` · `/kubernetes` 모두 동일한 **단일 1행 헤어라인 매트릭스 리스트**(`divide-y divide-rule border-y border-rule-strong bg-surface`, `/algorithm`·`/kubernetes` 데스크톱 그리드 `88px_230px_1fr_140px`)로 통일했습니다.
+
+---
+
+## 5. 비교 프리뷰 보존
 
 - `/design-samples` (`src/components/public/DesignSamplesClient.tsx`)는 인라인 하드코딩 팔레트를 사용하므로 전역 CSS 토큰 변경과 무관하게 `Current` + `시안 A/B/C/D`를 계속 비교할 수 있습니다.

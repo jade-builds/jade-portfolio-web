@@ -1,57 +1,112 @@
 "use client";
 
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
   Check,
   ChevronDown,
   ChevronUp,
-  Layers,
+  Maximize2,
   RotateCcw,
+  X,
 } from "lucide-react";
 import Link from "next/link";
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { CodeCopyEnhancer } from "@/components/public/CodeCopyEnhancer";
 import type {
   K8sTopicCatalogItem,
   K8sTopicDetail,
 } from "@/content/kubernetes/types";
 
+export interface K8sDiagramMeta {
+  width: number;
+  height: number;
+  light: string;
+  dark: string;
+}
+
 interface KubernetesDetailClientProps {
   topic: K8sTopicDetail;
+  diagramMeta: K8sDiagramMeta | null;
   snippetHtmlById: Record<string, string>;
   prevTopic: K8sTopicCatalogItem | null;
   nextTopic: K8sTopicCatalogItem | null;
 }
 
 const SECTION_LINKS = [
-  { id: "summary", label: "1. 1분 예습 요약" },
-  { id: "deep-dive", label: "2. 핵심 개념 상세 학습" },
-  { id: "architecture", label: "3. 아키텍처 & 핵심 요약" },
-  { id: "cheatsheet", label: "4. YAML · kubectl 치트시트" },
-  { id: "traps", label: "5. CKAD 시험 함정" },
-  { id: "checklist", label: "6. 영상 시청 체크리스트" },
-  { id: "docs", label: "7. 공식 문서" },
+  { id: "summary", label: "01 1분 요약" },
+  { id: "deep-dive", label: "02 핵심 개념" },
+  { id: "architecture", label: "03 구조도 · 요약" },
+  { id: "cheatsheet", label: "04 치트시트" },
+  { id: "traps", label: "05 시험 함정" },
+  { id: "checklist", label: "06 체크리스트" },
+  { id: "docs", label: "07 공식 문서" },
 ] as const;
 
-function renderInlineCode(text: string): ReactNode {
-  const parts = text.split(/(`[^`]+`)/g);
+function renderInlineCode(text: string, keyPrefix = "c"): ReactNode {
+  const parts = text.split(/(`[^`\n]+`)/g);
   return parts.map((part, index) => {
     if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
       return (
         <code
-          key={index}
-          className="rounded-xs border border-rule bg-surface px-1 py-0.5 font-mono text-[0.86em] text-ink"
+          key={`${keyPrefix}-${index}`}
+          className="rounded-[2px] border border-rule bg-cover/75 px-1 py-0.5 font-mono text-[0.86em] text-ink"
         >
           {part.slice(1, -1)}
         </code>
       );
     }
-    return <Fragment key={index}>{part}</Fragment>;
+    return <Fragment key={`${keyPrefix}-${index}`}>{part}</Fragment>;
   });
+}
+
+function renderRichInline(text: string): ReactNode {
+  const nodes: ReactNode[] = [];
+  const pattern = /(`[^`\n]+`|\*\*(?:(?!\*\*).)+\*\*)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(
+        <Fragment key={`t-${key++}`}>
+          {text.slice(lastIndex, match.index)}
+        </Fragment>,
+      );
+    }
+
+    const token = match[0];
+    if (token.startsWith("`") && token.endsWith("`")) {
+      nodes.push(
+        <code
+          key={`c-${key++}`}
+          className="rounded-[2px] border border-rule bg-cover/75 px-1 py-0.5 font-mono text-[0.86em] text-ink"
+        >
+          {token.slice(1, -1)}
+        </code>,
+      );
+    } else if (token.startsWith("**") && token.endsWith("**")) {
+      nodes.push(
+        <strong key={`b-${key++}`} className="font-semibold text-ink">
+          {renderInlineCode(token.slice(2, -2), `bi-${key}`)}
+        </strong>,
+      );
+    }
+
+    lastIndex = match.index + token.length;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(<Fragment key={`t-${key++}`}>{text.slice(lastIndex)}</Fragment>);
+  }
+
+  return nodes;
+}
+
+function stripStepPrefix(text: string): string {
+  return text.replace(/^\s*\d+단계\s*[—:-]\s*/, "");
 }
 
 function parseSavedIndices(raw: string | null, maxLength: number): number[] {
@@ -78,18 +133,36 @@ function parseSavedIndices(raw: string | null, maxLength: number): number[] {
 
 export function KubernetesDetailClient({
   topic,
+  diagramMeta,
   snippetHtmlById,
   prevTopic,
   nextTopic,
 }: KubernetesDetailClientProps) {
   const storageKey = `jade-k8s-checklist-${topic.slug}-v1`;
   const [checkedIndices, setCheckedIndices] = useState<number[]>([]);
-  const [isHydrated, setIsHydrated] = useState(false);
-  const [collapsedDeepDiveIds, setCollapsedDeepDiveIds] = useState<string[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  const [expandedDeepDiveIds, setExpandedDeepDiveIds] = useState<string[]>(() =>
+    topic.deepDiveConcepts[0] ? [topic.deepDiveConcepts[0].id] : [],
+  );
+
+  const [activeSectionId, setActiveSectionId] = useState<string>(
+    SECTION_LINKS[0].id,
+  );
+  const [headerHeight, setHeaderHeight] = useState<number>(61);
+  const [isDiagramOpen, setIsDiagramOpen] = useState(false);
+
+  const navScrollRef = useRef<HTMLDivElement | null>(null);
+  const diagramTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const modalCloseRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    setCollapsedDeepDiveIds([]);
-  }, [topic.slug]);
+    setExpandedDeepDiveIds(
+      topic.deepDiveConcepts[0] ? [topic.deepDiveConcepts[0].id] : [],
+    );
+    setActiveSectionId(SECTION_LINKS[0].id);
+    setIsDiagramOpen(false);
+  }, [topic.slug, topic.deepDiveConcepts]);
 
   useEffect(() => {
     let saved: number[] = [];
@@ -102,8 +175,117 @@ export function KubernetesDetailClient({
       saved = [];
     }
     setCheckedIndices(saved);
-    setIsHydrated(true);
+    setHydrated(true);
   }, [storageKey, topic.watchChecklist.length]);
+
+  useEffect(() => {
+    const header = document.querySelector("header");
+    if (!header) return;
+
+    const updateHeight = () => {
+      const next = Math.round(header.getBoundingClientRect().height);
+      if (next > 0) setHeaderHeight(next);
+    };
+
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(header);
+    window.addEventListener("resize", updateHeight);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateHeight);
+    };
+  }, []);
+
+  useEffect(() => {
+    const sections = SECTION_LINKS.map((item) =>
+      document.getElementById(item.id),
+    ).filter((el): el is HTMLElement => el !== null);
+
+    if (sections.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+
+        if (visible.length > 0) {
+          setActiveSectionId(visible[0].target.id);
+        }
+      },
+      {
+        rootMargin: `-${headerHeight + 56}px 0px -60% 0px`,
+        threshold: [0, 0.2],
+      },
+    );
+
+    for (const section of sections) {
+      observer.observe(section);
+    }
+
+    const handleScrollBoundary = () => {
+      const scrollBottom = window.scrollY + window.innerHeight;
+      const docHeight = document.documentElement.scrollHeight;
+      if (window.scrollY < 160) {
+        setActiveSectionId(SECTION_LINKS[0].id);
+      } else if (docHeight - scrollBottom < 64) {
+        setActiveSectionId(SECTION_LINKS[SECTION_LINKS.length - 1].id);
+      }
+    };
+
+    window.addEventListener("scroll", handleScrollBoundary, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", handleScrollBoundary);
+    };
+  }, [headerHeight, topic.slug]);
+
+  useEffect(() => {
+    const container = navScrollRef.current;
+    if (!container) return;
+    const activeLink = container.querySelector<HTMLAnchorElement>(
+      `[data-section-link="${activeSectionId}"]`,
+    );
+    if (!activeLink) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const linkRect = activeLink.getBoundingClientRect();
+    if (linkRect.left < containerRect.left || linkRect.right > containerRect.right) {
+      const offset =
+        activeLink.offsetLeft -
+        container.clientWidth / 2 +
+        activeLink.clientWidth / 2;
+      container.scrollTo({ left: Math.max(0, offset), behavior: "smooth" });
+    }
+  }, [activeSectionId]);
+
+  useEffect(() => {
+    if (!isDiagramOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    modalCloseRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsDiagramOpen(false);
+        diagramTriggerRef.current?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isDiagramOpen]);
+
+  function handleCloseDiagram() {
+    setIsDiagramOpen(false);
+    diagramTriggerRef.current?.focus();
+  }
 
   const checkedSet = new Set(checkedIndices);
   const completedCount = checkedIndices.length;
@@ -131,74 +313,93 @@ export function KubernetesDetailClient({
     persistIndices([]);
   }
 
-  const collapsedDeepDiveSet = new Set(collapsedDeepDiveIds);
-  const allDeepDiveCollapsed =
+  const expandedDeepDiveSet = new Set(expandedDeepDiveIds);
+  const allDeepDiveExpanded =
     topic.deepDiveConcepts.length > 0 &&
-    topic.deepDiveConcepts.every((item) => collapsedDeepDiveSet.has(item.id));
+    topic.deepDiveConcepts.every((item) => expandedDeepDiveSet.has(item.id));
 
   function handleToggleDeepDive(id: string) {
-    setCollapsedDeepDiveIds((prev) =>
+    setExpandedDeepDiveIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   }
 
   function handleToggleAllDeepDive() {
-    if (allDeepDiveCollapsed) {
-      setCollapsedDeepDiveIds([]);
+    if (allDeepDiveExpanded) {
+      setExpandedDeepDiveIds([]);
     } else {
-      setCollapsedDeepDiveIds(topic.deepDiveConcepts.map((item) => item.id));
+      setExpandedDeepDiveIds(topic.deepDiveConcepts.map((item) => item.id));
     }
   }
 
+  const lightDiagramSrc =
+    diagramMeta?.light ?? `/diagrams/k8s/${topic.slug}-light.png`;
+  const darkDiagramSrc =
+    diagramMeta?.dark ?? `/diagrams/k8s/${topic.slug}-dark.png`;
+  const diagramAlt = `${topic.title} 아키텍처 다이어그램`;
+
   return (
-    <div className="mt-8 space-y-12">
-      {/* Quick Section Jump Navigation */}
+    <div className="space-y-12">
+      {/* Sticky Single-Row Section Jump Navigation */}
       <nav
         aria-label="페이지 섹션 바로가기"
-        className="flex flex-wrap items-center gap-2 border-b border-rule pb-5"
+        style={{ top: `${headerHeight}px` }}
+        className="sticky z-20 -mx-6 border-b border-rule bg-canvas/95 px-6 py-2.5 backdrop-blur-md no-print"
       >
-        {SECTION_LINKS.map((link) => (
-          <a
-            key={link.id}
-            href={`#${link.id}`}
-            className="rounded-lg border border-rule bg-surface px-2.5 py-1 font-mono text-[11.5px] text-muted no-underline shadow-xs transition-colors duration-150 hover:border-cat-k8s-border hover:bg-cat-k8s-bg hover:text-cat-k8s"
-          >
-            {link.label}
-          </a>
-        ))}
+        <div
+          ref={navScrollRef}
+          className="flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap"
+        >
+          {SECTION_LINKS.map((link) => {
+            const isActive = activeSectionId === link.id;
+            return (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                data-section-link={link.id}
+                onClick={() => setActiveSectionId(link.id)}
+                aria-current={isActive ? "location" : undefined}
+                className={
+                  isActive
+                    ? "shrink-0 rounded-[2px] border border-rule-strong bg-ink px-2.5 py-1 font-mono text-[11.5px] font-semibold text-canvas no-underline transition-colors duration-150"
+                    : "shrink-0 rounded-[2px] border border-rule bg-surface px-2.5 py-1 font-mono text-[11.5px] text-muted no-underline transition-colors duration-150 hover:border-rule-strong hover:bg-cover hover:text-ink"
+                }
+              >
+                {link.label}
+              </a>
+            );
+          })}
+        </div>
       </nav>
 
       {/* 1. 1-Minute Pre-Watch Summary */}
-      <section id="summary" className="scroll-mt-24">
-        <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-cat-k8s uppercase">
+      <section id="summary" className="scroll-mt-32">
+        <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
           01 · 1-Minute Pre-Watch Summary
         </p>
         <h2 className="mt-1 text-[24px] font-bold tracking-tight text-ink">
           1분 예습 요약
         </h2>
-        <div className="callout-b callout-k8s mt-4 p-5 sm:p-6">
-          <p className="text-[15.5px] leading-[1.78] text-ink">
-            {renderInlineCode(topic.preWatchSummary)}
+        <div className="b-card mt-4 p-5 sm:p-6">
+          <p className="text-[15px] leading-[1.78] text-body sm:text-[15.5px]">
+            {renderRichInline(topic.preWatchSummary)}
           </p>
         </div>
       </section>
 
       {/* 2. Core Concept Deep Dive */}
-      <section id="deep-dive" className="scroll-mt-24">
+      <section id="deep-dive" className="scroll-mt-32">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-cat-k8s uppercase">
+            <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
               02 · Core Concept Deep Dive
             </p>
-            <h2 className="mt-1 flex items-center gap-2 text-[24px] font-bold tracking-tight text-ink">
-              <Layers className="h-5 w-5 shrink-0 text-cat-k8s" aria-hidden="true" />
-              <span>
-                핵심 개념 상세 학습 ({topic.deepDiveConcepts.length})
-              </span>
+            <h2 className="mt-1 text-[24px] font-bold tracking-tight text-ink">
+              핵심 개념 상세 학습 ({topic.deepDiveConcepts.length})
             </h2>
             <p className="mt-1.5 text-[14.5px] leading-relaxed text-body">
-              단어 뜻만 훑지 않고 각 개념이 왜 필요하며 내부에서 어떻게 동작하는지,
-              핵심 필드·비교표·실무 멘탈 모델까지 먼저 익힙니다.
+              각 개념을 왜 필요한가 · 동작 순서 · 단일 레퍼런스 표 · 기억용 비유의
+              4단 흐름으로 차분히 익힙니다.
             </p>
           </div>
 
@@ -206,29 +407,36 @@ export function KubernetesDetailClient({
             <button
               type="button"
               onClick={handleToggleAllDeepDive}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xs border border-rule bg-surface px-3 py-1.5 font-mono text-[11.5px] text-ink transition-colors hover:border-accent hover:text-accent"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[2px] border border-rule bg-surface px-3 py-1.5 font-mono text-[11.5px] font-medium text-ink transition-colors hover:border-rule-strong hover:bg-cover no-print"
             >
-              {allDeepDiveCollapsed ? (
+              {allDeepDiveExpanded ? (
                 <>
-                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>전체 펼치기</span>
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>모두 접기</span>
                 </>
               ) : (
                 <>
-                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>전체 접기</span>
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>모두 펼치기</span>
                 </>
               )}
             </button>
           ) : null}
         </div>
 
-        <div className="mt-5 grid gap-5">
+        <div className="mt-5 grid gap-4">
           {topic.deepDiveConcepts.map((item, index) => {
-            const isExpanded = !collapsedDeepDiveSet.has(item.id);
+            const isExpanded = expandedDeepDiveSet.has(item.id);
+            const keyFields =
+              item.keyFieldsOrFlags && item.keyFieldsOrFlags.length > 0
+                ? item.keyFieldsOrFlags
+                : null;
+            const comparison =
+              !keyFields && item.comparison && item.comparison.rows.length > 0
+                ? item.comparison
+                : null;
             const hasExampleCol =
-              item.keyFieldsOrFlags?.some((field) => Boolean(field.example)) ??
-              false;
+              keyFields?.some((field) => Boolean(field.example)) ?? false;
 
             return (
               <article
@@ -245,8 +453,7 @@ export function KubernetesDetailClient({
                 >
                   <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="cat-badge cat-badge-k8s tabular-nums">
-                        <span className="cat-badge-dot" aria-hidden="true" />
+                      <span className="cat-badge tabular-nums">
                         CONCEPT {String(index + 1).padStart(2, "0")}
                       </span>
                       {item.englishTerm ? (
@@ -256,14 +463,14 @@ export function KubernetesDetailClient({
                       ) : null}
                     </div>
                     <h3 className="text-[18px] font-bold leading-snug tracking-tight text-ink sm:text-[19px]">
-                      {renderInlineCode(item.term)}
+                      {renderRichInline(item.term)}
                     </h3>
-                    <p className="text-[14.5px] leading-relaxed text-body">
-                      {renderInlineCode(item.oneLineDef)}
+                    <p className="text-[15px] leading-[1.7] text-body">
+                      {renderRichInline(item.oneLineDef)}
                     </p>
                   </div>
 
-                  <span className="mt-1 inline-flex shrink-0 items-center gap-1 rounded-xs border border-rule bg-canvas px-2 py-1 font-mono text-[11px] text-muted">
+                  <span className="mt-1 inline-flex shrink-0 items-center gap-1 rounded-[2px] border border-rule bg-canvas px-2 py-1 font-mono text-[11px] text-muted">
                     <span>{isExpanded ? "접기" : "펼치기"}</span>
                     {isExpanded ? (
                       <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
@@ -278,74 +485,99 @@ export function KubernetesDetailClient({
                   data-accordion-content
                   className={
                     isExpanded
-                      ? "space-y-5 border-t border-rule px-5 py-5 sm:px-6 sm:py-6"
-                      : "hidden space-y-5 border-t border-rule px-5 py-5 sm:px-6 sm:py-6"
+                      ? "space-y-6 border-t border-rule px-5 py-6 sm:px-6 sm:py-7"
+                      : "hidden space-y-6 border-t border-rule px-5 py-6 sm:px-6 sm:py-7"
                   }
                 >
-                  {/* Why It Exists */}
-                  <div className="callout-b callout-k8s p-4">
-                    <p className="font-mono text-[11px] font-semibold tracking-[0.08em] text-cat-k8s uppercase">
-                      왜 필요한가 · Why It Exists
+                  {/* 1. Why It Exists */}
+                  <div>
+                    <p className="font-mono text-[10.5px] font-medium tracking-[0.12em] text-muted uppercase">
+                      왜 필요한가
                     </p>
-                    <p className="mt-1.5 text-[14.5px] leading-[1.72] text-ink">
-                      {renderInlineCode(item.whyItExists)}
+                    <p className="mt-1.5 text-[15px] leading-[1.78] text-body">
+                      {renderRichInline(item.whyItExists)}
                     </p>
                   </div>
 
-                  {/* How It Works */}
-                  <div>
-                    <p className="font-mono text-[11px] font-semibold tracking-[0.08em] text-cat-k8s uppercase">
-                      내부 동작 원리 · Step by Step
+                  {/* 2. How It Works */}
+                  <div className="space-y-2.5">
+                    <p className="font-mono text-[10.5px] font-medium tracking-[0.12em] text-muted uppercase">
+                      동작 순서
                     </p>
-                    <ol className="mt-2.5 space-y-2.5">
+                    <ol className="divide-y divide-rule/50 border-y border-rule/70">
                       {item.howItWorks.map((step, stepIndex) => (
                         <li
                           key={stepIndex}
-                          className="flex items-start gap-3 text-[14.5px] leading-[1.7] text-body"
+                          className="flex items-baseline gap-3 py-2.5 text-[14.5px] leading-[1.72] text-body sm:text-[15px]"
                         >
-                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-cat-k8s-border bg-cat-k8s-bg font-mono text-[10.5px] font-semibold text-cat-k8s tabular-nums">
+                          <span className="w-5 shrink-0 font-mono text-[11px] text-muted tabular-nums">
                             {String(stepIndex + 1).padStart(2, "0")}
                           </span>
-                          <span>{renderInlineCode(step)}</span>
+                          <span className="min-w-0">
+                            {renderRichInline(stripStepPrefix(step))}
+                          </span>
                         </li>
                       ))}
                     </ol>
                   </div>
 
-                  {/* Key Fields / Flags */}
-                  {item.keyFieldsOrFlags && item.keyFieldsOrFlags.length > 0 ? (
-                    <div>
-                      <p className="font-mono text-[11px] font-medium tracking-[0.08em] text-accent uppercase">
-                        핵심 필드 / 플래그 · Key Fields &amp; Flags
+                  {/* 3. Single Reference Table (Key Fields OR Comparison) */}
+                  {keyFields ? (
+                    <div className="space-y-2.5">
+                      <p className="font-mono text-[10.5px] font-medium tracking-[0.12em] text-muted uppercase">
+                        핵심 설정 · 플래그
                       </p>
-                      <div className="mt-2.5 overflow-x-auto rounded-xs border border-rule bg-canvas/75">
+
+                      {/* Mobile Stacked View */}
+                      <dl className="divide-y divide-rule border-y border-rule sm:hidden">
+                        {keyFields.map((field) => (
+                          <div key={field.name} className="space-y-1.5 py-3">
+                            <dt className="font-mono text-[12.5px] font-semibold break-all text-ink">
+                              {field.name}
+                            </dt>
+                            <dd className="text-[14px] leading-[1.68] text-body">
+                              {renderRichInline(field.role)}
+                            </dd>
+                            {field.example ? (
+                              <dd className="pt-0.5">
+                                <code className="inline-block max-w-full rounded-[2px] border border-rule bg-cover/75 px-1.5 py-0.5 font-mono text-[11.5px] break-all text-ink">
+                                  {field.example}
+                                </code>
+                              </dd>
+                            ) : null}
+                          </div>
+                        ))}
+                      </dl>
+
+                      {/* Desktop Table View */}
+                      <div className="hidden overflow-x-auto border-y border-rule sm:block">
                         <table className="w-full min-w-[520px] border-collapse text-left text-[13.5px]">
                           <thead>
-                            <tr className="border-b border-rule bg-cover/75 font-mono text-[11px] tracking-[0.06em] text-muted uppercase">
-                              <th className="px-3.5 py-2.5 font-medium">
+                            <tr className="border-b border-rule bg-cover/55 font-mono text-[10.5px] tracking-[0.06em] text-muted uppercase">
+                              <th className="w-[26%] px-3.5 py-2 font-medium">
                                 필드 / 플래그
                               </th>
-                              <th className="px-3.5 py-2.5 font-medium">역할</th>
+                              <th className="px-3.5 py-2 font-medium">역할</th>
                               {hasExampleCol ? (
-                                <th className="px-3.5 py-2.5 font-medium">
+                                <th className="w-[30%] px-3.5 py-2 font-medium">
                                   예시
                                 </th>
                               ) : null}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-rule">
-                            {item.keyFieldsOrFlags.map((field) => (
+                          <tbody className="divide-y divide-rule/80">
+                            {keyFields.map((field) => (
                               <tr key={field.name} className="align-top">
-                                <td className="px-3.5 py-2.5 font-mono text-[12.5px] font-medium whitespace-nowrap text-accent">
+                                <td className="px-3.5 py-2.5 font-mono text-[12px] font-medium break-words text-ink">
                                   {field.name}
                                 </td>
-                                <td className="px-3.5 py-2.5 leading-relaxed text-ink">
-                                  {renderInlineCode(field.role)}
+                                <td className="px-3.5 py-2.5 leading-[1.68] text-body">
+                                  {renderRichInline(field.role)}
                                 </td>
                                 {hasExampleCol ? (
-                                  <td className="px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-muted">
+                                  <td className="px-3.5 py-2.5 font-mono text-[11.5px] leading-relaxed text-muted">
                                     {field.example ? (
-                                      <code className="rounded-xs border border-rule bg-surface px-1.5 py-0.5 text-ink">
+                                      <code className="inline-block max-w-full rounded-[2px] border border-rule bg-cover/75 px-1.5 py-0.5 break-all text-ink">
                                         {field.example}
                                       </code>
                                     ) : (
@@ -359,40 +591,52 @@ export function KubernetesDetailClient({
                         </table>
                       </div>
                     </div>
-                  ) : null}
-
-                  {/* Comparison Table */}
-                  {item.comparison ? (
-                    <div>
-                      <p className="font-mono text-[11px] font-medium tracking-[0.08em] text-accent uppercase">
-                        비교표 · {renderInlineCode(item.comparison.title)}
-                      </p>
-                      <div className="mt-2.5 overflow-x-auto rounded-xs border border-rule bg-canvas/75">
-                        <table className="w-full min-w-[540px] border-collapse text-left text-[13.5px]">
+                  ) : comparison ? (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-mono text-[10.5px] font-medium tracking-[0.12em] text-muted uppercase">
+                          한눈에 비교
+                          {comparison.title ? (
+                            <span className="ml-2 font-sans text-[12px] font-normal tracking-normal text-muted normal-case">
+                              · {renderRichInline(comparison.title)}
+                            </span>
+                          ) : null}
+                        </p>
+                        <span className="shrink-0 font-mono text-[10.5px] text-muted sm:hidden">
+                          ← 좌우 스크롤
+                        </span>
+                      </div>
+                      <div className="overflow-x-auto border-y border-rule">
+                        <table className="w-full min-w-[480px] border-collapse text-left text-[13.5px]">
                           <thead>
-                            <tr className="border-b border-rule bg-cover/75 font-mono text-[11px] tracking-[0.04em] text-muted">
-                              {item.comparison.headers.map((header, headerIdx) => (
+                            <tr className="border-b border-rule bg-cover/55 font-mono text-[10.5px] tracking-[0.04em] text-muted">
+                              {comparison.headers.map((header, headerIdx) => (
                                 <th
                                   key={headerIdx}
-                                  className="px-3.5 py-2.5 font-semibold text-ink"
+                                  className="px-3 py-2 font-medium text-ink sm:px-3.5"
                                 >
-                                  {renderInlineCode(header)}
+                                  {renderRichInline(header)}
                                 </th>
                               ))}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-rule">
-                            {item.comparison.rows.map((row, rowIdx) => (
+                          <tbody className="divide-y divide-rule/80">
+                            {comparison.rows.map((row, rowIdx) => (
                               <tr key={rowIdx} className="align-top">
-                                <td className="bg-surface/45 px-3.5 py-2.5 font-medium text-ink">
-                                  {renderInlineCode(row[0])}
-                                </td>
-                                <td className="px-3.5 py-2.5 leading-relaxed text-ink">
-                                  {renderInlineCode(row[1])}
-                                </td>
-                                <td className="px-3.5 py-2.5 leading-relaxed text-muted">
-                                  {renderInlineCode(row[2])}
-                                </td>
+                                {row.map((cell, cellIdx) => (
+                                  <td
+                                    key={cellIdx}
+                                    className={
+                                      cellIdx === 0
+                                        ? "bg-cover/25 px-3 py-2.5 font-medium text-ink sm:px-3.5"
+                                        : cellIdx === 1
+                                          ? "px-3 py-2.5 leading-[1.68] text-body sm:px-3.5"
+                                          : "px-3 py-2.5 leading-[1.68] text-muted sm:px-3.5"
+                                    }
+                                  >
+                                    {renderRichInline(cell)}
+                                  </td>
+                                ))}
                               </tr>
                             ))}
                           </tbody>
@@ -401,13 +645,13 @@ export function KubernetesDetailClient({
                     </div>
                   ) : null}
 
-                  {/* Mental Model */}
-                  <div className="callout-b callout-algo p-4">
-                    <p className="font-mono text-[11px] font-semibold tracking-[0.08em] text-cat-algo uppercase">
-                      실무 멘탈 모델 · Mental Model
-                    </p>
-                    <p className="mt-1.5 text-[14.5px] leading-[1.72] text-ink">
-                      {renderInlineCode(item.mentalModel)}
+                  {/* 4. Mental Model Footnote */}
+                  <div className="flex flex-col gap-1 border-t border-rule/70 pt-4 sm:flex-row sm:items-baseline sm:gap-3">
+                    <span className="shrink-0 font-mono text-[10.5px] font-medium tracking-[0.12em] text-muted uppercase">
+                      MENTAL MODEL
+                    </span>
+                    <p className="min-w-0 text-[13.5px] leading-[1.68] text-muted">
+                      {renderRichInline(item.mentalModel)}
                     </p>
                   </div>
                 </div>
@@ -418,49 +662,87 @@ export function KubernetesDetailClient({
       </section>
 
       {/* 3. Architecture Diagram & Core Summary */}
-      <section id="architecture" className="scroll-mt-24">
-        <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-cat-k8s uppercase">
+      <section id="architecture" className="scroll-mt-32">
+        <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
           03 · Architecture &amp; Core Summary
         </p>
         <h2 className="mt-1 text-[24px] font-bold tracking-tight text-ink">
           아키텍처 구조도 &amp; 핵심 요약
         </h2>
-        <div className="b-card mt-4 overflow-hidden">
-          <div className="flex items-center justify-between border-b border-rule bg-cover px-4 py-2 font-mono text-[11px] text-muted">
-            <span className="tracking-[0.08em] uppercase">
-              ASCII Request &amp; Ownership Diagram
-            </span>
-            <span>Scroll horizontally on small screens</span>
-          </div>
-          <pre className="overflow-x-auto p-4 font-mono text-[12.5px] leading-[1.58] text-ink sm:p-5 sm:text-[13px]">
-            <code>{topic.architectureDiagram}</code>
-          </pre>
-        </div>
 
-        <div id="concepts" className="mt-6 scroll-mt-24">
-          <h3 className="font-mono text-[12px] font-semibold tracking-[0.1em] text-muted uppercase">
+        <figure className="mt-5 overflow-hidden rounded-[2px] border border-rule bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-cover/70 px-4 py-2 font-mono text-[11px] text-muted">
+            <span className="tracking-[0.08em] uppercase">
+              ARCHITECTURE DIAGRAM · CLICK TO ENLARGE
+            </span>
+            <span className="inline-flex items-center gap-1 text-ink no-print">
+              <Maximize2 className="h-3 w-3" aria-hidden="true" />
+              <span>확대 보기</span>
+            </span>
+          </div>
+
+          <button
+            ref={diagramTriggerRef}
+            type="button"
+            onClick={() => setIsDiagramOpen(true)}
+            aria-label={`${topic.title} 아키텍처 다이어그램 확대 보기`}
+            className="block w-full cursor-zoom-in bg-surface p-4 text-left transition-colors duration-150 hover:bg-cover/25 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:p-6"
+          >
+            <img
+              src={lightDiagramSrc}
+              alt={diagramAlt}
+              width={diagramMeta?.width}
+              height={diagramMeta?.height}
+              decoding="async"
+              className="diagram-img-light mx-auto max-h-[680px] w-auto max-w-full object-contain"
+            />
+            <img
+              src={darkDiagramSrc}
+              alt={diagramAlt}
+              width={diagramMeta?.width}
+              height={diagramMeta?.height}
+              decoding="async"
+              className="diagram-img-dark mx-auto max-h-[680px] w-auto max-w-full object-contain"
+            />
+          </button>
+
+          <figcaption className="border-t border-rule bg-cover/35 px-4 py-3 text-[13.5px] leading-[1.7] text-body sm:px-5">
+            {renderRichInline(topic.diagramCaption)}
+          </figcaption>
+        </figure>
+
+        <div id="concepts" className="mt-7 scroll-mt-32">
+          <h3 className="font-mono text-[11.5px] font-semibold tracking-[0.12em] text-muted uppercase">
             핵심 요약 카드 ({topic.coreConcepts.length})
           </h3>
-          <div className="mt-3 grid gap-4">
+          <div
+            className={
+              topic.coreConcepts.length === 3
+                ? "mt-3 grid gap-4 md:grid-cols-2 lg:grid-cols-3"
+                : "mt-3 grid gap-4 sm:grid-cols-2"
+            }
+          >
             {topic.coreConcepts.map((concept) => (
               <article
                 key={concept.title}
-                className="b-card p-5 sm:p-6"
+                className="b-card flex h-full flex-col p-5"
               >
-                <h4 className="text-[17.5px] font-semibold tracking-tight text-ink">
-                  {renderInlineCode(concept.title)}
+                <h4 className="text-[15.5px] font-semibold leading-snug tracking-tight text-ink">
+                  {renderRichInline(concept.title)}
                 </h4>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-muted">
-                  {renderInlineCode(concept.summary)}
+                <p className="mt-1.5 text-[13.5px] leading-[1.68] text-muted">
+                  {renderRichInline(concept.summary)}
                 </p>
-                <ul className="mt-4 space-y-2 border-t border-rule pt-4 text-[14.5px] leading-[1.7] text-ink">
+                <ul className="mt-3.5 space-y-2 border-t border-rule pt-3.5 text-[13.5px] leading-[1.68] text-body">
                   {concept.bullets.map((bullet, bulletIndex) => (
-                    <li key={bulletIndex} className="flex items-start gap-2.5">
+                    <li key={bulletIndex} className="flex items-start gap-2">
                       <span
-                        className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                        className="shrink-0 font-mono text-muted"
                         aria-hidden="true"
-                      />
-                      <span>{renderInlineCode(bullet)}</span>
+                      >
+                        –
+                      </span>
+                      <span className="min-w-0">{renderRichInline(bullet)}</span>
                     </li>
                   ))}
                 </ul>
@@ -471,8 +753,8 @@ export function KubernetesDetailClient({
       </section>
 
       {/* 4. YAML & kubectl Cheatsheet */}
-      <section id="cheatsheet" className="scroll-mt-24">
-        <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-cat-k8s uppercase">
+      <section id="cheatsheet" className="scroll-mt-32">
+        <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
           04 · Hands-On Snippets
         </p>
         <h2 className="mt-1 text-[24px] font-bold tracking-tight text-ink">
@@ -492,14 +774,14 @@ export function KubernetesDetailClient({
                     <span className="mr-2 font-mono text-[12px] text-accent tabular-nums">
                       {String(index + 1).padStart(2, "0")}.
                     </span>
-                    {renderInlineCode(snippet.title)}
+                    {renderRichInline(snippet.title)}
                   </h3>
-                  <span className="rounded-xs border border-rule bg-surface px-2 py-0.5 font-mono text-[10.5px] tracking-wider text-muted uppercase">
+                  <span className="rounded-[2px] border border-rule bg-surface px-2 py-0.5 font-mono text-[10.5px] tracking-wider text-muted uppercase">
                     {snippet.language}
                   </span>
                 </div>
-                <p className="mt-1 text-[14px] leading-relaxed text-muted">
-                  {renderInlineCode(snippet.description)}
+                <p className="mt-1 text-[14.5px] leading-relaxed text-muted">
+                  {renderRichInline(snippet.description)}
                 </p>
                 <div
                   className="-my-2"
@@ -514,45 +796,38 @@ export function KubernetesDetailClient({
       </section>
 
       {/* 5. CKAD Exam Traps */}
-      <section id="traps" className="scroll-mt-24">
-        <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-cat-cs uppercase">
+      <section id="traps" className="scroll-mt-32">
+        <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-warn uppercase">
           05 · Common Exam Traps
         </p>
-        <h2 className="mt-1 flex items-center gap-2 text-[24px] font-bold tracking-tight text-ink">
-          <AlertTriangle
-            className="h-5 w-5 shrink-0 text-warn"
-            aria-hidden="true"
-          />
-          <span>CKAD 시험에서 자주 틀리는 함정 ({topic.examTraps.length})</span>
+        <h2 className="mt-1 text-[24px] font-bold tracking-tight text-ink">
+          CKAD 시험에서 자주 틀리는 함정 ({topic.examTraps.length})
         </h2>
 
         <div className="mt-5 grid gap-4">
           {topic.examTraps.map((item, index) => (
-            <article
-              key={index}
-              className="callout-b callout-warn p-5"
-            >
+            <article key={index} className="callout-b callout-warn p-5">
               <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 shrink-0 rounded-md border border-cat-cs-border bg-cat-cs-bg px-2 py-0.5 font-mono text-[10.5px] font-semibold text-cat-cs tabular-nums">
+                <span className="mt-0.5 shrink-0 rounded-[2px] border border-rule bg-surface px-2 py-0.5 font-mono text-[10.5px] font-semibold text-warn tabular-nums">
                   TRAP {String(index + 1).padStart(2, "0")}
                 </span>
                 <h3 className="text-[15.5px] font-bold leading-snug text-ink">
-                  {renderInlineCode(item.trap)}
+                  {renderRichInline(item.trap)}
                 </h3>
               </div>
 
-              <dl className="mt-3.5 space-y-2 border-t border-cat-cs-border/60 pt-3.5 text-[14px] leading-relaxed">
+              <dl className="mt-3.5 space-y-2.5 border-t border-rule pt-3.5 text-[14.5px] leading-[1.72]">
                 <div className="grid gap-1 sm:grid-cols-[72px_1fr] sm:gap-3">
-                  <dt className="font-mono text-[11.5px] font-semibold text-cat-cs uppercase">
+                  <dt className="font-mono text-[11.5px] font-semibold text-warn uppercase">
                     원인
                   </dt>
-                  <dd className="text-body">{renderInlineCode(item.reason)}</dd>
+                  <dd className="text-body">{renderRichInline(item.reason)}</dd>
                 </div>
                 <div className="grid gap-1 sm:grid-cols-[72px_1fr] sm:gap-3">
-                  <dt className="font-mono text-[11.5px] font-semibold text-cat-k8s uppercase">
+                  <dt className="font-mono text-[11.5px] font-semibold text-accent uppercase">
                     해결
                   </dt>
-                  <dd className="text-ink">{renderInlineCode(item.fix)}</dd>
+                  <dd className="text-ink">{renderRichInline(item.fix)}</dd>
                 </div>
               </dl>
             </article>
@@ -561,13 +836,10 @@ export function KubernetesDetailClient({
       </section>
 
       {/* 6. Watch Checklist (localStorage persisted) */}
-      <section
-        id="checklist"
-        className="b-card scroll-mt-24 p-5 sm:p-6"
-      >
+      <section id="checklist" className="b-card scroll-mt-32 p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-rule pb-4">
           <div>
-            <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-cat-k8s uppercase">
+            <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
               06 · Self-Check Progress
             </p>
             <h2 className="mt-1 text-[23px] font-bold tracking-tight text-ink">
@@ -575,7 +847,7 @@ export function KubernetesDetailClient({
             </h2>
             <p className="mt-1 text-[13.5px] text-muted">
               체크 상태는 이 브라우저에 저장됩니다. (키:{" "}
-              <code className="rounded-md border border-rule bg-cover px-1 py-0.5 font-mono text-[11px] text-ink">
+              <code className="rounded-[2px] border border-rule bg-cover px-1 py-0.5 font-mono text-[11px] text-ink">
                 {storageKey}
               </code>
               )
@@ -584,26 +856,29 @@ export function KubernetesDetailClient({
 
           <div className="flex items-center gap-3">
             <div className="text-right">
-              <p className="font-mono text-[13px] font-semibold text-cat-k8s tabular-nums">
-                {isHydrated ? `${completedCount} / ${totalChecklist}` : `0 / ${totalChecklist}`}{" "}
-                완료
+              <p className="font-mono text-[13px] font-semibold text-ink tabular-nums">
+                {hydrated
+                  ? `${completedCount} / ${totalChecklist} 완료`
+                  : `— / ${totalChecklist} 완료`}
               </p>
               <div
-                className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-cover"
+                className="mt-1 h-1.5 w-24 overflow-hidden rounded-[1px] border border-rule bg-cover"
                 aria-hidden="true"
               >
-                <div
-                  className="h-full rounded-full bg-cat-k8s-dot transition-all"
-                  style={{ width: `${isHydrated ? checklistPct : 0}%` }}
-                />
+                {hydrated ? (
+                  <div
+                    className="h-full bg-ink"
+                    style={{ width: `${checklistPct}%` }}
+                  />
+                ) : null}
               </div>
             </div>
 
-            {completedCount > 0 ? (
+            {hydrated && completedCount > 0 ? (
               <button
                 type="button"
                 onClick={handleResetChecklist}
-                className="inline-flex items-center gap-1 rounded-xs border border-rule bg-canvas px-2.5 py-1 font-mono text-[11px] text-muted transition-colors hover:border-ink/40 hover:text-ink"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-[2px] border border-rule bg-canvas px-2.5 py-1 font-mono text-[11px] text-muted transition-colors hover:border-rule-strong hover:text-ink no-print"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
                 <span>초기화</span>
@@ -614,14 +889,14 @@ export function KubernetesDetailClient({
 
         <ul className="mt-4 space-y-2.5">
           {topic.watchChecklist.map((label, index) => {
-            const isChecked = isHydrated && checkedSet.has(index);
+            const isChecked = hydrated && checkedSet.has(index);
             return (
               <li key={index}>
                 <label
                   className={
                     isChecked
-                      ? "flex cursor-pointer items-start gap-3 rounded-xl border-[1.5px] border-cat-k8s-border bg-cat-k8s-bg px-3.5 py-3 transition-colors duration-150"
-                      : "flex cursor-pointer items-start gap-3 rounded-xl border border-rule bg-canvas px-3.5 py-3 transition-colors duration-150 hover:border-cat-k8s-border"
+                      ? "flex cursor-pointer items-start gap-3 rounded-[2px] border border-rule-strong bg-cover px-3.5 py-3 transition-colors duration-150"
+                      : "flex cursor-pointer items-start gap-3 rounded-[2px] border border-rule bg-canvas px-3.5 py-3 transition-colors duration-150 hover:border-rule-strong hover:bg-cover"
                   }
                 >
                   <input
@@ -634,8 +909,8 @@ export function KubernetesDetailClient({
                     aria-hidden="true"
                     className={
                       isChecked
-                        ? "mt-0.5 inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-md border border-cat-k8s-dot bg-cat-k8s-dot text-canvas"
-                        : "mt-0.5 inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-md border border-muted/60 bg-surface"
+                        ? "mt-0.5 inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-[2px] border border-rule-strong bg-ink text-canvas"
+                        : "mt-0.5 inline-flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-[2px] border border-muted/70 bg-surface"
                     }
                   >
                     {isChecked ? (
@@ -649,7 +924,7 @@ export function KubernetesDetailClient({
                         : "text-[14.5px] leading-relaxed text-ink"
                     }
                   >
-                    {renderInlineCode(label)}
+                    {renderRichInline(label)}
                   </span>
                 </label>
               </li>
@@ -659,13 +934,12 @@ export function KubernetesDetailClient({
       </section>
 
       {/* 7. Official Docs References */}
-      <section id="docs" className="scroll-mt-24">
-        <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-cat-k8s uppercase">
+      <section id="docs" className="scroll-mt-32">
+        <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
           07 · Official References
         </p>
-        <h2 className="mt-1 flex items-center gap-2 text-[23px] font-bold tracking-tight text-ink">
-          <BookOpen className="h-5 w-5 text-cat-k8s" aria-hidden="true" />
-          <span>공식 kubernetes.io/docs 레퍼런스</span>
+        <h2 className="mt-1 text-[23px] font-bold tracking-tight text-ink">
+          공식 kubernetes.io/docs 레퍼런스
         </h2>
 
         <ul className="mt-4 divide-y divide-rule border-y border-rule">
@@ -679,7 +953,7 @@ export function KubernetesDetailClient({
               >
                 <div className="min-w-0">
                   <p className="font-medium text-ink group-hover:text-accent">
-                    {doc.label}
+                    {renderRichInline(doc.label)}
                   </p>
                   <p className="truncate font-mono text-[11.5px] text-muted">
                     {doc.url}
@@ -709,7 +983,7 @@ export function KubernetesDetailClient({
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>이전 예습 노트</span>
             </span>
-            <span className="mt-2 text-[15.5px] font-bold text-ink group-hover:text-cat-k8s">
+            <span className="mt-2 text-[15.5px] font-bold text-ink group-hover:text-accent">
               {prevTopic.title}
             </span>
           </Link>
@@ -722,7 +996,7 @@ export function KubernetesDetailClient({
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>허브로 돌아가기</span>
             </span>
-            <span className="mt-2 text-[15px] font-medium text-muted group-hover:text-cat-k8s">
+            <span className="mt-2 text-[15px] font-medium text-muted group-hover:text-accent">
               Kubernetes CKAD 전체 로드맵 보기
             </span>
           </Link>
@@ -737,7 +1011,7 @@ export function KubernetesDetailClient({
               <span>다음 예습 노트</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
-            <span className="mt-2 text-[15.5px] font-bold text-ink group-hover:text-cat-k8s">
+            <span className="mt-2 text-[15.5px] font-bold text-ink group-hover:text-accent">
               {nextTopic.title}
             </span>
           </Link>
@@ -750,12 +1024,70 @@ export function KubernetesDetailClient({
               <span>목록으로 이동</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
-            <span className="mt-2 text-[15px] font-medium text-muted group-hover:text-cat-k8s">
+            <span className="mt-2 text-[15px] font-medium text-muted group-hover:text-accent">
               전체 10개 섹션 로드맵 보기
             </span>
           </Link>
         )}
       </nav>
+
+      {/* Architecture Diagram Lightbox Modal */}
+      {isDiagramOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${topic.title} 아키텍처 다이어그램 확대 보기`}
+          onClick={handleCloseDiagram}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs sm:p-6 no-print"
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="flex max-h-[92vh] w-full max-w-[1280px] flex-col overflow-hidden rounded-[2px] border border-rule-strong bg-surface"
+          >
+            <div className="flex items-center justify-between gap-4 border-b border-rule bg-cover/75 px-4 py-2.5 sm:px-5">
+              <div className="min-w-0">
+                <p className="font-mono text-[10.5px] font-semibold tracking-[0.12em] text-muted uppercase">
+                  Architecture Diagram
+                </p>
+                <p className="truncate text-[14px] font-semibold text-ink">
+                  {topic.title}
+                </p>
+              </div>
+              <button
+                ref={modalCloseRef}
+                type="button"
+                onClick={handleCloseDiagram}
+                aria-label="다이어그램 확대 보기 닫기"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[2px] border border-rule bg-surface px-2.5 py-1.5 font-mono text-[11px] font-medium text-ink transition-colors hover:border-rule-strong hover:bg-cover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <span className="hidden sm:inline">ESC · 닫기</span>
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="overflow-auto bg-surface p-4 sm:p-6">
+              <img
+                src={lightDiagramSrc}
+                alt={diagramAlt}
+                width={diagramMeta?.width}
+                height={diagramMeta?.height}
+                className="diagram-img-light mx-auto h-auto w-auto max-w-full"
+              />
+              <img
+                src={darkDiagramSrc}
+                alt={diagramAlt}
+                width={diagramMeta?.width}
+                height={diagramMeta?.height}
+                className="diagram-img-dark mx-auto h-auto w-auto max-w-full"
+              />
+            </div>
+
+            <div className="border-t border-rule bg-cover/35 px-4 py-2.5 text-[13px] leading-[1.6] text-body sm:px-5">
+              {renderRichInline(topic.diagramCaption)}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

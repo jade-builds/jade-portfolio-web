@@ -1,0 +1,200 @@
+{
+  "core-concepts-cluster-and-pods": {
+    "width": 891,
+    "height": 864,
+    "light": "/diagrams/k8s/core-concepts-cluster-and-pods-light.png",
+    "dark": "/diagrams/k8s/core-concepts-cluster-and-pods-dark.png"
+  },
+  "core-concepts-deployments-and-namespaces": {
+    "width": 1165,
+    "height": 543,
+    "light": "/diagrams/k8s/core-concepts-deployments-and-namespaces-light.png",
+    "dark": "/diagrams/k8s/core-concepts-deployments-and-namespaces-dark.png"
+  },
+  "core-concepts-imperative-and-yaml-workflow": {
+    "width": 724,
+    "height": 851,
+    "light": "/diagrams/k8s/core-concepts-imperative-and-yaml-workflow-light.png",
+    "dark": "/diagrams/k8s/core-concepts-imperative-and-yaml-workflow-dark.png"
+  },
+  "configuration-commands-args-and-env": {
+    "width": 1010,
+    "height": 583,
+    "light": "/diagrams/k8s/configuration-commands-args-and-env-light.png",
+    "dark": "/diagrams/k8s/configuration-commands-args-and-env-dark.png"
+  },
+  "configuration-configmaps-and-secrets": {
+    "width": 1129,
+    "height": 437,
+    "light": "/diagrams/k8s/configuration-configmaps-and-secrets-light.png",
+    "dark": "/diagrams/k8s/configuration-configmaps-and-secrets-dark.png"
+  },
+  "configuration-resources-and-quotas": {
+    "width": 764,
+    "height": 1128,
+    "light": "/diagrams/k8s/configuration-resources-and-quotas-light.png",
+    "dark": "/diagrams/k8s/configuration-resources-and-quotas-dark.png"
+  },
+  "configuration-docker-images-and-build": {
+    "width": 530,
+    "height": 1084,
+    "light": "/diagrams/k8s/configuration-docker-images-and-build-light.png",
+    "dark": "/diagrams/k8s/configuration-docker-images-and-build-dark.png"
+  },
+  "multi-container-shared-network-and-volumes": {
+    "width": 1005,
+    "height": 344,
+    "light": "/diagrams/k8s/multi-container-shared-network-and-volumes-light.png",
+    "dark": "/diagrams/k8s/multi-container-shared-network-and-volumes-dark.png"
+  },
+  "multi-container-init-containers": {
+    "width": 639,
+    "height": 742,
+    "light": "/diagrams/k8s/multi-container-init-containers-light.png",
+    "dark": "/diagrams/k8s/multi-container-init-containers-dark.png"
+  },
+  "multi-container-sidecar-adapter-ambassador": {
+    "width": 530,
+    "height": 897,
+    "light": "/diagrams/k8s/multi-container-sidecar-adapter-ambassador-light.png",
+    "dark": "/diagrams/k8s/multi-container-sidecar-adapter-ambassador-dark.png"
+  },
+  "observability-probes-and-lifecycle": {
+    "width": 841,
+    "height": 697,
+    "light": "/diagrams/k8s/observability-probes-and-lifecycle-light.png",
+    "dark": "/diagrams/k8s/observability-probes-and-lifecycle-dark.png"
+  },
+  "observability-logs-and-metrics": {
+    "width": 764,
+    "height": 1047,
+    "light": "/diagrams/k8s/observability-logs-and-metrics-light.png",
+    "dark": "/diagrams/k8s/observability-logs-and-metrics-dark.png"
+  },
+  "observability-debugging-and-ephemeral": {
+    "width": 884,
+    "height": 701,
+    "light": "/diagrams/k8s/observability-debugging-and-ephemeral-light.png",
+    "dark": "/diagrams/k8s/observability-debugging-and-ephemeral-dark.png"
+  },
+  "pod-design-labels-selectors-annotations": {
+    "width": 974,
+    "height": 538,
+    "light": "/diagrams/k8s/pod-design-labels-selectors-annotations-light.png",
+    "dark": "/diagrams/k8s/pod-design-labels-selectors-annotations-dark.png"
+  },
+  "pod-design-rolling-blue-green-canary": {
+    "width": 784,
+    "height": 576,
+    "light": "/diagrams/k8s/pod-design-rolling-blue-green-canary-light.png",
+    "dark": "/diagrams/k8s/pod-design-rolling-blue-green-canary-dark.png"
+  },
+  "pod-design-jobs-and-cronjobs": {
+    "width": 724,
+    "height": 636,
+    "light": "/diagrams/k8s/pod-design-jobs-and-cronjobs-light.png",
+    "dark": "/diagrams/k8s/pod-design-jobs-and-cronjobs-dark.png"
+  },
+  "pod-design-scheduling-constraints": {
+    "width": 530,
+    "height": 1094,
+    "light": "/diagrams/k8s/pod-design-scheduling-constraints-light.png",
+    "dark": "/diagrams/k8s/pod-design-scheduling-constraints-dark.png"
+  },
+  "services-networking-service-types": {
+    "width": 530,
+    "height": 1027,
+    "light": "/diagrams/k8s/services-networking-service-types-light.png",
+    "dark": "/diagrams/k8s/services-networking-service-types-dark.png"
+  },
+  "services-networking-ingress-routing": {
+    "width": 764,
+    "height": 815,
+    "light": "/diagrams/k8s/services-networking-ingress-routing-light.png",
+    "dark": "/diagrams/k8s/services-networking-ingress-routing-dark.png"
+  },
+  "services-networking-network-policies": {
+    "width": 530,
+    "height": 826,
+    "light": "/diagrams/k8s/services-networking-network-policies-light.png",
+    "dark": "/diagrams/k8s/services-networking-network-policies-dark.png"
+  },
+  "services-networking-dns-and-troubleshooting": {
+    "width": 608,
+    "height": 878,
+    "light": "/diagrams/k8s/services-networking-dns-and-troubleshooting-light.png",
+    "dark": "/diagrams/k8s/services-networking-dns-and-troubleshooting-dark.png"
+  },
+  "state-persistence-volumes-and-pv-pvc": {
+    "width": 423,
+    "height": 962,
+    "light": "/diagrams/k8s/state-persistence-volumes-and-pv-pvc-light.png",
+    "dark": "/diagrams/k8s/state-persistence-volumes-and-pv-pvc-dark.png"
+  },
+  "state-persistence-storageclass-dynamic": {
+    "width": 496,
+    "height": 814,
+    "light": "/diagrams/k8s/state-persistence-storageclass-dynamic-light.png",
+    "dark": "/diagrams/k8s/state-persistence-storageclass-dynamic-dark.png"
+  },
+  "state-persistence-stateful-patterns": {
+    "width": 530,
+    "height": 867,
+    "light": "/diagrams/k8s/state-persistence-stateful-patterns-light.png",
+    "dark": "/diagrams/k8s/state-persistence-stateful-patterns-dark.png"
+  },
+  "security-rbac-service-accounts": {
+    "width": 659,
+    "height": 764,
+    "light": "/diagrams/k8s/security-rbac-service-accounts-light.png",
+    "dark": "/diagrams/k8s/security-rbac-service-accounts-dark.png"
+  },
+  "security-rbac-roles-and-bindings": {
+    "width": 853,
+    "height": 770,
+    "light": "/diagrams/k8s/security-rbac-roles-and-bindings-light.png",
+    "dark": "/diagrams/k8s/security-rbac-roles-and-bindings-dark.png"
+  },
+  "security-rbac-security-context-and-admission": {
+    "width": 558,
+    "height": 838,
+    "light": "/diagrams/k8s/security-rbac-security-context-and-admission-light.png",
+    "dark": "/diagrams/k8s/security-rbac-security-context-and-admission-dark.png"
+  },
+  "crd-helm-kustomize-crd-and-operators": {
+    "width": 536,
+    "height": 1017,
+    "light": "/diagrams/k8s/crd-helm-kustomize-crd-and-operators-light.png",
+    "dark": "/diagrams/k8s/crd-helm-kustomize-crd-and-operators-dark.png"
+  },
+  "crd-helm-kustomize-helm-lifecycle": {
+    "width": 617,
+    "height": 799,
+    "light": "/diagrams/k8s/crd-helm-kustomize-helm-lifecycle-light.png",
+    "dark": "/diagrams/k8s/crd-helm-kustomize-helm-lifecycle-dark.png"
+  },
+  "crd-helm-kustomize-kustomize-overlays": {
+    "width": 360,
+    "height": 1109,
+    "light": "/diagrams/k8s/crd-helm-kustomize-kustomize-overlays-light.png",
+    "dark": "/diagrams/k8s/crd-helm-kustomize-kustomize-overlays-dark.png"
+  },
+  "exam-strategy-context-and-shell-speed": {
+    "width": 579,
+    "height": 895,
+    "light": "/diagrams/k8s/exam-strategy-context-and-shell-speed-light.png",
+    "dark": "/diagrams/k8s/exam-strategy-context-and-shell-speed-dark.png"
+  },
+  "exam-strategy-docs-navigation-and-time": {
+    "width": 413,
+    "height": 1135,
+    "light": "/diagrams/k8s/exam-strategy-docs-navigation-and-time-light.png",
+    "dark": "/diagrams/k8s/exam-strategy-docs-navigation-and-time-dark.png"
+  },
+  "exam-strategy-mock-checklist-and-verification": {
+    "width": 771,
+    "height": 628,
+    "light": "/diagrams/k8s/exam-strategy-mock-checklist-and-verification-light.png",
+    "dark": "/diagrams/k8s/exam-strategy-mock-checklist-and-verification-dark.png"
+  }
+}

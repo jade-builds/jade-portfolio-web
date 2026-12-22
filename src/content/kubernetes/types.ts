@@ -82,7 +82,8 @@ export interface K8sTopicDetail {
   estimatedMinutes: number;
   preWatchSummary: string;
   deepDiveConcepts: K8sDeepDiveConcept[];
-  architectureDiagram: string;
+  architectureMermaid: string;
+  diagramCaption: string;
   coreConcepts: K8sCoreConcept[];
   codeSnippets: K8sCodeSnippet[];
   examTraps: K8sExamTrap[];

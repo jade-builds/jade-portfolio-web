@@ -74,7 +74,7 @@ export function ProjectFilterClient({
   };
 
   return (
-    <div className="mt-8">
+    <div className="mt-0">
       <div className="flex flex-col gap-4 border-b border-rule pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div role="tablist" aria-label="프로젝트 분류 필터" className="flex flex-wrap gap-2">
           {(
@@ -94,8 +94,8 @@ export function ProjectFilterClient({
                 onClick={() => handleCategoryChange(tab.key)}
                 className={
                   isActive
-                    ? "cursor-pointer rounded-lg border-[1.5px] border-cat-portfolio-border bg-cat-portfolio-bg px-3.5 py-1.5 font-mono text-[12px] font-semibold text-cat-portfolio transition-all duration-150"
-                    : "cursor-pointer rounded-lg border border-rule bg-surface px-3.5 py-1.5 font-mono text-[12px] text-muted transition-colors duration-150 hover:border-rule-strong hover:text-ink"
+                    ? "cursor-pointer rounded-[2px] border border-rule-strong bg-ink px-3.5 py-1.5 font-mono text-[12px] font-semibold text-canvas transition-colors duration-150"
+                    : "cursor-pointer rounded-[2px] border border-rule bg-surface px-3.5 py-1.5 font-mono text-[12px] text-muted transition-colors duration-150 hover:border-rule-strong hover:bg-cover hover:text-ink"
                 }
               >
                 {tab.label}
@@ -118,8 +118,8 @@ export function ProjectFilterClient({
           onClick={() => setSelectedTag("all")}
           className={
             selectedTag === "all"
-              ? "cursor-pointer rounded-md border border-cat-portfolio-border bg-cat-portfolio-bg px-2.5 py-0.5 font-mono text-[11px] font-semibold text-cat-portfolio"
-              : "cursor-pointer rounded-md border border-rule bg-cover px-2.5 py-0.5 font-mono text-[11px] text-muted transition-colors duration-150 hover:text-ink"
+              ? "cursor-pointer rounded-[2px] border border-accent bg-accent-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent"
+              : "cursor-pointer rounded-[2px] border border-rule bg-surface px-2.5 py-0.5 font-mono text-[11px] text-muted transition-colors duration-150 hover:border-rule-strong hover:text-ink"
           }
         >
           All Domains
@@ -133,8 +133,8 @@ export function ProjectFilterClient({
               onClick={() => setSelectedTag(isSelected ? "all" : tag)}
               className={
                 isSelected
-                  ? "cursor-pointer rounded-md border border-cat-portfolio-border bg-cat-portfolio-bg px-2.5 py-0.5 font-mono text-[11px] font-semibold text-cat-portfolio"
-                  : "cursor-pointer rounded-md border border-rule bg-cover px-2.5 py-0.5 font-mono text-[11px] text-muted transition-colors duration-150 hover:text-ink"
+                  ? "cursor-pointer rounded-[2px] border border-accent bg-accent-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent"
+                  : "cursor-pointer rounded-[2px] border border-rule bg-surface px-2.5 py-0.5 font-mono text-[11px] text-muted transition-colors duration-150 hover:border-rule-strong hover:text-ink"
               }
             >
               {formatTagLabel(tag)}
@@ -152,94 +152,82 @@ export function ProjectFilterClient({
               setCategory("all");
               setSelectedTag("all");
             }}
-            className="mt-3 rounded-sm border border-rule bg-canvas px-3.5 py-1.5 font-mono text-[12px] text-ink hover:border-accent hover:text-accent"
+            className="mt-3 rounded-[2px] border border-rule-strong bg-canvas px-3.5 py-1.5 font-mono text-[12px] text-ink transition-colors duration-150 hover:bg-cover"
           >
             필터 초기화
           </button>
         </div>
       ) : (
-        <ol className="mt-8 grid gap-4">
+        <ol className="mt-8 divide-y divide-rule border-y border-rule-strong bg-surface">
           {filteredProjects.map((project) => {
             const leadMetric = project.verifiedMetrics[0];
             const relatedCount = postCountByProjectId[project.id] ?? 0;
 
             return (
               <li key={project.id}>
-                <article className="b-card b-card-interactive border-t-2 border-t-cat-portfolio-dot/70 p-5 sm:p-6">
-                  <div className="grid gap-4 md:grid-cols-[210px_1fr] md:gap-8">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2 font-mono text-[11px] tracking-widest uppercase">
-                        <span className="font-semibold text-cat-portfolio">{project.code}</span>
-                        <span className="text-muted">·</span>
-                        <span className="text-muted">
-                          {project.category === "professional" ? "Production" : "Personal"}
+                <Link
+                  href={`/projects/${project.slug}`}
+                  className="group grid grid-cols-1 gap-2 px-4 py-4 no-underline transition-colors duration-150 hover:bg-cover sm:grid-cols-[82px_210px_1fr_130px] sm:items-start sm:gap-4"
+                >
+                  <div className="space-y-0.5 font-mono tabular-nums">
+                    <span className="block text-[11px] font-semibold tracking-wider text-accent uppercase">
+                      {project.code}
+                    </span>
+                    <span className="block text-[10px] tracking-wider text-muted uppercase">
+                      {project.category === "professional" ? "Prod" : "Personal"}
+                    </span>
+                  </div>
+
+                  <div className="min-w-0">
+                    <h2 className="text-[14.5px] font-semibold leading-snug tracking-tight text-ink transition-colors duration-150 group-hover:text-accent">
+                      {project.title}
+                    </h2>
+                    <p className="mt-1 text-[12px] leading-snug text-muted">{project.company}</p>
+                  </div>
+
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="text-[13.5px] leading-snug text-body">
+                      {project.oneLineImpact}
+                    </p>
+
+                    {leadMetric ? (
+                      <p className="font-mono text-[11px] text-muted tabular-nums">
+                        {leadMetric.label}:{" "}
+                        {leadMetric.before ? (
+                          <>
+                            <span className="text-muted">{leadMetric.before}</span>
+                            <span> → </span>
+                          </>
+                        ) : null}
+                        <span className="font-semibold text-ink">{leadMetric.after}</span>
+                        {leadMetric.delta ? ` (${leadMetric.delta})` : ""}
+                      </p>
+                    ) : null}
+
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      {project.tags.slice(0, 4).map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-[2px] border border-rule bg-canvas px-1.5 py-0.5 font-mono text-[10px] text-muted"
+                        >
+                          {formatTagLabel(tag)}
                         </span>
-                      </div>
-                      <p className="font-mono text-[12px] text-muted tabular-nums">
-                        {project.period}
-                      </p>
-                      <p className="text-[13px] leading-snug text-muted">{project.company}</p>
+                      ))}
                       {relatedCount > 0 ? (
-                        <p className="pt-1 font-mono text-[11px] font-medium text-cat-cs">
-                          Linked CS Notes: {relatedCount}
-                        </p>
+                        <span className="font-mono text-[10.5px] font-medium text-accent">
+                          · CS Notes {relatedCount}
+                        </span>
                       ) : null}
-                    </div>
-
-                    <div className="min-w-0">
-                      <h2 className="text-[20px] font-bold leading-snug tracking-tight text-ink">
-                        <Link
-                          href={`/projects/${project.slug}`}
-                          className="no-underline transition-colors duration-150 hover:text-accent"
-                        >
-                          {project.title}
-                        </Link>
-                      </h2>
-
-                      <p className="mt-2 text-[15.5px] leading-relaxed text-body">
-                        {project.oneLineImpact}
-                      </p>
-
-                      <p className="mt-1.5 text-[13.5px] text-muted">{project.roleSummary}</p>
-
-                      {leadMetric ? (
-                        <div className="mt-3.5 inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-rule bg-cover px-3 py-1.5 font-mono text-[12px] tabular-nums">
-                          <span className="text-muted">{leadMetric.label}:</span>
-                          {leadMetric.before ? (
-                            <>
-                              <span className="text-cat-cs">{leadMetric.before}</span>
-                              <span className="text-muted">→</span>
-                            </>
-                          ) : null}
-                          <span className="font-semibold text-cat-portfolio">{leadMetric.after}</span>
-                          {leadMetric.delta ? (
-                            <span className="text-muted">({leadMetric.delta})</span>
-                          ) : null}
-                        </div>
-                      ) : null}
-
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-3.5">
-                        <div className="flex flex-wrap gap-1.5">
-                          {project.tags.slice(0, 5).map((tag) => (
-                            <span
-                              key={tag}
-                              className="rounded-md border border-rule bg-cover px-2 py-0.5 font-mono text-[11px] text-muted"
-                            >
-                              {formatTagLabel(tag)}
-                            </span>
-                          ))}
-                        </div>
-
-                        <Link
-                          href={`/projects/${project.slug}`}
-                          className="font-mono text-[12px] font-semibold text-cat-portfolio no-underline hover:underline"
-                        >
-                          Read Case Study →
-                        </Link>
-                      </div>
                     </div>
                   </div>
-                </article>
+
+                  <div className="flex flex-row items-center justify-between gap-1 font-mono text-[11px] text-muted tabular-nums sm:flex-col sm:items-end sm:text-right">
+                    <span>{project.period}</span>
+                    <span className="text-[10.5px] text-accent opacity-80 transition-opacity duration-150 group-hover:opacity-100">
+                      Read →
+                    </span>
+                  </div>
+                </Link>
               </li>
             );
           })}

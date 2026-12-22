@@ -5,205 +5,211 @@ export const topic: K8sTopicDetail = {
   sectionId: "crd-helm-kustomize",
   title: "Helm Chart 설치 · values.yaml 오버라이드 · 업그레이드/롤백",
   subtitle:
-    "Kubernetes 패키지 매니저 Helm v3의 Chart·Release·Revision 생명주기, Values 병합 우선순위, 무중단 업그레이드 및 롤백 실전 패턴",
+    "Kubernetes 패키지 매니저 Helm v3의 Chart·Release·Revision 생명주기, Values 우선순위, 업그레이드 및 롤백 실전 패턴을 정리합니다.",
   updatedAt: "2026-12-22",
   estimatedMinutes: 10,
   preWatchSummary:
-    "애플리케이션 하나를 띄울 때도 Deployment, Service, ConfigMap, Ingress, RBAC 등 수십 개의 YAML 파일을 함께 관리해야 합니다. Helm은 이 관련 리소스 묶음을 Go 템플릿으로 매개변수화한 `Chart`로 패키징하고, 클러스터에 실제로 설치한 인스턴스를 `Release`, 변경 이력을 `Revision`으로 관리합니다. 시험과 실무에서 가장 중요한 감각은 두 가지입니다. 첫째, `helm list`는 기본적으로 현재 네임스페이스만 보므로 전체 조회 시 `-A`를 습관화해야 합니다. 둘째, 설정을 바꿀 때는 `values.yaml`(차트 기본값) < `-f custom.yaml`(파일 오버라이드) < `--set key=val`(CLI 인라인 오버라이드) 순서의 우선순위를 정확히 활용해야 합니다.",
+    "앱 하나를 띄울 때도 `Deployment`, `Service`, `ConfigMap`, `Ingress` 등 여러 YAML을 함께 관리해야 합니다. Helm은 이 리소스 묶음을 Go 템플릿으로 만든 `Chart`로 패키징합니다. 클러스터에 실제로 설치한 인스턴스는 `Release`, 변경 이력은 `Revision`으로 관리합니다. 실전에서는 두 가지 감각이 중요합니다. 첫째, `helm list`는 현재 네임스페이스만 보므로 전체 조회 시 `-A` 옵션을 습관처럼 붙여야 합니다. 둘째, 설정을 덮어쓸 때는 `values.yaml` < `-f custom.yaml` < `--set key=val` 우선순위를 정확히 활용해야 합니다.",
   deepDiveConcepts: [
     {
       id: "helm-chart-release-revision",
-      term: "Helm v3 3계층 (`Chart` · `Release` · `Revision`)과 Secret 상태 저장",
+      term: "Helm v3 3계층(`Chart` · `Release` · `Revision`)과 `Secret` 상태 저장",
       englishTerm: "Helm Architecture · Release History in Secrets",
       oneLineDef:
-        "Helm v3는 클러스터 내 서버 컴포넌트(구 Tiller) 없이 로컬 CLI가 직접 `kube-apiserver`와 통신하며, 각 Release의 리비전 스냅샷을 대상 네임스페이스 내 `Secret`에 저장합니다.",
+        "Helm v3는 클러스터 안의 서버 컴포넌트 없이 로컬 CLI가 `kube-apiserver`와 직접 통신하며, 배포 이력을 대상 네임스페이스의 `Secret`에 저장합니다.",
       whyItExists:
-        "단순 `kubectl apply`만으로는 '이 Deployment와 Service가 어떤 버전의 패키지로 함께 배포되었는지' 추적하거나 한 번에 이전 버전 전체로 되돌리기 어렵습니다. Release 단위와 Revision 메타데이터를 두면 패키지 설치·업그레이드·롤백·삭제를 원자적 단위로 관리할 수 있습니다.",
+        "`kubectl apply`만으로는 한 앱을 이루는 여러 리소스를 묶어 버전을 올리거나 한 번에 되돌리기 어렵습니다. 릴리스 단위 추적이 없으면 실패한 배포 잔여물이 남아 장애로 이어집니다.",
       howItWorks: [
-        "Chart (패키지 설계도): `Chart.yaml`(이름·버전 메타데이터), `values.yaml`(기본 설정값), `templates/`(Go 템플릿 매니페스트)로 구성된 배포 가능한 패키지입니다.",
-        "Release (설치된 인스턴스): 같은 Chart를 서로 다른 설정이나 이름으로 여러 번 설치할 수 있으며 각각 독립된 Release 이름을 가집니다(예: `web-staging`, `web-prod`).",
-        "Revision (변경 이력 번호): `helm install` 시 `Revision 1`이 생성되고, `helm upgrade` 또는 `helm rollback`을 수행할 때마다 번호가 1씩 증가합니다.",
-        "Secret 기반 상태 저장: Helm v3는 배포된 네임스페이스 안에 `sh.helm.release.v1.<release>.v<revision>` 타입(`helm.sh/release.v1`)의 Secret으로 매니페스트와 values 이력을 보관합니다. 따라서 RBAC 권한도 `kubeconfig`의 사용자 권한을 그대로 따릅니다.",
+        "로컬 CLI가 `Chart` 설계도와 `values`를 합쳐 Kubernetes YAML을 렌더링합니다.",
+        "`helm install` 시 API 서버에 리소스를 만들고 `Revision 1` `Release`를 등록합니다.",
+        "대상 네임스페이스에 `sh.helm.release.v1.*` `Secret`으로 상태 스냅샷을 저장합니다.",
+        "`upgrade`나 `rollback`을 실행할 때마다 새 `Revision` 번호와 `Secret`이 쌓입니다.",
       ],
       keyFieldsOrFlags: [
         {
           name: "Chart.yaml",
-          role: "차트의 `name`, `version`(차트 버전), `appVersion`(내부 앱 버전), `dependencies` 정의",
+          role: "차트의 `name`, `version`(차트 버전), `appVersion`(앱 버전), `dependencies`를 정의합니다.",
           example: "version: 1.4.2 / appVersion: \"1.27.0\"",
         },
         {
-          name: "helm list -A",
-          role: "모든 네임스페이스에 설치된 Release와 현재 Revision·Status·Chart 버전 조회",
-          example: "helm list -A --all (failed/pending 포함)",
+          name: "helm list -A -a",
+          role: "모든 네임스페이스의 `Release`와 `failed`/`pending` 상태까지 빠짐없이 조회합니다.",
+          example: "helm list -A --all",
         },
         {
           name: "helm history <release>",
-          role: "특정 Release의 Revision 번호, 상태(`superseded`/`deployed`/`failed`), 설명 확인",
+          role: "특정 `Release`의 `Revision` 번호와 상태(`superseded`/`deployed`/`failed`)를 확인합니다.",
           example: "helm history webapp -n web",
         },
       ],
       mentalModel:
-        "`Chart`는 '설치 프로그램 ISO 이미지', `Release`는 '서버에 실제로 설치해 둔 프로그램 인스턴스', `Revision`은 '업데이트할 때마다 자동으로 찍히는 시스템 복원 지점'입니다.",
+        "`Chart`는 '설치 ISO 이미지', `Release`는 '서버에 설치한 프로그램', `Revision`은 '업데이트마다 저장되는 시스템 복원 지점'입니다.",
     },
     {
       id: "helm-values-precedence",
       term: "`values.yaml` 계층과 `-f` / `--set` 오버라이드 우선순위",
       englishTerm: "Values Precedence · .Values Merge Order",
       oneLineDef:
-        "템플릿의 `.Values` 객체는 차트 기본 `values.yaml`에서 출발해 `-f` 파일들과 `--set` 플래그를 순서대로 깊은 병합(Deep Merge)하며, 뒤에 지정된 값이 앞의 값을 덮어씁니다.",
+        "템플릿의 `.Values`는 기본 `values.yaml`에서 출발해 `-f` 파일과 `--set` 플래그를 순서대로 합치며, 뒤에 적은 값이 앞의 값을 덮어씁니다.",
       whyItExists:
-        "차트 원본 파일을 직접 수정하지 않고도 dev/staging/prod 환경이나 시험 문항별 요구사항(예: replica 수, 이미지 태그, Service 타입)만 깔끔하게 바꿔 주입하기 위함입니다.",
+        "환경마다 차트 원본을 복제해 수정하면 차트 업그레이드 시 커스텀 내역이 모두 덮어씌워집니다. 우선순위 기반 병합이 없으면 환경별 설정을 깔끔하게 분리할 수 없습니다.",
       howItWorks: [
-        "1순위(최저) — 차트 내 `values.yaml`: 차트 작성자가 제공한 기본값입니다. `helm show values <chart>`로 전체 키 구조를 확인할 수 있습니다.",
-        "2순위 — 부모 차트 `values.yaml`: 현재 차트가 다른 차트의 subchart로 포함될 때 상위 차트의 키 아래에서 기본값을 재정의합니다.",
-        "3순위 — `-f` / `--values` 파일: 사용자 정의 YAML 파일을 넘깁니다. 여러 파일을 동시에 주면(`-f base.yaml -f prod.yaml`) 오른쪽 파일이 왼쪽 파일을 덮어씁니다.",
-        "4순위(최고) — `--set` / `--set-string`: CLI에서 단일 키 경로를 점(`.`)으로 지정해 덮어씁니다. 여러 `--set`이나 `-f`와 함께 쓰면 `--set`이 최종 승리합니다.",
-        "리스트와 `null` 주의: 맵(dict)은 키 단위로 깊은 병합되지만 배열(list)은 통째로 교체되며, 특정 키를 삭제하려면 값을 `null`로 오버라이드해야 합니다.",
+        "가장 먼저 차트 기본 `values.yaml`을 불러와 초기 설정 트리를 구성합니다.",
+        "서브차트 구조라면 부모 차트의 `values.yaml`이 하위 차트 기본값을 덮어씁니다.",
+        "`-f`로 넘긴 YAML 파일을 왼쪽에서 오른쪽 순서대로 병합해 덮어씁니다.",
+        "마지막으로 `--set` 플래그가 최상위 우선순위로 단일 키 값을 최종 확정합니다.",
       ],
       comparison: {
-        title: "Helm 설정 오버라이드 방식별 특징과 사용 시점",
+        title: "Helm 설정 오버라이드 방식별 우선순위와 권장 용도",
         headers: ["방식", "우선순위", "실전 권장 용도 및 주의점"],
         rows: [
           [
             "차트 기본 `values.yaml`",
             "가장 낮음",
-            "`helm show values`로 키 이름과 기본 구조 확인용 (직접 수정 비권장)",
+            "`helm show values`로 키 구조 확인용 (직접 수정 비권장)",
           ],
           [
             "`-f custom.yaml` (`--values`)",
-            "중간 (우측 파일 우선)",
-            "다수 설정·리스트·중첩 객체 오버라이드, 재현성 높은 변경에 최적",
+            "중간 (오른쪽 파일 우선)",
+            "다수 설정·배열·중첩 객체 변경과 재현성 관리에 최적",
           ],
           [
             "`--set key=val`",
             "가장 높음",
-            "1~2개 스칼라 값 빠른 변경용 (`--set-string`으로 숫자 문자열 오인 방지)",
+            "1~2개 단순 값 빠른 변경용 (`--set-string`으로 문자열 강제)",
           ],
         ],
       },
       mentalModel:
-        "CSS 캐스케이딩이나 투명 필름 겹치기와 같습니다. 맨 아래에 기본 `values.yaml` 도화지가 깔리고, 그 위에 `-f` 파일들을 왼쪽부터 차례로 얹은 뒤, 맨 꼭대기에 `--set` 스티커를 붙입니다.",
+        "투명 필름을 여러 장 겹치는 것과 같습니다. 바닥에 기본 `values.yaml`을 깔고 `-f` 필름을 왼쪽부터 얹은 뒤, 맨 위에 `--set` 스티커를 붙입니다.",
     },
     {
       id: "helm-template-dry-run",
       term: "`helm template` vs `helm install --dry-run` 렌더링 검증",
       englishTerm: "Client-Side Rendering vs Server-Aware Dry-Run",
       oneLineDef:
-        "`helm template`은 클러스터 연결 없이 로컬에서 최종 YAML을 렌더링해 확인하고, `helm install --dry-run`은 클러스터 API 버전·릴리스 메타데이터를 반영해 배포 직전 결과를 시뮬레이션합니다.",
+        "`helm template`은 클러스터 연결 없이 로컬에서 최종 YAML을 출력하고, `helm install --dry-run`은 클러스터와 통신해 배포 직전 결과를 시뮬레이션합니다.",
       whyItExists:
-        "Values 키 경로 오타나 들여쓰기 오류를 클러스터에 리소스를 실제로 생성하기 전에 잡아내고, 필요 시 렌더링된 순수 YAML을 추출해 `kubectl`이나 `grep`으로 검증하기 위함입니다.",
+        "사전 렌더링 검증 없이 바로 설치하면 템플릿 오타나 들여쓰기 오류가 클러스터에 반쪽짜리 `Release`를 남깁니다. `failed` 릴리스가 남으면 같은 이름으로 재설치조차 막히게 됩니다.",
       howItWorks: [
-        "`helm template [NAME] [CHART]`: `kube-apiserver`와 통신하지 않고 로컬 Go 템플릿 엔진만 돌려 렌더링 결과를 stdout에 출력합니다. `.Capabilities.KubeVersion` 등은 기본값이 쓰이며 `lookup` 함수는 빈 값을 반환합니다.",
-        "`helm install --dry-run [NAME] [CHART]` (및 `--debug`): 클러스터에 접속해 실제 K8s API 버전을 확인하고 템플릿을 렌더링하지만, Release 생성 및 리소스 적용은 건너뜁니다.",
-        "생성 예정 리소스 필터링: `helm template my-app ./chart -f prod.yaml | kubectl apply --dry-run=server -f -`처럼 파이프로 연결하면 API 서버 스키마 검증까지 사전 통과 여부를 볼 수 있습니다.",
-        "이미 배포된 Release 확인: `helm get manifest <release>`와 `helm get values <release>`를 쓰면 현재 클러스터에 적용된 실제 YAML과 오버라이드된 values를 즉시 조회합니다.",
+        "`helm template`이 로컬에서 `values`와 Go 템플릿을 합쳐 순수 YAML을 출력합니다.",
+        "`--dry-run --debug`는 API 서버와 통신해 실제 K8s 버전 기준으로 매니페스트를 검증합니다.",
+        "필요 시 `helm template` 출력을 `kubectl apply --dry-run=server -f -`로 파이프 검증합니다.",
       ],
-      keyFieldsOrFlags: [
-        {
-          name: "helm template",
-          role: "로컬에서 차트 템플릿을 순수 Kubernetes YAML로 렌더링 (`--show-only`로 특정 파일만 출력 가능)",
-          example: "helm template web bitnami/nginx --set replicaCount=2",
-        },
-        {
-          name: "helm install --dry-run --debug",
-          role: "실제 클러스터에 배포하지 않고 최종 계산된 values와 렌더링 매니페스트 출력",
-          example: "helm upgrade --install web ./chart --dry-run --debug",
-        },
-        {
-          name: "helm get values / manifest",
-          role: "이미 설치된 Release의 적용 values(기본값 포함 시 `--all`) 또는 렌더링된 YAML 조회",
-          example: "helm get values web -n prod -a",
-        },
-      ],
+      comparison: {
+        title: "`helm template` vs `helm install --dry-run --debug` 비교",
+        headers: ["비교 항목", "helm template", "helm install --dry-run --debug"],
+        rows: [
+          [
+            "클러스터 통신",
+            "불필요 (완전 오프라인 로컬 렌더링)",
+            "필요 (`kube-apiserver` API 버전·시뮬레이션 확인)",
+          ],
+          [
+            "`lookup` 함수 동작",
+            "미동작 (빈 값 반환)",
+            "클러스터 상태 조회 가능 (실제 리소스는 미생성)",
+          ],
+          [
+            "실전 활용",
+            "순수 YAML 추출 후 `kubectl apply` / GitOps 전달",
+            "설치 직전 최종 계산된 `.Values`와 오류 디버깅",
+          ],
+        ],
+      },
       mentalModel:
-        "`helm template`은 '오프라인 미리보기 인쇄', `--dry-run --debug`는 '실제 프린터 규격까지 확인한 후 인쇄 버튼 직전에 멈추기'입니다.",
+        "`helm template`은 '오프라인 인쇄 미리보기', `--dry-run --debug`는 '실제 프린터 규격까지 확인하고 인쇄 버튼 직전에 멈추기'입니다.",
     },
     {
       id: "helm-upgrade-rollback-history",
       term: "업그레이드(`upgrade --install`)와 리비전 롤백(`rollback`)",
       englishTerm: "Release Upgrade · Value Reuse & Rollback",
       oneLineDef:
-        "`helm upgrade`는 변경된 차트 버전이나 values를 새 Revision으로 배포하고, `helm rollback <release> <revision>`은 지정한 과거 Revision 스냅샷을 새로운 최신 Revision으로 복원합니다.",
+        "`helm upgrade`는 바뀐 차트나 설정을 새 `Revision`으로 배포하고, `helm rollback`은 과거 `Revision` 스냅샷을 새로운 최신 `Revision`으로 복원합니다.",
       whyItExists:
-        "배포 후 설정 오류나 앱 크래시가 발생했을 때 일일이 수정한 YAML을 되돌리는 대신, 검증된 직전 정상 리비전 상태로 수초 만에 복구하기 위함입니다.",
+        "업그레이드 시 값 상속 옵션을 놓치면 기존 운영 설정이 갑자기 초기화되어 서비스 장애가 납니다. 배포 실패 후 YAML을 손으로 되돌리다 보면 리소스 정합성이 깨지기 쉽습니다.",
       howItWorks: [
-        "멱등적 배포 (`helm upgrade --install`): Release가 없으면 `install`, 이미 있으면 `upgrade`로 동작해 스크립트·자동화에 표준으로 쓰입니다.",
-        "업그레이드 시 Values 상속 주의: 기본 `helm upgrade`는 **새 차트의 `values.yaml` + 이번 명령에 넘긴 `-f`/`--set`**만 사용합니다. 직전 릴리스의 커스텀 values를 유지하려면 `--reuse-values`를 주거나 항상 전체 `-f` 파일을 다시 전달해야 합니다.",
-        "롤백의 새 Revision 생성: `Revision 3`에서 `helm rollback web 1`을 실행하면 `Revision 1`이 덮어씌워지는 것이 아니라, 1번 스냅샷 내용과 동일한 **`Revision 4`**가 새로 추가되어 감사 추적이 보존됩니다.",
-        "`--wait` / `--atomic`: `--wait`는 배포된 Pod·Service가 Ready가 될 때까지 대기하며, `--atomic`은 타임아웃 내 준비되지 않으면 자동으로 직전 정상 Revision으로 롤백합니다.",
+        "`helm upgrade --install`이 `Release` 유무에 따라 설치 또는 업그레이드를 시작합니다.",
+        "선택한 `values` 병합 옵션대로 새 매니페스트를 적용하고 `Revision` 번호를 올립니다.",
+        "`--wait` 또는 `--atomic` 사용 시 `Pod` `Ready`를 확인하고 실패하면 자동 복구합니다.",
+        "`helm rollback <release> <rev>`를 실행하면 과거 시점과 같은 새 `Revision`이 추가됩니다.",
       ],
-      keyFieldsOrFlags: [
-        {
-          name: "helm upgrade --install",
-          role: "Release 존재 여부에 따라 설치 또는 업그레이드를 멱등하게 수행",
-          example: "helm upgrade --install api ./chart -n prod -f values-prod.yaml",
-        },
-        {
-          name: "--reuse-values / --reset-values",
-          role: "이전 리비전의 사용자 values 재사용 여부 제어 (차트 버전 변경 시엔 전체 `-f` 재전달 권장)",
-          example: "helm upgrade api ./chart --reuse-values --set replicaCount=3",
-        },
-        {
-          name: "helm rollback <release> [rev]",
-          role: "지정 리비전(생략 시 직전 리비전) 상태로 복원하는 새 리비전 생성",
-          example: "helm rollback api 1 -n prod",
-        },
-        {
-          name: "helm uninstall",
-          role: "Release와 연관된 K8s 리소스 및 릴리스 히스토리 Secret 제거 (`--keep-history`로 이력 보존 가능)",
-          example: "helm uninstall api -n prod",
-        },
-      ],
+      comparison: {
+        title: "`helm upgrade` 설정 병합 옵션 (`--reset-values` vs `--reuse-values`) 비교",
+        headers: ["옵션", "Values 처리 방식", "실전 권장 상황 및 주의점"],
+        rows: [
+          [
+            "기본 (`--reset-values`)",
+            "새 차트 기본값 + 이번 `-f`/`--set`만 적용 (이전 값 폐기)",
+            "차트 업그레이드 시 전체 `-f prod.yaml`을 매번 함께 넘길 때 안전",
+          ],
+          [
+            "`--reuse-values`",
+            "직전 `Revision`의 사용자 값을 유지하고 이번 `--set`만 덧씌움",
+            "같은 차트에서 이미지 태그·레플리카 수 등 소수 값만 바꿀 때 유용",
+          ],
+          [
+            "`helm rollback <rel> <rev>`",
+            "지정 `Revision`의 매니페스트·값을 새 `Revision`으로 복원",
+            "장애 시 즉시 복구 (`Revision` 번호는 덮어쓰지 않고 계속 증가)",
+          ],
+        ],
+      },
       mentalModel:
-        "`helm rollback`은 Git의 `git reset --hard`가 아니라 `git revert`와 비슷합니다. 과거 1번 시점의 코드를 복사해 4번 커밋(Revision 4)으로 새로 올리므로 이전 실패 이력도 그대로 남아 있습니다.",
+        "`helm rollback`은 `git reset --hard`가 아니라 이전 커밋 내용을 복사해 새 커밋(`Revision 4`)으로 올리는 `git revert`와 같습니다.",
     },
   ],
-  architectureDiagram: `  [Chart 저장소 / 로컬 디렉터리]
-   ├── Chart.yaml (메타 · 버전)
-   ├── values.yaml (기본값)       +  [-f prod.yaml]  +  [--set key=val]
-   └── templates/*.yaml           |                    |
-          |                       v                    v
-          +----------------> [ Helm v3 CLI (Go Template Engine) ]
-                                            |
-                             렌더링된 K8s YAML + Release 메타
-                                            v
-                             +-----------------------------+
-                             |       kube-apiserver        |
-                             +--------------+--------------+
-                                            |
-                    +-----------------------+-----------------------+
-                    v                                               v
-       [실제 워크로드 리소스]                         [Release 상태 저장소]
-       Deployment / Service / Ingress                 Secret: sh.helm.release.v1.<name>.vN`,
+  architectureMermaid: `flowchart TD
+  subgraph Local["로컬 Helm v3 CLI"]
+    Chart["Chart 패키지<br/>Chart.yaml · templates"]
+    Values["Values 병합<br/>기본값 → -f 파일 → --set"]
+    Engine["Go 템플릿 렌더링<br/>최종 YAML 생성"]
+  end
+  subgraph Cluster["Kubernetes 클러스터"]
+    API["kube-apiserver<br/>매니페스트 검증 및 적용"]
+    Workloads["워크로드 리소스<br/>Deployment · Service · Ingress"]
+    Secret["Release 이력 저장<br/>Secret sh.helm.release.v1"]
+    Warn["--reuse-values 누락<br/>기존 오버라이드 값 유실"]
+  end
+  Chart --> Engine
+  Values -->|"우선순위 병합"| Engine
+  Engine -->|"install / upgrade"| API
+  API --> Workloads
+  API -->|"Revision 스냅샷 기록"| Secret
+  Secret -.->|"rollback 시 복원"| API
+  Values -.->|"업그레이드 시 주의"| Warn
+  class Values,API accent
+  class Warn warn`,
+  diagramCaption:
+    "Helm v3 CLI가 차트와 오버라이드 값을 병합해 kube-apiserver에 적용하면 워크로드 리소스와 Secret 기반 리비전 이력이 함께 저장됩니다.",
   coreConcepts: [
     {
-      title: "1. 리포지토리 관리부터 설치까지 4단계 기본 흐름",
+      title: "1. 설치 전 리포지토리·버전 빠른 확인",
       summary:
-        "외부 차트를 다룰 때는 인덱스 갱신(`repo update`) → 검색(`search repo`) → values 구조 확인(`show values`) → 설치(`install`) 순서를 따릅니다.",
+        "외부 차트는 인덱스 최신화 후 차트 버전과 앱 버전을 구분해 설치 대상을 고릅니다.",
       bullets: [
-        "`helm repo add <alias> <url>` 후 반드시 `helm repo update`를 실행해야 최신 차트 목록이 동기화됩니다.",
-        "`helm search repo <keyword> -l` (`--versions`)로 설치 가능한 차트 버전(`CHART VERSION`)과 앱 버전(`APP VERSION`)을 구분합니다.",
-        "로컬 수정이나 오프라인 확인이 필요하면 `helm pull <repo>/<chart> --untar`로 차트 폴더를 내려받습니다.",
+        "`helm repo add` 뒤에는 `helm repo update`를 실행해야 최신 목록이 보입니다.",
+        "`helm search repo <kw> --versions`에서 `CHART VERSION`과 `APP VERSION`을 혼동하지 마세요.",
+        "로컬 검토·수정이 필요하면 `helm pull <repo>/<chart> --untar`로 소스를 풉니다.",
       ],
     },
     {
-      title: "2. 네임스페이스 스코프와 Release 생명주기 관리",
+      title: "2. 네임스페이스 스코프와 릴리스 탐색 습관",
       summary:
-        "Helm v3에서 모든 Release는 특정 네임스페이스에 소속됩니다. 다른 네임스페이스에 같은 이름의 Release를 설치해도 충돌하지 않습니다.",
+        "`Release`는 네임스페이스 단위이므로 조회 옵션을 빼먹으면 설치된 차트를 놓칩니다.",
       bullets: [
-        "`helm install` 시 `-n <ns> --create-namespace`를 함께 쓰면 네임스페이스가 없을 때도 한 번에 생성·설치됩니다.",
-        "`helm list`는 현재 컨텍스트 기본 네임스페이스만 출력하므로 시험 중 기존 릴리스를 찾을 때는 반드시 `helm list -A`를 실행합니다.",
-        "설치 실패 후 남은 잔여 릴리스는 `helm list -A --all` (또는 `-a`)로 확인하고 필요 시 `helm uninstall` 또는 `helm upgrade`로 정리합니다.",
+        "기존 릴리스를 찾을 때는 항상 `helm list -A -a`로 전체 네임스페이스·실패 상태까지 봅니다.",
+        "새 네임스페이스가 필요하면 `helm install ... -n <ns> --create-namespace`로 한 번에 만듭니다.",
       ],
     },
     {
-      title: "3. CKAD에서 자주 나오는 Helm 실전 작업 패턴",
+      title: "3. 시험 실전 트러블슈팅 포인트",
       summary:
-        "시험에서는 새 차트를 처음부터 코딩하기보다 기존 Release 점검·업그레이드·롤백·values 오버라이드 설치 비중이 높습니다.",
+        "자주 막히는 잔여 릴리스 충돌과 `--set` 파싱 오류만 피해도 감점을 막습니다.",
       bullets: [
-        "1) 모든 네임스페이스에서 문제가 있는 Release 찾기 (`helm list -A -a`) → `pending-install` / `failed` 정리.",
-        "2) 차트의 특정 값만 바꿔 업그레이드하거나(`helm upgrade ... -f custom.yaml` 또는 `--set`), 직전 정상 리비전으로 롤백(`helm rollback`).",
-        "3) 로컬에 제공된 차트 디렉터리(`./my-chart`)에서 `helm template`으로 YAML을 추출해 매니페스트로 변환.",
+        "`failed`/`pending-install` 잔여 릴리스는 `helm uninstall` 또는 `upgrade`로 정리합니다.",
+        "숫자 문자열·점(`.`) 포함 키는 `--set-string`이나 `-f custom.yaml`로 오파싱을 막습니다.",
+        "`helm install <release-name> <chart>` 인자 순서를 지키세요.",
       ],
     },
   ],
@@ -212,7 +218,7 @@ export const topic: K8sTopicDetail = {
       id: "helm-repo-and-search",
       title: "Helm 리포지토리 등록 · 차트 검색 · Values 확인",
       description:
-        "차트를 설치하기 전 리포지토리를 등록·갱신하고 차트 버전과 오버라이드 가능한 기본 `values.yaml` 키를 확인합니다.",
+        "설치 전에 리포지토리를 등록·갱신하고 차트 버전과 기본 `values.yaml` 키 구조를 확인하는 명령입니다.",
       language: "bash",
       code: `# 1. 리포지토리 추가 및 인덱스 최신화
 helm repo add bitnami https://charts.bitnami.com/bitnami
@@ -231,7 +237,7 @@ helm pull bitnami/nginx --version 18.2.4 --untar`,
       id: "helm-install-upgrade-rollback",
       title: "Helm 설치 · 업그레이드 · 이력 확인 · 롤백 실전 흐름",
       description:
-        "네임스페이스 지정 설치부터 오버라이드 업그레이드, 리비전 이력 확인, 이전 리비전 롤백 및 삭제까지의 전체 라이프사이클입니다.",
+        "네임스페이스 생성 설치부터 오버라이드 업그레이드, 이력 조회, 롤백, 삭제까지의 전체 명령 흐름입니다.",
       language: "bash",
       code: `# 1. 네임스페이스 생성과 함께 Release 설치 (-f 파일 + --set 병행)
 helm install web ./nginx -n frontend --create-namespace \\
@@ -258,7 +264,7 @@ helm uninstall web -n frontend`,
       id: "helm-values-override-example",
       title: "오버라이드용 custom-values.yaml 및 helm template 사전 검증",
       description:
-        "`--set`으로 복잡한 중첩 맵이나 배열을 넘기다 실수하는 대신, 간결한 YAML 파일을 작성하고 `helm template`으로 결과를 확인합니다.",
+        "`--set`으로 복잡한 중첩 값을 넘기다 실수하는 대신 간결한 YAML 파일로 작성하고 `helm template`으로 검증합니다.",
       language: "yaml",
       code: `# custom-values.yaml
 replicaCount: 2
@@ -282,35 +288,35 @@ resources:
   ],
   examTraps: [
     {
-      trap: "`helm list`를 실행했는데 아무것도 안 나와서 차트가 설치되지 않았다고 판단함",
+      trap: "`helm list`를 실행했는데 목록이 비어 있어 차트가 없다고 판단함",
       reason:
-        "`helm list`는 `-n` 플래그가 없으면 현재 `kubeconfig` 컨텍스트의 기본 네임스페이스만 조회하며, `pending`/`failed` 상태 릴리스도 기본 목록에서 숨겨질 수 있습니다.",
-      fix: "전체 Release를 확인할 때는 항상 `helm list -A -a`를 실행하세요.",
+        "`-n` 없이 실행한 `helm list`는 현재 `kubeconfig`의 기본 네임스페이스만 조회합니다. 또한 `pending`·`failed` 상태 릴리스는 기본 목록에서 빠집니다.",
+      fix: "전체 `Release`를 찾을 때는 항상 `helm list -A -a`를 실행하세요.",
     },
     {
-      trap: "`helm upgrade` 실행 시 이전에 `-f`나 `--set`으로 넣었던 커스텀 설정이 사라짐",
+      trap: "`helm upgrade` 뒤에 이전에 `-f`나 `--set`으로 넣은 커스텀 설정이 사라짐",
       reason:
-        "`helm upgrade`는 기본적으로 새 차트의 `values.yaml`을 기준으로 동작하며, 이전 릴리스의 오버라이드 값을 자동 승계하지 않습니다.",
-      fix: "기존 설정을 유지한 채 일부 키만 바꾸려면 `--reuse-values`를 붙이거나, 전체 설정 파일(`-f custom.yaml`)을 매 업그레이드마다 명시적으로 다시 전달하세요.",
+        "기본 `helm upgrade`는 새 차트의 `values.yaml`만 기준으로 삼고, 이전 리비전의 오버라이드 값을 자동 유지하지 않습니다.",
+      fix: "일부 키만 바꿀 때는 `--reuse-values`를 붙이거나, 전체 `-f custom.yaml` 파일을 매번 함께 전달하세요.",
     },
     {
-      trap: "`--set`으로 `1234` 같은 숫자 형태 문자열이나 점(`.`)이 들어간 어노테이션 키를 넘기다 파싱 에러 발생",
+      trap: "`--set`에 `1234` 같은 숫자 문자열이나 점(`.`)이 든 키를 넘겨 파싱 오류가 발생함",
       reason:
-        "`--set`은 숫자를 int/float으로 자동 형변환하거나 `.`을 중첩 객체 경로로 해석합니다(예: `1.2e3`이 지수 표기법으로 바뀜).",
-      fix: "문자열 타입을 강제하려면 `--set-string`을 쓰고, 키에 점이 포함되면 `\\.`로 이스케이프하거나 `-f values.yaml` 파일로 전달하세요.",
+        "`--set`은 숫자를 int/float으로 자동 변환하거나 점(`.`)을 중첩 객체 경로로 해석합니다.",
+      fix: "문자열 타입이 필요하면 `--set-string`을 쓰고, 키에 점이 있으면 `\\.`로 이스케이프하거나 `-f` 파일을 사용하세요.",
     },
     {
-      trap: "차트 이름과 Release 이름 인자 순서를 뒤바꿔 `helm install bitnami/nginx my-web`처럼 실행",
+      trap: "차트 이름과 `Release` 이름 순서를 뒤바꿔 `helm install bitnami/nginx my-web`으로 실행함",
       reason:
-        "`helm install`의 첫 번째 위치 인자는 `[NAME]`(Release 이름)이고 두 번째가 `[CHART]`입니다.",
-      fix: "`helm install <release-name> <chart-or-path>` 순서를 고정하거나, Release 이름을 자동 생성할 때만 `--generate-name`을 쓰세요.",
+        "`helm install`의 첫 번째 인자는 `[NAME]`(`Release` 이름)이고 두 번째 인자가 `[CHART]`입니다.",
+      fix: "`helm install <release-name> <chart-or-path>` 순서를 지키거나, 자동 이름이 필요할 때만 `--generate-name`을 쓰세요.",
     },
   ],
   watchChecklist: [
-    "`Chart` · `Release` · `Revision`의 차이와 Helm v3가 릴리스 이력을 `Secret`에 저장한다는 구조를 이해한다.",
-    "`values.yaml` < `-f` (오른쪽 파일 우선) < `--set` 순서의 오버라이드 우선순위를 설명할 수 있다.",
-    "`helm list -A -a`로 모든 네임스페이스와 실패/대기 상태 릴리스까지 누락 없이 조회할 수 있다.",
-    "`helm upgrade` 시 `--reuse-values`의 의미와 `helm rollback`이 새 리비전을 생성하는 원리를 안다.",
+    "`Chart` · `Release` · `Revision`의 차이와 Helm v3가 이력을 `Secret`에 저장하는 구조를 설명할 수 있다.",
+    "`values.yaml` < `-f` (오른쪽 파일 우선) < `--set` 순서의 오버라이드 우선순위를 구분한다.",
+    "`helm list -A -a`로 모든 네임스페이스와 실패·대기 상태 릴리스까지 빠짐없이 조회할 수 있다.",
+    "`helm upgrade`의 `--reuse-values` 옵션과 `helm rollback`이 새 `Revision`을 만드는 원리를 안다.",
     "`helm template`과 `--dry-run --debug`로 배포 전 최종 YAML을 검증할 수 있다.",
   ],
   officialDocs: [

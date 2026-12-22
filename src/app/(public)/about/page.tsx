@@ -21,28 +21,32 @@ export default function AboutPage() {
   const contactEmail = getPublicContactEmail();
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-14 sm:py-20">
+    <div>
       {/* Intro Header */}
-      <header className="theme-hero-backdrop b-card max-w-[820px] p-6 sm:p-8">
-        <span className="cat-badge cat-badge-portfolio">
-          <span className="cat-badge-dot" aria-hidden="true" />
-          About · Background &amp; Practice
-        </span>
-        <h1 className="mt-3 text-[29px] font-bold leading-[1.28] tracking-tight text-ink sm:text-[38px]">
-          임재원 (Jaewon Lim)
-        </h1>
-        <p className="mt-3 font-mono text-[13px] text-muted tabular-nums">
-          {CAREER_PROFILE.summaryMeta}
-        </p>
-        <div className="mt-5 space-y-3 text-[16px] leading-[1.72] text-body">
-          {CAREER_PROFILE.bio.detailed.map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
-          ))}
+      <section className="theme-hero-backdrop">
+        <div className="mx-auto max-w-5xl px-6 py-10 sm:py-14">
+          <header className="max-w-[820px]">
+            <span className="cat-badge">
+              About · Background &amp; Practice
+            </span>
+            <h1 className="mt-3 text-[29px] font-bold leading-[1.28] tracking-tight text-ink sm:text-[38px]">
+              임재원 (Jaewon Lim)
+            </h1>
+            <p className="mt-3 font-mono text-[13px] text-muted tabular-nums">
+              {CAREER_PROFILE.summaryMeta}
+            </p>
+            <div className="mt-5 space-y-3 text-[16px] leading-[1.72] text-body">
+              {CAREER_PROFILE.bio.detailed.map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+            </div>
+          </header>
         </div>
-      </header>
+      </section>
 
-      {/* Experience Timeline */}
-      <section className="mt-16 border-t border-rule pt-10">
+      <div className="mx-auto max-w-5xl space-y-14 px-6 py-10 sm:py-14">
+        {/* Experience Timeline */}
+        <section>
         <p className="font-mono text-[11px] tracking-widest text-muted uppercase">
           Experience Timeline
         </p>
@@ -88,7 +92,7 @@ export default function AboutPage() {
                         <Link
                           key={proj.id}
                           href={`/projects/${proj.slug}`}
-                          className="rounded-lg border border-rule bg-surface px-2.5 py-1 font-mono text-[11.5px] font-medium text-ink no-underline shadow-xs transition-all duration-150 hover:border-cat-portfolio-border hover:bg-cat-portfolio-bg hover:text-cat-portfolio"
+                          className="rounded-[2px] border border-rule bg-surface px-2.5 py-1 font-mono text-[11.5px] font-medium text-ink no-underline transition-colors duration-150 hover:border-rule-strong hover:bg-cover hover:text-accent"
                         >
                           {proj.code} · {proj.titleShort}
                         </Link>
@@ -103,7 +107,7 @@ export default function AboutPage() {
       </section>
 
       {/* Core Capabilities (2-column hairline matrix, no progress bars/ratings) */}
-      <section className="mt-16 border-t border-rule pt-10">
+      <section className="border-t border-rule pt-10">
         <p className="font-mono text-[11px] tracking-widest text-muted uppercase">
           Core Capabilities
         </p>
@@ -127,7 +131,7 @@ export default function AboutPage() {
                 <ul className="mt-3 space-y-1.5 text-[14.5px] leading-relaxed text-body">
                   {group.skills.map((skill) => (
                     <li key={skill} className="flex items-start gap-2">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-cat-portfolio-dot/70" />
+                      <span className="font-mono text-muted" aria-hidden="true">–</span>
                       <span>{skill}</span>
                     </li>
                   ))}
@@ -142,7 +146,7 @@ export default function AboutPage() {
                     <Link
                       key={proj.id}
                       href={`/projects/${proj.slug}`}
-                      className="rounded-md border border-rule bg-cover px-2 py-0.5 font-mono text-[11px] text-muted no-underline transition-colors duration-150 hover:border-cat-portfolio-border hover:bg-cat-portfolio-bg hover:text-cat-portfolio"
+                      className="rounded-[2px] border border-rule bg-cover px-2 py-0.5 font-mono text-[11px] text-muted no-underline transition-colors duration-150 hover:border-rule-strong hover:text-ink"
                     >
                       {proj.code}
                     </Link>
@@ -155,7 +159,7 @@ export default function AboutPage() {
       </section>
 
       {/* Strengths vs Growth Areas & Mitigations (2-column Editorial Layout) */}
-      <section className="mt-16 border-t border-rule pt-10">
+      <section className="border-t border-rule pt-10">
         <p className="font-mono text-[11px] tracking-widest text-muted uppercase">
           Self-Calibration
         </p>
@@ -176,7 +180,7 @@ export default function AboutPage() {
               <div className="mt-3 grid gap-5 md:grid-cols-2">
                 {/* Strengths */}
                 <div className="callout-b callout-portfolio p-5">
-                  <p className="font-mono text-[11px] font-semibold tracking-wider text-cat-portfolio uppercase">
+                  <p className="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">
                     Strength · 검증된 강점
                   </p>
                   <h3 className="mt-1.5 text-[17px] font-bold text-ink">
@@ -193,7 +197,7 @@ export default function AboutPage() {
                         <Link
                           key={proj.id}
                           href={`/projects/${proj.slug}`}
-                          className="rounded-md border border-cat-portfolio-border bg-surface px-2 py-0.5 font-mono text-[11px] font-medium text-cat-portfolio no-underline transition-colors duration-150 hover:bg-accent hover:text-canvas"
+                          className="rounded-[2px] border border-rule bg-cover px-2 py-0.5 font-mono text-[11px] font-medium text-ink no-underline transition-colors duration-150 hover:border-rule-strong hover:bg-accent hover:text-canvas"
                         >
                           {proj.code} · {proj.titleShort}
                         </Link>
@@ -205,7 +209,7 @@ export default function AboutPage() {
                 {/* Growth Areas & Mitigations */}
                 <div className="b-card p-5">
                   <div>
-                    <p className="font-mono text-[11px] font-semibold tracking-wider text-cat-cs uppercase">
+                    <p className="font-mono text-[11px] font-semibold tracking-wider text-warn uppercase">
                       Growth Area · 의식적 보완점
                     </p>
                     <p className="mt-1.5 text-[14.5px] leading-relaxed text-body">
@@ -214,7 +218,7 @@ export default function AboutPage() {
                   </div>
 
                   <div className="mt-4 border-t border-rule pt-4">
-                    <p className="font-mono text-[11px] font-semibold tracking-wider text-cat-k8s uppercase">
+                    <p className="font-mono text-[11px] font-semibold tracking-wider text-ink uppercase">
                       Mitigation · 적용 중인 완화 장치
                     </p>
                     <p className="mt-1.5 text-[14.5px] leading-relaxed text-body">
@@ -229,7 +233,7 @@ export default function AboutPage() {
       </section>
 
       {/* Personal Engineering Work */}
-      <section className="mt-16 border-t border-rule pt-10">
+      <section className="border-t border-rule pt-10">
         <p className="font-mono text-[11px] tracking-widest text-muted uppercase">
           Personal Systems
         </p>
@@ -245,7 +249,7 @@ export default function AboutPage() {
             >
               <div>
                 <div className="flex items-center justify-between font-mono text-[11px] text-muted tabular-nums">
-                  <span className="font-semibold text-cat-portfolio">{project.code}</span>
+                  <span className="font-semibold text-accent">{project.code}</span>
                   <span>{project.period}</span>
                 </div>
                 <h3 className="mt-2 text-[17px] font-bold leading-snug text-ink">
@@ -263,7 +267,7 @@ export default function AboutPage() {
               <div className="mt-4 border-t border-rule pt-3">
                 <Link
                   href={`/projects/${project.slug}`}
-                  className="font-mono text-[12px] font-medium text-cat-portfolio no-underline hover:underline"
+                  className="font-mono text-[12px] font-medium text-accent no-underline hover:underline"
                 >
                   케이스 스터디 보기 →
                 </Link>
@@ -274,7 +278,7 @@ export default function AboutPage() {
       </section>
 
       {/* Education, Certifications, Awards, Military */}
-      <section className="mt-16 border-t border-rule pt-10">
+      <section className="border-t border-rule pt-10">
         <p className="font-mono text-[11px] tracking-widest text-muted uppercase">
           Background
         </p>
@@ -337,7 +341,7 @@ export default function AboutPage() {
       </section>
 
       {/* Colophon */}
-      <section id="colophon" className="mt-16 scroll-mt-24 border-t border-rule pt-10">
+      <section id="colophon" className="scroll-mt-24 border-t border-rule pt-10">
         <p className="font-mono text-[11px] tracking-widest text-muted uppercase">
           Colophon
         </p>
@@ -388,6 +392,7 @@ export default function AboutPage() {
           </p>
         </div>
       </section>
+      </div>
     </div>
   );
 }

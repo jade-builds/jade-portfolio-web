@@ -5,166 +5,147 @@ export const topic: K8sTopicDetail = {
   sectionId: "multi-container-pods",
   title: "공유 네트워크 네임스페이스와 emptyDir 볼륨 통신",
   subtitle:
-    "동일 Pod 내 컨테이너 간 localhost 통신, 포트 충돌 제약, emptyDir 볼륨 마운트, PID 네임스페이스 공유 원리",
+    "같은 Pod 안 컨테이너의 localhost 통신, 포트 충돌 제약, emptyDir 볼륨 마운트, PID 네임스페이스 공유 원리",
   updatedAt: "2026-12-22",
   estimatedMinutes: 8,
   preWatchSummary:
-    "단일 Pod 안에 여러 컨테이너를 넣는 이유는 '서로 다른 이미지·실행 주기를 유지하면서도 마치 같은 머신 위의 프로세스처럼 밀접하게 협력'하게 만들기 위해서입니다. 모든 컨테이너는 Pod가 생성될 때 먼저 띄워지는 숨겨진 `pause`(Sandbox) 컨테이너의 Network·IPC·UTS 네임스페이스에 합류합니다. 따라서 네트워크는 `localhost`와 단일 Pod IP를 그대로 공유하는 반면, 루트 파일시스템은 각자 격리되어 있어 파일을 주고받으려면 `spec.volumes`에 `emptyDir` 같은 공유 볼륨을 선언해 각 컨테이너의 `volumeMounts`에 연결해야 합니다.",
+    "여러 컨테이너를 하나의 `Pod`에 담는 이유는 서로 다른 이미지를 쓰면서도 한 서버의 프로세스처럼 긴밀히 협력하게 만들기 위해서입니다. 모든 컨테이너는 `Pod`가 뜰 때 가장 먼저 생성되는 `pause` 컨테이너의 네트워크 공간을 함께 씁니다. 그래서 `localhost`로 바로 통신하고 같은 `Pod` IP를 공유합니다. 반면 파일시스템은 컨테이너마다 격리되어 있습니다. 파일을 주고받으려면 `spec.volumes`에 `emptyDir` 볼륨을 만들고 각 컨테이너의 `volumeMounts`에 연결해야 합니다.",
   deepDiveConcepts: [
     {
       id: "pause-sandbox-shared-network",
-      term: "`pause` 컨테이너 기반 공유 네트워크 네임스페이스와 포트 충돌",
+      term: "`pause` 컨테이너 기반 공유 네트워크와 포트 충돌",
       englishTerm: "Pod Sandbox (`pause`) & Shared Network Namespace",
       oneLineDef:
-        "같은 Pod의 모든 컨테이너는 `pause` 컨테이너가 확보한 단일 IP 주소와 포트 공간(`localhost`)을 공유하므로 루프백으로 직접 통신할 수 있지만, 같은 포트 번호를 중복 리슨할 수는 없습니다.",
+        "같은 `Pod`의 모든 컨테이너는 `pause` 컨테이너가 잡은 단일 IP와 포트 공간(`localhost`)을 함께 쓰므로 같은 포트를 중복으로 열 수 없습니다.",
       whyItExists:
-        "프록시나 로그 에이전트 같은 보조 컨테이너가 메인 앱과 별도 Pod로 떨어지면 네트워크 홉과 서비스 디스커버리 비용이 생깁니다. 같은 Network 네임스페이스를 공유하면 IP 할당은 Pod당 1개만 쓰면서도 `127.0.0.1` 기반 초저지연 통신이 가능해집니다.",
+        "프록시나 로그 수집기가 별도 `Pod`로 떨어지면 네트워크 구간과 서비스 탐색 비용이 커집니다. 같은 공간이 없으면 `127.0.0.1` 초저지연 통신과 단일 IP 관리가 불가능합니다.",
       howItWorks: [
-        "Sandbox 선행 생성: `kubelet`은 앱 컨테이너를 띄우기 전에 먼저 초경량 `pause` 컨테이너를 기동하여 Network, IPC, UTS(호스트명) 네임스페이스를 생성하고 CNI로부터 단일 Pod IP를 할당받습니다.",
-        "네임스페이스 합류: 이후 기동되는 Init 및 일반 컨테이너들은 모두 `pause` 컨테이너의 네트워크 네임스페이스에 조인합니다. 앱 컨테이너 하나가 죽어 재시작해도 Pod IP가 바뀌지 않는 이유입니다.",
-        "`localhost` 상호 호출: 컨테이너 A가 `8080` 포트를 열고 컨테이너 B가 `9090` 포트를 열었다면, B는 A의 Service 이름 대신 `http://localhost:8080`으로 바로 요청을 보낼 수 있습니다.",
-        "포트 충돌 제약: 커널 입장에서 같은 네트워크 스택이므로 두 컨테이너가 동시에 `0.0.0.0:80`을 바인딩하려 하면 한쪽이 `Address already in use`로 크래시(`CrashLoopBackOff`)납니다.",
+        "**Sandbox 선행 생성:** `kubelet`이 먼저 `pause` 컨테이너를 띄워 Network·IPC·UTS 공간과 단일 `Pod` IP를 확보합니다.",
+        "**네임스페이스 합류:** 뒤이어 뜨는 `initContainers`와 `containers`가 같은 네트워크에 합류해 `localhost`로 통신합니다.",
+        "**충돌 시 종료:** 앱 컨테이너가 죽어 재시작해도 IP는 유지되지만, 두 컨테이너가 같은 포트를 열면 한쪽이 충돌 종료됩니다.",
       ],
       keyFieldsOrFlags: [
         {
-          name: "spec.containers[*].ports.containerPort",
-          role: "컨테이너가 리슨하는 포트를 선언 (동일 Pod 내 컨테이너끼리 번호 중복 불가)",
+          name: "spec.containers[*].ports[*].containerPort",
+          role: "컨테이너가 여는 포트를 선언합니다. 같은 `Pod` 안에서 번호가 겹칠 수 없습니다.",
           example: "app: 8080, proxy: 80",
         },
         {
           name: "localhost / 127.0.0.1",
-          role: "동일 Pod 내 다른 컨테이너 엔드포인트에 접근할 때 사용하는 루프백 주소",
+          role: "같은 `Pod` 안의 다른 컨테이너로 요청을 보낼 때 쓰는 루프백 주소입니다.",
           example: "proxy_pass http://127.0.0.1:8080;",
         },
         {
           name: "spec.hostname",
-          role: "UTS 네임스페이스를 공유하는 Pod 전체 컨테이너에 적용되는 호스트명 오버라이드",
+          role: "UTS 네임스페이스를 공유하는 `Pod` 전체 컨테이너의 호스트명을 지정합니다.",
           example: "hostname: my-pod-host",
         },
       ],
       mentalModel:
-        "Pod는 '하나의 공유기(IP)와 멀티탭(포트 번호 1~65535)을 쓰는 한 가정집'입니다. 방마다(컨테이너) 컴퓨터를 따로 두더라도 집 안에서는 내부 인터폰(`localhost`)으로 바로 연결되지만, 두 컴퓨터가 똑같은 방문 번호(예: `80`번 포트)를 동시에 점유할 수는 없습니다.",
+        "`Pod`는 공유기 하나(IP)와 멀티탭 하나(포트 1~65535)를 함께 쓰는 쉐어하우스입니다. 방마다 인터폰(`localhost`)으로 바로 연결되지만 같은 방문 번호(`80`)를 둘이 동시에 차지할 수는 없습니다.",
     },
     {
       id: "emptydir-shared-filesystem",
       term: "`emptyDir` 볼륨 생명주기와 매질(`Memory` vs 디스크) 선택",
       englishTerm: "emptyDir Volume Lifecycle & Medium",
       oneLineDef:
-        "`emptyDir`은 Pod가 노드에 배정될 때 빈 디렉터리로 생성되어 Pod 내 컨테이너들이 각기 다른 경로에 마운트해 파일을 공유하며, 컨테이너 재시작은 버티지만 Pod 삭제 시 영구 소멸합니다.",
+        "`emptyDir`은 `Pod`가 노드에 배치될 때 빈 폴더로 만들어져 컨테이너끼리 파일을 공유하며, 컨테이너 재시작은 버티지만 `Pod` 삭제 시 사라집니다.",
       whyItExists:
-        "각 컨테이너의 루트 파일시스템(`/`)은 컨테이너 이미지 레이어로 격리되어 있어 한 컨테이너가 쓴 파일을 다른 컨테이너가 직접 읽을 수 없습니다. `emptyDir`은 별도 PV/PVC 프로비저닝 없이도 Pod 내부에서 안전하게 임시 데이터나 로그·캐시를 교환할 수 있는 표준 수단입니다.",
+        "컨테이너의 기본 루트(`/`) 파일시스템은 서로 격리되어 있어 파일을 직접 주고받을 수 없습니다. 별도 `PV`/`PVC` 없이 임시 산출물이나 로그를 나누지 못하면 결합이 까다로워집니다.",
       howItWorks: [
-        "생성 시점: Pod가 특정 Worker Node에 스케줄링될 때 노드의 kubelet 관리 디렉터리(또는 tmpfs)에 빈 디렉터리가 만들어집니다.",
-        "다중 마운트 경로 매핑: `spec.volumes`에 이름(예: `shared-logs`)으로 선언한 뒤, 컨테이너 A에는 `/var/log/app`으로, 컨테이너 B에는 `/input`(또는 `readOnly: true`)으로 마운트하면 서로 다른 경로를 통해 정확히 같은 파일을 바라봅니다.",
-        "생명주기 차이: 컨테이너 하나가 크래시 후 재시작되어도 Pod 자체가 살아 있는 한 `emptyDir` 내용은 보존됩니다. 반대로 Pod가 삭제되거나 다른 노드로 재스케줄링되면 데이터는 완전히 사라집니다.",
-        "매질 및 용량 상한: 기본 `medium`은 노드의 디스크 기반 파일시스템이지만 `medium: Memory`를 주면 RAM 기반 `tmpfs`로 마운트됩니다(단, 이 사용량은 컨테이너 메모리 `limits`에 합산되므로 `sizeLimit` 설정이 권장됩니다).",
+        "**노드 배치 시 생성:** `Pod`가 노드에 스케줄되면 `kubelet`이 디스크나 RAM(`Memory`)에 빈 디렉터리를 만듭니다.",
+        "**경로별 마운트:** 각 컨테이너가 서로 다른 `mountPath`로 같은 볼륨을 연결해 파일을 쓰고 읽습니다.",
+        "**생명주기 분기:** 개별 컨테이너 재시작 동안은 데이터가 유지되지만 `Pod`가 삭제되면 영구히 사라집니다.",
       ],
       keyFieldsOrFlags: [
         {
           name: "spec.volumes[*].emptyDir",
-          role: "Pod 수명과 함께하는 임시 공유 볼륨 선언",
+          role: "`Pod` 수명 동안 유지되는 임시 공유 볼륨을 선언합니다.",
           example: "emptyDir: { sizeLimit: 500Mi }",
         },
         {
           name: "emptyDir.medium",
-          role: "스토리지 매질 지정 (생략 시 노드 기본 디스크, `Memory` 지정 시 tmpfs RAM)",
+          role: "저장 매질을 정합니다. 생략하면 노드 디스크, `Memory`면 RAM `tmpfs`(메모리 `limits` 합산)를 씁니다.",
           example: 'medium: "Memory"',
         },
         {
           name: "volumeMounts[*].mountPath",
-          role: "각 컨테이너 내부에 볼륨을 연결할 경로 (컨테이너마다 다르게 지정 가능)",
+          role: "볼륨을 컨테이너 내부의 어느 경로에 연결할지 지정합니다.",
           example: "mountPath: /usr/share/nginx/html",
         },
         {
           name: "volumeMounts[*].readOnly",
-          role: "읽기 전용 마운트 여부 (소비자 컨테이너의 실수 덮어쓰기 방지)",
+          role: "읽기 전용으로 마운트해 소비자 컨테이너의 실수 덮어쓰기를 막습니다.",
           example: "readOnly: true",
         },
       ],
-      comparison: {
-        title: "Pod 내 공유 요소 vs 격리 요소 비교",
-        headers: ["자원 / 영역", "컨테이너 간 공유 여부", "비고 및 주의사항"],
-        rows: [
-          [
-            "Network (IP · Port)",
-            "기본 공유 (`pause` 소유)",
-            "`localhost` 통신 가능, 동일 포트 중복 바인딩 불가",
-          ],
-          [
-            "Mount (파일시스템)",
-            "기본 격리 (`volumes`로 선택 공유)",
-            "`emptyDir` 선언 + `volumeMounts` 연결 시에만 파일 공유",
-          ],
-          [
-            "PID (프로세스 테이블)",
-            "기본 격리 (`shareProcessNamespace`로 선택 공유)",
-            "기본값에서는 각 컨테이너가 자기 프로세스(PID 1)만 조회",
-          ],
-        ],
-      },
       mentalModel:
-        "`emptyDir`은 '쉐어하우스 거실에 놓인 공용 화이트보드(또는 공용 사물함)'입니다. 방(컨테이너)에 들어갈 때 각자 문패(`mountPath`)를 다르게 달고 들어가도 실제 사물함은 하나라서, A가 넣은 메모를 B가 `readOnly: true`로 안전하게 읽을 수 있습니다. 단, 이 집(Pod)에서 이사 나가면 사물함은 초기화됩니다.",
+        "`emptyDir`은 쉐어하우스 거실에 놓인 공용 사물함입니다. 각자 방에서 다른 문패(`mountPath`)로 연결해도 같은 사물함을 쓰며, 집(`Pod`)을 비우면 함께 사라집니다.",
     },
     {
       id: "pid-namespace-sharing",
       term: "`shareProcessNamespace`를 통한 PID 공유와 시그널 전달",
       englishTerm: "Process Namespace Sharing in a Pod",
       oneLineDef:
-        "Pod 스펙에 `shareProcessNamespace: true`를 설정하면 모든 컨테이너가 하나의 프로세스 트리를 공유하여, 한 컨테이너가 다른 컨테이너의 PID를 조회하거나 `SIGHUP` 같은 리로드 시그널을 보낼 수 있습니다.",
+        "`spec.shareProcessNamespace: true`를 켜면 같은 `Pod`의 컨테이너들이 하나의 프로세스 트리를 공유해 서로의 PID를 보고 시그널을 보낼 수 있습니다.",
       whyItExists:
-        "예를 들어 설정 리로더(Sidecar) 컨테이너가 ConfigMap 변경을 감지한 뒤 메인 Nginx 컨테이너에게 설정을 다시 읽으라는 `kill -HUP <nginx-pid>`를 보내려면, 두 컨테이너가 같은 PID 네임스페이스 안에 있어야 합니다.",
+        "기본 격리 상태에서는 사이드카가 메인 컨테이너의 프로세스 ID를 볼 수 없습니다. 이 옵션이 없으면 설정 변경 후 `nginx`에 `kill -HUP` 리로드 시그널을 보낼 수 없습니다.",
       howItWorks: [
-        "PID 1의 변화: `shareProcessNamespace: true`를 켜면 각 컨테이너 프로세스가 PID 1을 갖는 대신 `pause` 컨테이너가 PID 1이 되어 고아/좀비 프로세스를 수거(reap)하고, 앱 프로세스들은 PID 2, 3, ...을 부여받습니다.",
-        "프로세스 및 `/proc` 가시성: 한 컨테이너 안에서 `ps aux`를 치면 같은 Pod 안의 모든 컨테이너 프로세스가 보이며 `/proc/<pid>/root`를 통한 파일시스템 접근도 가능해집니다.",
-        "보안 고려사항: 기본값(`false`)보다 컨테이너 간 경계가 약해지므로, 다른 컨테이너 프로세스에 시그널을 보내거나 디버깅할 필요가 명확할 때만 활성화하고 `SecurityContext`와 함께 신중히 써야 합니다.",
+        "**PID 1 전환:** 옵션을 켜면 앱 대신 `pause` 컨테이너가 PID 1을 맡아 좀비 프로세스를 회수합니다.",
+        "**프로세스 가시화:** 이후 뜨는 컨테이너들이 같은 PID 트리를 공유해 `ps aux`로 서로의 프로세스를 봅니다.",
+        "**시그널·파일 접근:** 권한이 허용되면 다른 컨테이너에 시그널을 보내거나 `/proc/<pid>/root`를 조회합니다.",
       ],
       keyFieldsOrFlags: [
         {
           name: "spec.shareProcessNamespace",
-          role: "Pod 내 모든 컨테이너 간 Linux PID 네임스페이스 공유 활성화 (기본 `false`)",
+          role: "`Pod` 내 모든 컨테이너가 Linux PID 공간을 공유할지 정합니다(기본 `false`).",
           example: "shareProcessNamespace: true",
         },
         {
-          name: "SYS_PTRACE capability",
-          role: "PID 공유 상태에서 다른 컨테이너 프로세스를 `strace`/`gdb` 등으로 추적할 때 필요한 권한",
-          example: "capabilities: { add: [\"SYS_PTRACE\"] }",
+          name: "securityContext.capabilities.add",
+          role: "PID 공유 상태에서 다른 컨테이너를 `strace` 등으로 추적할 때 `SYS_PTRACE` 권한을 추가합니다.",
+          example: 'capabilities: { add: ["SYS_PTRACE"] }',
         },
       ],
       mentalModel:
-        "기본 Pod는 '방마다 벽이 막혀 있어 서로 작업 관리자를 못 보는 쉐어하우스'이고, `shareProcessNamespace: true`는 '거실 공용 모니터에 모든 방 컴퓨터의 작업 관리자(`ps aux`)가 함께 뜨도록 연결해, 옆방 프로그램에 재시작 신호(`kill -HUP`)를 보낼 수 있게 한 상태'입니다.",
+        "방마다 벽이 막혀 있던 쉐어하우스 거실에 공용 작업 관리자(`ps aux`) 모니터를 하나 띄워 모든 방 프로세스를 함께 보는 상태입니다.",
     },
   ],
-  architectureDiagram: `  +---------------------------- Pod (10.244.1.15) ----------------------------+
-  |                                                                           |
-  |  [pause Sandbox]  <-- Network(IP/Port), IPC, UTS 소유 (PID 1 if shared)   |
-  |         ^                                         ^                       |
-  |         | localhost:8080                          | localhost:80          |
-  |  +------+---------------+                 +-------+--------------+        |
-  |  | Container: writer    |                 | Container: nginx     |        |
-  |  | mount: /work-out     |                 | mount: /usr/share/.. |        |
-  |  | (read-write)         |                 | (readOnly: true)     |        |
-  |  +------+---------------+                 +-------+--------------+        |
-  |         |                                         |                       |
-  |         +----------------> [ emptyDir ] <---------+                       |
-  |                        (name: shared-html)                                |
-  +---------------------------------------------------------------------------+`,
+  architectureMermaid: `flowchart LR
+  subgraph Pod["Pod (10.244.1.15)"]
+    Pause["pause 컨테이너<br/>IP · Port · UTS 소유"]
+    Writer["writer 컨테이너<br/>마운트: /work-out"]
+    Nginx["nginx 컨테이너<br/>마운트: /usr/share/nginx/html"]
+    Vol[("emptyDir 볼륨<br/>shared-html")]
+    PortClash["동일 포트 중복 시<br/>CrashLoopBackOff"]
+  end
+  Pause -->|"localhost 공유"| Writer
+  Pause -->|"localhost 공유"| Nginx
+  Writer -->|"파일 쓰기"| Vol
+  Nginx -->|"readOnly 읽기"| Vol
+  Nginx -.->|"포트 충돌 주의"| PortClash
+  class Pause,Vol accent
+  class PortClash warn`,
+  diagramCaption:
+    "하나의 Pod 안에서 pause 컨테이너가 네트워크를 제공하고, writer와 nginx 컨테이너가 emptyDir 볼륨으로 파일을 주고받는 구조입니다.",
   coreConcepts: [
     {
-      title: "1. Multi-Container Pod 생성 시 YAML 계층 실수 방지",
+      title: "1. Multi-Container Pod YAML 계층 체크포인트",
       summary:
-        "`volumes`는 Pod 레벨(`spec.volumes`), `volumeMounts`는 각 컨테이너 레벨(`spec.containers[*].volumeMounts`)에 위치합니다.",
+        "`volumes`는 `Pod` 레벨에, `volumeMounts`는 각 컨테이너 아래에 선언해 이름으로 연결합니다.",
       bullets: [
-        "`spec.volumes[*].name`과 각 컨테이너의 `volumeMounts[*].name`이 정확히 일치해야 바인딩됩니다.",
-        "두 컨테이너의 `mountPath`는 달라도 상관없습니다. 예를 들어 생산자 컨테이너는 `/output`에 쓰고 소비자 컨테이너는 `/var/www/html`에서 `readOnly: true`로 읽는 패턴이 흔합니다.",
+        "`spec.volumes[*].name`과 각 컨테이너의 `volumeMounts[*].name` 철자가 정확히 같아야 마운트됩니다.",
+        "생산자와 소비자의 `mountPath`는 달라도 되며, 읽기 전용 쪽에는 `readOnly: true`를 붙입니다.",
+        "`emptyDir.medium: Memory` 사용량은 컨테이너 메모리 `limits`에 잡히므로 `sizeLimit`를 함께 제한하세요.",
       ],
     },
     {
-      title: "2. 언제 단일 Pod로 묶고 언제 별도 Pod(Deployment)로 분리할까?",
+      title: "2. 단일 Pod 결합 vs 별도 Deployment 분리 기준",
       summary:
-        "Multi-Container Pod 안의 모든 컨테이너는 항상 같은 노드에 함께 스케줄링되고 함께 수평 확장됩니다.",
+        "같은 `Pod`의 컨테이너는 항상 같은 노드에 함께 배치되고 1:1 비율로만 확장됩니다.",
       bullets: [
-        "함께 묶는 경우(Tight Coupling): 메인 앱과 생명주기·확장 단위가 1:1로 동일하고 `localhost`나 로컬 파일 공유가 꼭 필요한 경우(로그 수집기, 프록시, 설정 동기화).",
-        "분리하는 경우(Loose Coupling): 웹 서버와 데이터베이스처럼 독립적으로 스케일 아웃(Replica 수 분리)하거나 서로 다른 노드에 분산 배치해야 하는 경우.",
+        "**단일 Pod 결합:** 로그 포워더·프록시·설정 동기화처럼 수명이 같고 `localhost`나 로컬 파일 공유가 필수인 경우입니다.",
+        "**별도 Deployment 분리:** 웹 서버와 DB처럼 독립적으로 레플리카 수를 늘리거나 노드를 분산해야 하는 경우입니다.",
       ],
     },
   ],
@@ -173,7 +154,7 @@ export const topic: K8sTopicDetail = {
       id: "shared-emptydir-pod",
       title: "emptyDir 공유 볼륨으로 콘텐츠를 생성·서빙하는 2-Container Pod",
       description:
-        "첫 번째 컨테이너(`writer`)가 5초마다 공유 볼륨에 HTML을 기록하고, 두 번째 컨테이너(`nginx`)가 읽기 전용으로 마운트해 80번 포트로 서빙하는 예제입니다.",
+        "`writer` 컨테이너가 5초마다 공유 볼륨에 HTML을 쓰고, `nginx` 컨테이너가 읽기 전용으로 마운트해 `80`번 포트로 응답하는 예제입니다.",
       language: "yaml",
       code: `apiVersion: v1
 kind: Pod
@@ -206,7 +187,7 @@ spec:
       id: "shared-network-verify",
       title: "동일 Pod 내 localhost 통신 및 공유 볼륨 확인 명령",
       description:
-        "`-c` 플래그로 각 컨테이너에 진입해 같은 네트워크 스택(`localhost`)과 공유 파일이 양쪽에 동일하게 보이는지 검증합니다.",
+        "`-c` 플래그로 각 컨테이너에 접속해 같은 `localhost` 네트워크와 공유 파일이 양쪽에 동일하게 보이는지 검증합니다.",
       language: "bash",
       code: `# 1. Pod 기동 및 READY 2/2 확인
 kubectl apply -f shared-volume-pod.yaml
@@ -221,29 +202,29 @@ kubectl logs shared-volume-pod -c nginx --tail=10`,
   ],
   examTraps: [
     {
-      trap: "한 Pod 안의 두 컨테이너가 모두 `80`번 포트(예: nginx 두 개)를 열도록 설정해 CrashLoopBackOff 발생",
+      trap: "한 `Pod` 안의 두 컨테이너가 모두 `80`번 포트를 열도록 설정해 `CrashLoopBackOff` 발생",
       reason:
-        "동일 Pod의 모든 컨테이너는 Network 네임스페이스를 공유하므로 같은 IP에서 동일 포트를 중복 바인딩하면 두 번째 컨테이너가 `bind() to 0.0.0.0:80 failed`로 즉시 종료됩니다.",
-      fix: "Pod 내 각 컨테이너의 리슨 포트를 서로 다르게 구성(예: `80`과 `8080`)하거나 별도 Pod로 분리하세요.",
+        "같은 `Pod`의 컨테이너들은 네트워크 공간을 공유합니다. 같은 IP에서 동일 포트를 두 번 열면 두 번째 컨테이너가 `Address already in use` 오류로 즉시 종료됩니다.",
+      fix: "컨테이너마다 서로 다른 포트를 쓰도록 바꾸거나(예: `80`과 `8080`) 별도 `Pod`로 분리하세요.",
     },
     {
-      trap: "`emptyDir` 볼륨에 영구 데이터를 저장하고 Pod가 재생성돼도 남을 것이라 기대",
+      trap: "`emptyDir` 볼륨에 중요한 데이터를 저장하고 `Pod`가 재생성돼도 남을 것이라 기대",
       reason:
-        "`emptyDir`은 컨테이너 재시작 시에는 유지되지만, Pod 자체가 삭제되거나 Deployment 롤아웃으로 새 Pod가 생성되면 새 빈 디렉터리로 교체됩니다.",
-      fix: "Pod 수명을 넘어 보존해야 하는 데이터는 반드시 `PersistentVolumeClaim(PVC)`을 사용하세요.",
+        "`emptyDir`은 컨테이너 재시작 동안은 유지되지만 `Pod`가 삭제되거나 `Deployment` 롤아웃으로 새 `Pod`가 뜨면 새 빈 디렉터리로 바뀝니다.",
+      fix: "`Pod` 수명을 넘어 보존할 데이터는 반드시 `PersistentVolumeClaim`(`PVC`)을 사용하세요.",
     },
     {
-      trap: "멀티 컨테이너 Pod에서 `kubectl exec <pod> -- ls`처럼 `-c` 없이 실행했다가 의도치 않은 첫 번째 컨테이너에 접속",
+      trap: "멀티 컨테이너 `Pod`에서 `-c` 없이 `kubectl exec <pod> -- ls`를 실행해 잘못된 컨테이너에 접속",
       reason:
-        "`-c`를 생략하면 `kubectl`은 `spec.containers[0]`(목록 첫 번째 컨테이너)에만 기본 접속합니다.",
-      fix: "멀티 컨테이너 Pod에서는 `kubectl exec`와 `kubectl logs` 모두 습관적으로 `-c <container-name>`을 명시하세요.",
+        "`-c`를 빼면 `kubectl`은 `spec.containers[0]`(목록의 첫 번째 컨테이너)에만 접속합니다.",
+      fix: "멀티 컨테이너 `Pod`에서는 `kubectl exec`와 `kubectl logs` 모두 `-c <container-name>`을 습관적으로 붙이세요.",
     },
   ],
   watchChecklist: [
-    "`pause` 컨테이너가 Network/IPC/UTS 네임스페이스를 잡아두기 때문에 Pod IP가 유지되고 `localhost` 통신이 가능함을 안다.",
-    "동일 Pod 내 두 컨테이너가 같은 포트를 동시에 바인딩하면 충돌함을 이해한다.",
+    "`pause` 컨테이너가 네트워크 공간을 유지하므로 `Pod` IP가 바뀌지 않고 `localhost` 통신이 가능함을 안다.",
+    "같은 `Pod` 안의 두 컨테이너가 동일한 포트를 동시에 열면 충돌함을 이해한다.",
     "`spec.volumes`와 각 컨테이너의 `volumeMounts`를 다른 `mountPath`로 연결해 `emptyDir` 파일을 공유할 수 있다.",
-    "`emptyDir`의 생존 범위(컨테이너 재시작 생존, Pod 삭제 시 소멸)와 `medium: Memory`의 메모리 한도 주의점을 안다.",
+    "`emptyDir`의 생존 범위(컨테이너 재시작 생존, `Pod` 삭제 시 소멸)와 `medium: Memory` 주의점을 안다.",
   ],
   officialDocs: [
     {

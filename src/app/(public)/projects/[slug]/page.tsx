@@ -57,69 +57,81 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
       : null;
 
   return (
-    <article className="mx-auto max-w-5xl px-6 py-14 sm:py-20">
-      {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="font-mono text-[12px] text-muted">
-        <Link href="/projects" className="no-underline hover:text-cat-portfolio">
-          Projects
-        </Link>
-        <span className="mx-2 text-rule-strong">/</span>
-        <span className="font-semibold text-cat-portfolio">{project.code}</span>
-      </nav>
+    <article>
+      <section className="theme-hero-backdrop">
+        <div className="mx-auto max-w-5xl px-6 py-10 sm:py-14">
+          {/* Breadcrumb */}
+          <nav aria-label="Breadcrumb" className="font-mono text-[12px] text-muted">
+            <Link href="/projects" className="no-underline hover:text-accent">
+              Projects
+            </Link>
+            <span className="mx-2 text-rule-strong">/</span>
+            <span className="font-semibold text-ink">{project.code}</span>
+          </nav>
 
-      {/* Case Header */}
-      <header className="mt-5 max-w-[780px]">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="cat-badge cat-badge-portfolio">
-            <span className="cat-badge-dot" aria-hidden="true" />
-            Portfolio · {project.code}
-          </span>
-          <p className="font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
-            {project.kicker}
-          </p>
+          {/* Case Header */}
+          <header className="mt-5 max-w-[780px]">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="cat-badge">
+                Portfolio · {project.code}
+              </span>
+              <p className="font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
+                {project.kicker}
+              </p>
+            </div>
+            <h1 className="mt-3 text-[27px] font-bold leading-[1.28] tracking-tight text-ink sm:text-[36px]">
+              {project.title}
+            </h1>
+            <p className="mt-3 font-mono text-[13px] text-muted tabular-nums">
+              {project.company} · {project.period}
+            </p>
+            <p className="mt-2.5 text-[15.5px] leading-relaxed text-body">
+              {project.roleSummary}
+            </p>
+          </header>
         </div>
-        <h1 className="mt-3 text-[27px] font-bold leading-[1.28] tracking-tight text-ink sm:text-[36px]">
-          {project.title}
-        </h1>
+      </section>
 
-        <dl className="b-card mt-6 grid gap-3 p-4 text-[13.5px] sm:grid-cols-3 sm:p-5">
-          <div>
-            <dt className="font-mono text-[11px] text-muted uppercase">Organization</dt>
-            <dd className="mt-0.5 font-medium text-ink">{project.company}</dd>
-          </div>
-          <div>
-            <dt className="font-mono text-[11px] text-muted uppercase">Period</dt>
-            <dd className="mt-0.5 font-mono font-medium text-ink tabular-nums">{project.period}</dd>
-          </div>
-          <div>
-            <dt className="font-mono text-[11px] text-muted uppercase">Role</dt>
-            <dd className="mt-0.5 font-medium text-ink">{project.roleSummary}</dd>
-          </div>
-        </dl>
+      <div className="mx-auto max-w-5xl space-y-12 px-6 py-10 sm:py-14">
+        <div>
+          <dl className="b-card grid gap-3 p-4 text-[13.5px] sm:grid-cols-3 sm:p-5">
+            <div>
+              <dt className="font-mono text-[11px] text-muted uppercase">Organization</dt>
+              <dd className="mt-0.5 font-medium text-ink">{project.company}</dd>
+            </div>
+            <div>
+              <dt className="font-mono text-[11px] text-muted uppercase">Period</dt>
+              <dd className="mt-0.5 font-mono font-medium text-ink tabular-nums">{project.period}</dd>
+            </div>
+            <div>
+              <dt className="font-mono text-[11px] text-muted uppercase">Role</dt>
+              <dd className="mt-0.5 font-medium text-ink">{project.roleSummary}</dd>
+            </div>
+          </dl>
 
-        <div className="callout-b callout-portfolio mt-5 p-5">
-          <p className="font-mono text-[11px] font-semibold tracking-widest text-cat-portfolio uppercase">
-            Key Impact Summary
-          </p>
-          <p className="mt-1.5 text-[16px] font-medium leading-relaxed text-ink">
-            {project.oneLineImpact}
-          </p>
+          <div className="callout-b callout-portfolio mt-5 p-5">
+            <p className="font-mono text-[11px] font-semibold tracking-widest text-muted uppercase">
+              Key Impact Summary
+            </p>
+            <p className="mt-1.5 text-[16px] font-medium leading-relaxed text-ink">
+              {project.oneLineImpact}
+            </p>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {project.tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-[2px] border border-rule bg-cover px-2.5 py-0.5 font-mono text-[11px] text-muted"
+              >
+                {formatTagLabel(tag)}
+              </span>
+            ))}
+          </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {project.tags.map((tag) => (
-            <span
-              key={tag}
-              className="rounded-md border border-rule bg-cover px-2.5 py-0.5 font-mono text-[11px] text-muted"
-            >
-              {formatTagLabel(tag)}
-            </span>
-          ))}
-        </div>
-      </header>
-
-      {/* 01. Context & Problem */}
-      <section className="mt-14 max-w-[760px] border-t border-rule pt-8">
+        {/* 01. Context & Problem */}
+        <section className="max-w-[760px] border-t border-rule pt-8">
         <p className="font-mono text-[11px] tracking-widest text-accent uppercase">01</p>
         <h2 className="mt-1 text-[22px] font-semibold tracking-tight text-ink">
           Context &amp; Problem
@@ -132,7 +144,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
       </section>
 
       {/* 02. Architecture & Trade-off */}
-      <section className="mt-14 border-t border-rule pt-8">
+      <section className="border-t border-rule pt-8">
         <p className="font-mono text-[11px] tracking-widest text-accent uppercase">02</p>
         <h2 className="mt-1 text-[22px] font-semibold tracking-tight text-ink">
           Architecture &amp; Trade-off
@@ -151,7 +163,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
               {project.tradeoffs.map((item) => (
                 <tr key={item.issue} className="align-top">
                   <td className="px-4 py-4 font-semibold text-ink">{item.issue}</td>
-                  <td className="px-4 py-4 font-mono text-[13px] leading-relaxed text-cat-portfolio">
+                  <td className="px-4 py-4 font-mono text-[13px] leading-relaxed text-accent">
                     {item.choice}
                   </td>
                   <td className="px-4 py-4 leading-relaxed text-body">{item.tradeoff}</td>
@@ -163,7 +175,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
       </section>
 
       {/* 03. Verified Impact */}
-      <section className="mt-14 border-t border-rule pt-8">
+      <section className="border-t border-rule pt-8">
         <p className="font-mono text-[11px] tracking-widest text-accent uppercase">03</p>
         <h2 className="mt-1 text-[22px] font-semibold tracking-tight text-ink">
           Verified Impact
@@ -183,13 +195,13 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[14px] tabular-nums">
                     {metric.before ? (
                       <>
-                        <span className="text-cat-cs">{metric.before}</span>
+                        <span className="text-muted">{metric.before}</span>
                         <span className="text-muted">→</span>
                       </>
                     ) : null}
-                    <span className="font-semibold text-cat-portfolio">{metric.after}</span>
+                    <span className="font-semibold text-ink">{metric.after}</span>
                     {metric.delta ? (
-                      <span className="rounded-md border border-cat-portfolio-border bg-cat-portfolio-bg px-2 py-0.5 text-[11.5px] font-semibold text-cat-portfolio">
+                      <span className="rounded-[2px] border border-rule bg-cover px-2 py-0.5 text-[11.5px] font-semibold text-accent">
                         {metric.delta}
                       </span>
                     ) : null}
@@ -202,13 +214,16 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
       </section>
 
       {/* 04. Limitation & Boundary */}
-      <section className="mt-14 max-w-[780px] border-t border-rule pt-8">
+      <section className="max-w-[780px] border-t border-rule pt-8">
         <p className="font-mono text-[11px] tracking-widest text-warn uppercase">04</p>
         <h2 className="mt-1 text-[22px] font-semibold tracking-tight text-ink">
           Limitation &amp; Boundary
         </h2>
 
-        <div className="mt-4 space-y-2.5 callout-b callout-warn p-5">
+        <div className="callout-b callout-warn mt-4 space-y-2.5 p-5">
+          <p className="font-mono text-[11px] font-semibold tracking-widest text-warn uppercase">
+            Boundaries &amp; Known Caveats
+          </p>
           {project.boundaries.map((boundary, idx) => (
             <p key={idx} className="text-[14.5px] leading-relaxed text-body">
               {boundary}
@@ -242,7 +257,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
       </section>
 
       {/* Related Daily CS & Engineering Writing */}
-      <section className="mt-14 border-t border-rule pt-8">
+      <section className="border-t border-rule pt-8">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <p className="font-mono text-[11px] tracking-widest text-muted uppercase">
@@ -302,7 +317,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
             })}
           </ul>
         ) : (
-          <p className="mt-4 rounded-sm border border-rule bg-surface p-4 text-[14.5px] text-muted">
+          <p className="mt-4 rounded-[2px] border border-rule bg-surface p-4 text-[14.5px] text-muted">
             아직 이 프로젝트에 연결된 공개 Daily CS 글이 발행되지 않았습니다.{" "}
             <Link href="/blog" className="text-accent underline underline-offset-4">
               Writing 아카이브
@@ -315,7 +330,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
       {/* Previous / Next Case Navigation */}
       <nav
         aria-label="Project case navigation"
-        className="mt-14 grid gap-4 border-t border-rule pt-8 sm:grid-cols-2"
+        className="grid gap-4 border-t border-rule pt-8 sm:grid-cols-2"
       >
         <div>
           {prevProject ? (
@@ -344,6 +359,7 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
           ) : null}
         </div>
       </nav>
+      </div>
     </article>
   );
 }

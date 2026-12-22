@@ -22,7 +22,7 @@ export function BioToggle({ shortBio, detailedBio }: BioToggleProps) {
         <div
           role="group"
           aria-label="자기소개 길이 선택"
-          className="inline-flex rounded-lg border border-rule bg-cover p-0.5"
+          className="inline-flex rounded-[2px] border border-rule bg-cover p-0.5"
         >
           <button
             type="button"
@@ -30,8 +30,8 @@ export function BioToggle({ shortBio, detailedBio }: BioToggleProps) {
             aria-pressed={mode === "short"}
             className={
               mode === "short"
-                ? "cursor-pointer rounded-md border border-rule bg-surface px-3 py-1 font-mono text-[12px] font-semibold text-accent shadow-xs transition-all duration-150"
-                : "cursor-pointer border border-transparent px-3 py-1 font-mono text-[12px] text-muted transition-colors duration-150 hover:text-ink"
+                ? "cursor-pointer rounded-[2px] border border-rule-strong bg-surface px-3 py-1 font-mono text-[12px] font-semibold text-ink transition-colors duration-150"
+                : "cursor-pointer rounded-[2px] border border-transparent px-3 py-1 font-mono text-[12px] text-muted transition-colors duration-150 hover:text-ink"
             }
           >
             Short
@@ -42,8 +42,8 @@ export function BioToggle({ shortBio, detailedBio }: BioToggleProps) {
             aria-pressed={mode === "detailed"}
             className={
               mode === "detailed"
-                ? "cursor-pointer rounded-md border border-rule bg-surface px-3 py-1 font-mono text-[12px] font-semibold text-accent shadow-xs transition-all duration-150"
-                : "cursor-pointer border border-transparent px-3 py-1 font-mono text-[12px] text-muted transition-colors duration-150 hover:text-ink"
+                ? "cursor-pointer rounded-[2px] border border-rule-strong bg-surface px-3 py-1 font-mono text-[12px] font-semibold text-ink transition-colors duration-150"
+                : "cursor-pointer rounded-[2px] border border-transparent px-3 py-1 font-mono text-[12px] text-muted transition-colors duration-150 hover:text-ink"
             }
           >
             Detailed

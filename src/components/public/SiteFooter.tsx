@@ -6,7 +6,7 @@ export function SiteFooter() {
   const contactEmail = getPublicContactEmail();
 
   return (
-    <footer className="border-t border-rule bg-surface/65">
+    <footer className="border-t border-rule bg-surface">
       <div className="mx-auto flex max-w-5xl flex-col gap-4 px-6 py-8 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[13px] leading-relaxed text-muted">
           © 2026 {CAREER_PROFILE.name} · Next.js 16, Neon Postgres, Shiki 기반 포트폴리오 &amp; 기술 노트.
@@ -40,30 +40,26 @@ export function SiteFooter() {
           )}
           <Link
             href="/projects"
-            className="inline-flex items-center gap-1.5 transition-colors duration-150 hover:text-cat-portfolio"
+            className="transition-colors duration-150 hover:text-accent"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-cat-portfolio-dot" aria-hidden="true" />
             Projects
           </Link>
           <Link
             href="/blog"
-            className="inline-flex items-center gap-1.5 transition-colors duration-150 hover:text-cat-cs"
+            className="transition-colors duration-150 hover:text-accent"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-cat-cs-dot" aria-hidden="true" />
             Writing
           </Link>
           <Link
             href="/algorithm"
-            className="inline-flex items-center gap-1.5 transition-colors duration-150 hover:text-cat-algo"
+            className="transition-colors duration-150 hover:text-accent"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-cat-algo-dot" aria-hidden="true" />
             Algorithm
           </Link>
           <Link
             href="/kubernetes"
-            className="inline-flex items-center gap-1.5 transition-colors duration-150 hover:text-cat-k8s"
+            className="transition-colors duration-150 hover:text-accent"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-cat-k8s-dot" aria-hidden="true" />
             Kubernetes
           </Link>
           <Link

@@ -65,72 +65,72 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const nextPost = currentIndex > 0 ? allPosts[currentIndex - 1] : null;
 
   return (
-    <article className="mx-auto max-w-5xl px-6 py-14 sm:py-20">
-      {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="font-mono text-[12px] text-muted">
-        <Link href="/blog" className="no-underline hover:text-cat-cs">
-          Writing
-        </Link>
-        <span className="mx-2 text-rule-strong">/</span>
-        <span className="font-semibold text-cat-cs uppercase">
-          {post.kind === "daily_cs" ? "Daily CS" : "Essay"}
-        </span>
-      </nav>
+    <article>
+      <section className="theme-hero-backdrop">
+        <div className="mx-auto max-w-5xl px-6 py-10 sm:py-14">
+          {/* Breadcrumb */}
+          <nav aria-label="Breadcrumb" className="font-mono text-[12px] text-muted">
+            <Link href="/blog" className="no-underline hover:text-accent">
+              Writing
+            </Link>
+            <span className="mx-2 text-rule-strong">/</span>
+            <span className="font-semibold text-accent uppercase">
+              {post.kind === "daily_cs" ? "Daily CS" : "Essay"}
+            </span>
+          </nav>
 
-      {/* Article Header */}
-      <header className="mt-5 max-w-[760px]">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[12px] text-muted tabular-nums">
-          <span className={post.kind === "daily_cs" ? "cat-badge cat-badge-cs" : "cat-badge cat-badge-portfolio"}>
-            <span className="cat-badge-dot" aria-hidden="true" />
-            {post.kind === "daily_cs" ? "Daily CS Deep-Dive" : "Architecture Essay"}
-          </span>
-          <time dateTime={new Date(post.publishedAt).toISOString()}>
-            {formatDateDot(post.publishedAt)}
-          </time>
-          <span className="text-rule-strong">·</span>
-          <span>{readingMinutes} min read</span>
+          {/* Article Header */}
+          <header className="mt-5 max-w-[760px]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[12px] text-muted tabular-nums">
+              <span className="cat-badge">
+                {post.kind === "daily_cs" ? "Daily CS Deep-Dive" : "Architecture Essay"}
+              </span>
+              <time dateTime={new Date(post.publishedAt).toISOString()}>
+                {formatDateDot(post.publishedAt)}
+              </time>
+              <span className="text-rule-strong">·</span>
+              <span>{readingMinutes} min read</span>
+            </div>
+
+            <h1 className="mt-3.5 text-[28px] font-bold leading-[1.28] tracking-tight text-ink sm:text-[38px]">
+              {post.title}
+            </h1>
+
+            {post.summary ? (
+              <p className="mt-3 text-[16.5px] leading-relaxed text-body">{post.summary}</p>
+            ) : null}
+
+            {post.tags.length > 0 ? (
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {post.tags.map((tag) => (
+                  <Link
+                    key={tag}
+                    href={`/blog?tag=${encodeURIComponent(tag)}`}
+                    className="rounded-[2px] border border-rule bg-surface px-2.5 py-0.5 font-mono text-[11px] text-muted no-underline transition-colors duration-150 hover:border-rule-strong hover:bg-cover hover:text-ink"
+                  >
+                    #{formatTagLabel(tag)}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </header>
         </div>
+      </section>
 
-        <h1 className="mt-3.5 text-[28px] font-bold leading-[1.28] tracking-tight text-ink sm:text-[38px]">
-          {post.title}
-        </h1>
-
-        {post.summary ? (
-          <p className="mt-3 text-[16.5px] leading-relaxed text-body">{post.summary}</p>
-        ) : null}
-
-        {post.tags.length > 0 ? (
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {post.tags.map((tag) => (
-              <Link
-                key={tag}
-                href={`/blog?tag=${encodeURIComponent(tag)}`}
-                className="rounded-md border border-rule bg-cover px-2.5 py-0.5 font-mono text-[11px] text-muted no-underline transition-colors duration-150 hover:border-cat-cs-border hover:bg-cat-cs-bg hover:text-cat-cs"
-              >
-                #{formatTagLabel(tag)}
-              </Link>
-            ))}
-          </div>
-        ) : null}
-      </header>
-
-      {/* 3-Line TL;DR Box */}
-      {post.tldr.length > 0 ? (
-        <section
-          aria-label="TL;DR summary"
-          className={`callout-b mt-8 max-w-[700px] p-5 ${post.kind === "daily_cs" ? "callout-cs" : "callout-portfolio"}`}
-        >
-          <p
-            className={`font-mono text-[11px] font-semibold tracking-widest uppercase ${post.kind === "daily_cs" ? "text-cat-cs" : "text-cat-portfolio"}`}
+      <div className="mx-auto max-w-5xl px-6 py-10 sm:py-14">
+        {/* 3-Line TL;DR Box */}
+        {post.tldr.length > 0 ? (
+          <section
+            aria-label="TL;DR summary"
+            className={`callout-b max-w-[700px] p-5 ${post.kind === "daily_cs" ? "callout-cs" : "callout-portfolio"}`}
           >
+          <p className="font-mono text-[11px] font-semibold tracking-widest text-muted uppercase">
             TL;DR · 핵심 3줄 요약
           </p>
           <ul className="mt-2.5 space-y-2 text-[15px] leading-relaxed text-body">
             {post.tldr.slice(0, 3).map((line, idx) => (
               <li key={idx} className="flex items-start gap-2.5">
-                <span
-                  className={`font-mono text-[12px] font-semibold tabular-nums ${post.kind === "daily_cs" ? "text-cat-cs" : "text-cat-portfolio"}`}
-                >
+                <span className="font-mono text-[12px] font-semibold text-accent tabular-nums">
                   0{idx + 1}
                 </span>
                 <span>{line}</span>
@@ -144,7 +144,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       {post.topicsJson.length > 0 ? (
         <section
           aria-label="Covered CS topics"
-          className="b-card mt-6 max-w-[700px] p-5"
+          className="b-card mt-6 max-w-[700px] p-5 first:mt-0"
         >
           <p className="font-mono text-[11px] font-semibold tracking-widest text-muted uppercase">
             Covered Topics ({post.topicsJson.length})
@@ -156,7 +156,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   <span className="font-semibold text-ink">
                     {idx + 1}. {topic.title}
                   </span>
-                  <span className="font-mono text-[11px] font-semibold text-cat-cs uppercase">
+                  <span className="font-mono text-[11px] font-semibold text-accent uppercase">
                     {topic.domain}
                   </span>
                 </div>
@@ -170,7 +170,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       ) : null}
 
       {/* Reading Body + Sticky TOC */}
-      <div className="mt-10 flex flex-col gap-10 xl:flex-row xl:items-start xl:justify-between">
+      <div className="mt-8 flex flex-col gap-10 first:mt-0 xl:flex-row xl:items-start xl:justify-between">
         <div className="min-w-0 flex-1">
           <StickyToc items={rendered.toc} variant="mobile" />
           <CodeCopyEnhancer>
@@ -186,10 +186,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
       {/* Associated Project Minimal Banner Card */}
       {linkedProject ? (
-        <section className="mt-14 max-w-[700px] border-t border-rule pt-8">
+        <section className="mt-12 max-w-[700px] border-t border-rule pt-8">
           <div className="callout-b callout-portfolio p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-[11px] font-semibold tracking-widest text-cat-portfolio uppercase">
+              <p className="font-mono text-[11px] font-semibold tracking-widest text-muted uppercase">
                 Applied In Project · {linkedProject.code}
               </p>
               <span className="font-mono text-[11.5px] text-muted tabular-nums">
@@ -199,7 +199,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <h2 className="mt-2 text-[18px] font-bold leading-snug text-ink">
               <Link
                 href={`/projects/${linkedProject.slug}`}
-                className="no-underline transition-colors hover:text-cat-portfolio"
+                className="no-underline transition-colors hover:text-accent"
               >
                 {linkedProject.title}
               </Link>
@@ -207,13 +207,13 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <p className="mt-1.5 text-[14.5px] leading-relaxed text-body">
               {linkedProject.oneLineImpact}
             </p>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-cat-portfolio-border/60 pt-3">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
               <span className="font-mono text-[12px] text-muted">
                 {linkedProject.company}
               </span>
               <Link
                 href={`/projects/${linkedProject.slug}`}
-                className="font-mono text-[12px] font-semibold text-cat-portfolio no-underline hover:underline"
+                className="font-mono text-[12px] font-semibold text-accent no-underline hover:underline"
               >
                 연관 케이스 스터디 보기 →
               </Link>
@@ -226,7 +226,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       {(prevPost || nextPost) ? (
         <nav
           aria-label="Article navigation"
-          className="mt-12 grid max-w-[700px] gap-4 border-t border-rule pt-8 sm:grid-cols-2"
+          className="mt-10 grid max-w-[700px] gap-4 border-t border-rule pt-8 sm:grid-cols-2"
         >
           <div>
             {prevPost ? (
@@ -260,6 +260,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           </div>
         </nav>
       ) : null}
+      </div>
     </article>
   );
 }

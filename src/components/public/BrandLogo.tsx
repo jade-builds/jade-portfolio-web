@@ -8,8 +8,8 @@ export interface BrandLogoProps {
 }
 
 /**
- * Renders the chamfered JWL monogram seal mark tuned for Preset B (Expressive Interactive Dev Blog).
- * Uses CSS custom-property tokens so Light (#FCFCFD / Indigo #3B5BDB) and Dark (#0B0E14 / Indigo #748FFC) adapt cleanly.
+ * Renders the Bauhaus/Swiss geometric JWL frame mark tuned for Preset C (Swiss Editorial Magazine).
+ * Uses CSS custom-property tokens so Light (#FAFAFA / #09090B / Cobalt #0055FF) and Dark (#09090B / #FAFAFA / Cobalt #3B82F6) adapt cleanly.
  */
 export function BrandMark({ className = "h-[28px] w-[28px] shrink-0" }: BrandMarkProps) {
   return (
@@ -18,22 +18,25 @@ export function BrandMark({ className = "h-[28px] w-[28px] shrink-0" }: BrandMar
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      className={`${className} transition-transform duration-150 group-hover:scale-105`}
+      className={className}
     >
-      {/* 2-corner 45-degree chamfered seal frame with Indigo stroke */}
-      <path
-        d="M1.5 1.5H22.75L26.5 5.25V26.5H5.25L1.5 22.75Z"
-        strokeWidth="1.5"
-        strokeLinejoin="miter"
-        className="fill-accent-soft/75 stroke-accent transition-colors duration-150 group-hover:fill-accent-soft"
+      {/* 2px geometric Bauhaus frame with Electric Cobalt stroke */}
+      <rect
+        x="1"
+        y="1"
+        width="26"
+        height="26"
+        rx="2"
+        strokeWidth="2"
+        className="fill-surface stroke-accent transition-colors duration-150 group-hover:fill-accent-soft"
       />
 
       {/* Geometric JWL monogram */}
-      <g className="text-ink transition-colors duration-150 group-hover:text-accent">
+      <g className="text-ink transition-colors duration-150">
         <path
           d="M7.72 8.5V17.65A1.18 1.18 0 0 1 5.36 17.65V16.35"
           stroke="currentColor"
-          strokeWidth="1.45"
+          strokeWidth="1.5"
           strokeLinecap="butt"
         />
         <path
@@ -50,8 +53,8 @@ export function BrandMark({ className = "h-[28px] w-[28px] shrink-0" }: BrandMar
 }
 
 /**
- * Preset B expressive brand lockup:
- * 28x28 chamfered Indigo seal + bold Pretendard "Jade" + signature Coral period dot.
+ * Preset C Swiss Tech brand lockup:
+ * 28x28 geometric Cobalt frame (2px stroke) + bold "Jade" + signature Vermilion period dot.
  */
 export function BrandLogo({
   className = "",
@@ -62,11 +65,9 @@ export function BrandLogo({
       <BrandMark />
 
       {showWordmark && (
-        <span className="font-sans text-[20px] font-bold leading-none tracking-[-0.03em] text-ink transition-colors duration-150 group-hover:text-accent">
+        <span className="font-sans text-[20px] font-bold leading-none tracking-[-0.035em] text-ink transition-colors duration-150 group-hover:text-accent">
           Jade
-          <span className="ml-[1px] inline-block text-warn transition-transform duration-150 group-hover:-translate-y-[1px]">
-            .
-          </span>
+          <span className="ml-[1px] inline-block text-warn">.</span>
         </span>
       )}
     </span>

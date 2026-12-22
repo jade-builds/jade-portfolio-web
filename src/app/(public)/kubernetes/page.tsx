@@ -51,106 +51,73 @@ export default function KubernetesPage() {
   const deepDiveCountMap: Record<string, number> = Object.fromEntries(
     publishedTopics.map((detail) => [detail.slug, detail.deepDiveConcepts.length]),
   );
-  const progressPct =
-    stats.totalCount > 0
-      ? Math.round((stats.publishedCount / stats.totalCount) * 100)
-      : 0;
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-14 sm:py-20">
-      <header className="max-w-[780px]">
-        <span className="cat-badge cat-badge-k8s">
-          <span className="cat-badge-dot" aria-hidden="true" />
-          Kubernetes · CKAD Pre-Watch Hub
-        </span>
-        <h1 className="mt-3 text-[32px] font-bold leading-[1.22] tracking-tight text-ink sm:text-[42px]">
-          Kubernetes
-        </h1>
-        <p className="mt-3 text-[16px] leading-relaxed text-body">
-          공식 Kubernetes 문서(
-          <code className="rounded-md border border-rule bg-cover px-1.5 py-0.5 font-mono text-[0.86em] text-ink">
-            kubernetes.io/docs
-          </code>
-          )와 CNCF CKAD 출제 블루프린트를 바탕으로 직접 정리한 10개 섹션·{stats.totalCount}토픽 예습 허브입니다.
-          강의를 보기 전에 전체 그림, 핵심 YAML/CLI, 자주 틀리는 함정을 10분 만에 먼저 고정하는 것을 목표로 합니다.
-        </p>
-      </header>
-
-      {/* Pre-Watch Guide Banner */}
-      <section
-        aria-label="CKAD 예습 활용 가이드"
-        className="b-card mt-8 p-5 sm:p-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
-          <div>
-            <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-cat-k8s uppercase">
-              CKAD Study Workflow
+    <div>
+      <section className="theme-hero-backdrop">
+        <div className="mx-auto max-w-5xl px-6 py-10 sm:py-14">
+          <header className="max-w-[760px]">
+            <span className="cat-badge">
+              Kubernetes · CKAD Pre-Watch Hub
+            </span>
+            <h1 className="mt-3 text-[30px] font-bold leading-[1.26] tracking-tight text-ink sm:text-[38px]">
+              Kubernetes
+            </h1>
+            <p className="mt-3 text-[16px] leading-relaxed text-body">
+              공식 Kubernetes 문서(
+              <code className="rounded-[2px] border border-rule bg-cover px-1.5 py-0.5 font-mono text-[0.86em] text-ink">
+                kubernetes.io/docs
+              </code>
+              )와 CNCF CKAD 출제 블루프린트를 바탕으로 직접 정리한 {sections.length}개 섹션·{stats.totalCount}토픽 예습 허브입니다.
+              강의를 보기 전에 전체 그림, 핵심 YAML/CLI, 자주 틀리는 함정을 10분 만에 먼저 고정하는 것을 목표로 합니다.
             </p>
-            <p className="mt-1 text-[14.5px] font-medium text-ink">
-              영상 시청 전 5단계 예습 루틴 —{" "}
-              <span className="text-body">
-                상세 개념 학습(Deep Dive)과 체크리스트 상태(localStorage 자동 보존)를 제공합니다.
-              </span>
+            <p className="mt-4 font-mono text-[12px] text-muted tabular-nums">
+              {stats.totalCount} Topics · {sections.length} Sections · CKAD Pre-Watch ·{" "}
+              {stats.publishedCount}/{stats.totalCount} Published
             </p>
-          </div>
-
-          <div className="shrink-0 rounded-xl border border-cat-k8s-border bg-cat-k8s-bg/70 px-4 py-2.5 text-right">
-            <p className="font-mono text-[10.5px] font-semibold tracking-wider text-cat-k8s uppercase">
-              Progress
-            </p>
-            <p className="mt-0.5 font-mono text-[15px] font-bold text-cat-k8s tabular-nums">
-              {stats.publishedCount} / {stats.totalCount} 발행
-            </p>
-            <div
-              className="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-surface"
-              aria-hidden="true"
-            >
-              <div
-                className="h-full rounded-full bg-cat-k8s-dot transition-all"
-                style={{
-                  width: `${Math.max(progressPct, stats.publishedCount > 0 ? 6 : 0)}%`,
-                }}
-              />
-            </div>
-          </div>
+          </header>
         </div>
-
-        <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {PRE_WATCH_GUIDE.map((item, idx) => (
-            <li
-              key={item.step}
-              className="relative rounded-xl border border-rule bg-cover/70 px-3.5 py-3"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] font-semibold text-cat-k8s tabular-nums">
-                  STEP {item.step}
-                </span>
-                {idx < PRE_WATCH_GUIDE.length - 1 ? (
-                  <span
-                    className="hidden font-mono text-[11px] text-muted lg:inline"
-                    aria-hidden="true"
-                  >
-                    →
-                  </span>
-                ) : null}
-              </div>
-              <p className="mt-1 text-[14px] font-bold text-ink">
-                {item.title}
-              </p>
-              <p className="mt-0.5 text-[12.5px] leading-snug text-body">
-                {item.desc}
-              </p>
-            </li>
-          ))}
-        </ol>
       </section>
 
-      <KubernetesCatalogClient
-        sections={sections}
-        catalog={catalog}
-        stats={stats}
-        deepDiveCountBySlug={deepDiveCountMap}
-      />
+      <div className="mx-auto max-w-5xl px-6 py-10 sm:py-14">
+        {/* Pre-Watch Study Workflow (Flat Hairline Strip) */}
+        <section
+          aria-label="CKAD 예습 활용 가이드"
+          className="border-y border-rule"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule py-3">
+            <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
+              CKAD Study Workflow
+            </p>
+            <p className="text-[13px] text-body">
+              상세 개념 학습(Deep Dive)과 체크리스트 상태(localStorage 자동 보존)를 제공합니다.
+            </p>
+          </div>
+
+          <ol className="grid grid-cols-1 divide-y divide-rule sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
+            {PRE_WATCH_GUIDE.map((item) => (
+              <li key={item.step} className="px-0 py-3 sm:px-3.5 sm:first:pl-0 lg:py-3.5">
+                <span className="font-mono text-[10.5px] font-medium text-muted tabular-nums">
+                  STEP {item.step}
+                </span>
+                <p className="mt-1 text-[13.5px] font-semibold text-ink">
+                  {item.title}
+                </p>
+                <p className="mt-0.5 text-[12.5px] leading-snug text-muted">
+                  {item.desc}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <KubernetesCatalogClient
+          sections={sections}
+          catalog={catalog}
+          stats={stats}
+          deepDiveCountBySlug={deepDiveCountMap}
+        />
+      </div>
     </div>
   );
 }
