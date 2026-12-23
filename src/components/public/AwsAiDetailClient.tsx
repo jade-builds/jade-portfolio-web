@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { StudyProgressToggle } from "@/components/public/StudyProgressToggle";
 import type {
   AwsAiPracticeQuestion,
   AwsAiTopicCatalogItem,
@@ -477,29 +478,37 @@ export function AwsAiDetailClient({
         style={{ top: `${headerHeight}px` }}
         className="sticky z-20 -mx-6 border-b border-rule bg-canvas/95 px-6 py-2.5 backdrop-blur-md no-print"
       >
-        <div
-          ref={navScrollRef}
-          className="flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap"
-        >
-          {SECTION_LINKS.map((link) => {
-            const isActive = activeSectionId === link.id;
-            return (
-              <a
-                key={link.id}
-                href={`#${link.id}`}
-                data-section-link={link.id}
-                onClick={() => setActiveSectionId(link.id)}
-                aria-current={isActive ? "location" : undefined}
-                className={
-                  isActive
-                    ? "shrink-0 rounded-[2px] border border-rule-strong bg-ink px-2.5 py-1 font-mono text-[11.5px] font-semibold text-canvas no-underline transition-colors duration-150"
-                    : "shrink-0 rounded-[2px] border border-rule bg-surface px-2.5 py-1 font-mono text-[11.5px] text-muted no-underline transition-colors duration-150 hover:border-rule-strong hover:bg-cover hover:text-ink"
-                }
-              >
-                {link.label}
-              </a>
-            );
-          })}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <div
+            ref={navScrollRef}
+            className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap"
+          >
+            {SECTION_LINKS.map((link) => {
+              const isActive = activeSectionId === link.id;
+              return (
+                <a
+                  key={link.id}
+                  href={`#${link.id}`}
+                  data-section-link={link.id}
+                  onClick={() => setActiveSectionId(link.id)}
+                  aria-current={isActive ? "location" : undefined}
+                  className={
+                    isActive
+                      ? "shrink-0 rounded-[2px] border border-rule-strong bg-ink px-2.5 py-1 font-mono text-[11.5px] font-semibold text-canvas no-underline transition-colors duration-150"
+                      : "shrink-0 rounded-[2px] border border-rule bg-surface px-2.5 py-1 font-mono text-[11.5px] text-muted no-underline transition-colors duration-150 hover:border-rule-strong hover:bg-cover hover:text-ink"
+                  }
+                >
+                  {link.label}
+                </a>
+              );
+            })}
+          </div>
+
+          <StudyProgressToggle
+            domain="aws-ai"
+            slug={topic.slug}
+            className="shrink-0"
+          />
         </div>
       </nav>
 

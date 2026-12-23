@@ -3,6 +3,7 @@
 import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
+import { useStudyProgress } from "@/lib/use-study-progress";
 import type {
   AlgorithmCatalogItem,
   AlgorithmCategory,
@@ -19,6 +20,7 @@ interface AlgorithmCatalogClientProps {
 
 type CategoryFilter = "all" | AlgorithmCategoryId;
 type LevelFilter = "all" | AlgorithmLevel;
+type CompletionFilter = "all" | "completed" | "incomplete";
 
 function getFinalComplexity(complexityEvolution?: string): string | null {
   if (!complexityEvolution) return null;
@@ -36,7 +38,24 @@ export function AlgorithmCatalogClient({
 }: AlgorithmCatalogClientProps) {
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>("all");
   const [selectedLevel, setSelectedLevel] = useState<LevelFilter>("all");
+  const [completionFilter, setCompletionFilter] = useState<CompletionFilter>("all");
   const [query, setQuery] = useState("");
+
+  const {
+    isOwner,
+    items: progressItems,
+    loading: progressLoading,
+    pendingSlugs,
+    error: progressError,
+    toggleProgress,
+  } = useStudyProgress("algorithm");
+
+  const completedCount = useMemo(
+    () =>
+      catalog.filter((item) => progressItems[item.slug]?.completed === true)
+        .length,
+    [catalog, progressItems],
+  );
 
   const categoryMap = useMemo(
     () => new Map(categories.map((cat) => [cat.id, cat])),
@@ -82,6 +101,13 @@ export function AlgorithmCatalogClient({
       if (selectedLevel !== "all" && item.level !== selectedLevel) {
         return false;
       }
+      const isCompleted = progressItems[item.slug]?.completed === true;
+      if (completionFilter === "completed" && !isCompleted) {
+        return false;
+      }
+      if (completionFilter === "incomplete" && isCompleted) {
+        return false;
+      }
       if (normalizedQuery) {
         const category = categoryMap.get(item.categoryId);
         const code = codeBySlug.get(item.slug) ?? "";
@@ -104,7 +130,16 @@ export function AlgorithmCatalogClient({
       }
       return true;
     });
-  }, [catalog, selectedCategory, selectedLevel, normalizedQuery, categoryMap, codeBySlug]);
+  }, [
+    catalog,
+    selectedCategory,
+    selectedLevel,
+    completionFilter,
+    progressItems,
+    normalizedQuery,
+    categoryMap,
+    codeBySlug,
+  ]);
 
   const groupedByCategory = useMemo(() => {
     return categories
@@ -119,11 +154,15 @@ export function AlgorithmCatalogClient({
   }, [categories, filteredItems, selectedCategory]);
 
   const hasActiveFilter =
-    selectedCategory !== "all" || selectedLevel !== "all" || normalizedQuery.length > 0;
+    selectedCategory !== "all" ||
+    selectedLevel !== "all" ||
+    completionFilter !== "all" ||
+    normalizedQuery.length > 0;
 
   const resetFilters = () => {
     setSelectedCategory("all");
     setSelectedLevel("all");
+    setCompletionFilter("all");
     setQuery("");
   };
 
@@ -178,9 +217,9 @@ export function AlgorithmCatalogClient({
         </div>
       </div>
 
-      {/* Level Filter, Search & Result Counter */}
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      {/* Level Filter, Completion Filter, Search & Result Counter */}
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="relative w-full sm:w-[300px]">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
@@ -239,9 +278,49 @@ export function AlgorithmCatalogClient({
               );
             })}
           </div>
+
+          <div
+            role="group"
+            aria-label="완료 상태 필터"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            <span className="mr-1 font-mono text-[11px] tracking-wider text-muted uppercase">
+              Progress:
+            </span>
+            {(
+              [
+                { value: "all", label: "전체" },
+                { value: "completed", label: "완료" },
+                { value: "incomplete", label: "미완료" },
+              ] as const
+            ).map((option) => {
+              const isSelected = completionFilter === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setCompletionFilter(option.value)}
+                  className={
+                    isSelected
+                      ? "cursor-pointer rounded-[2px] border border-accent bg-accent-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent"
+                      : "cursor-pointer rounded-[2px] border border-rule bg-surface px-2.5 py-0.5 font-mono text-[11px] text-muted transition-colors duration-150 hover:border-rule-strong hover:text-ink"
+                  }
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 font-mono text-[12px] text-muted tabular-nums sm:justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[12px] text-muted tabular-nums sm:justify-end">
+          <span className="text-ink">
+            완료 {progressLoading ? "—" : completedCount} / {catalog.length}
+          </span>
+          <span className="text-rule" aria-hidden="true">
+            |
+          </span>
           <span>
             Showing {filteredItems.length} / {stats.totalCount}
           </span>
@@ -256,6 +335,15 @@ export function AlgorithmCatalogClient({
           ) : null}
         </div>
       </div>
+
+      {progressError ? (
+        <p
+          role="alert"
+          className="mt-3 rounded-[2px] border border-warn bg-warn-soft px-3 py-2 font-mono text-[12px] text-warn"
+        >
+          {progressError}
+        </p>
+      ) : null}
 
       {/* Single-Row Hairline Matrix List */}
       {groupedByCategory.length === 0 ? (
@@ -276,11 +364,12 @@ export function AlgorithmCatalogClient({
           {/* Desktop Column Header Row */}
           <div
             aria-hidden="true"
-            className="hidden bg-cover/70 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted sm:grid sm:grid-cols-[88px_230px_1fr_140px] sm:gap-4"
+            className="hidden bg-cover/70 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted sm:grid sm:grid-cols-[96px_220px_1fr_112px_132px] sm:gap-4"
           >
             <span>CODE</span>
             <span>PROBLEM / CATEGORY</span>
             <span>PATTERN &amp; COMPLEXITY</span>
+            <span className="text-right">COMPLETED</span>
             <span className="text-right">LEVEL / LINK</span>
           </div>
 
@@ -318,27 +407,84 @@ export function AlgorithmCatalogClient({
                   const code = codeBySlug.get(item.slug) ?? "ALG-00";
                   const finalComplexity = getFinalComplexity(item.complexityEvolution);
                   const displayChips = item.tags.slice(0, 4);
+                  const progress = progressItems[item.slug];
+                  const completed = progress?.completed === true;
+                  const completedDate = completed
+                    ? (progress?.completedDate ?? "완료")
+                    : null;
+                  const isPending = pendingSlugs.has(item.slug);
 
-                  const rowContent = (
-                    <>
-                      <div className="space-y-0.5 font-mono tabular-nums">
-                        <span className="block text-[11px] font-semibold text-ink">
-                          {code}
-                        </span>
-                        <span className="block text-[11px] leading-tight text-muted">
-                          Lv.{item.level}
-                        </span>
+                  return (
+                    <div
+                      key={item.slug}
+                      className={
+                        isPublished
+                          ? "group grid grid-cols-1 gap-2 px-4 py-4 transition-colors duration-150 hover:bg-cover sm:grid-cols-[96px_220px_1fr_112px_132px] sm:items-start sm:gap-4"
+                          : "grid grid-cols-1 gap-2 px-4 py-4 opacity-75 sm:grid-cols-[96px_220px_1fr_112px_132px] sm:items-start sm:gap-4"
+                      }
+                    >
+                      <div className="flex items-start gap-2 font-mono tabular-nums">
+                        {isOwner && isPublished ? (
+                          <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={completed}
+                            aria-busy={isPending}
+                            aria-label={`${item.title} 학습 완료 체크`}
+                            disabled={isPending}
+                            onClick={() => void toggleProgress(item.slug)}
+                            className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 cursor-pointer items-center justify-center rounded-[2px] border transition-colors disabled:cursor-wait disabled:opacity-60 ${
+                              completed
+                                ? "border-accent bg-accent text-canvas"
+                                : "border-rule bg-surface hover:border-rule-strong"
+                            }`}
+                          >
+                            {completed ? (
+                              <svg
+                                viewBox="0 0 12 12"
+                                className="h-3 w-3"
+                                fill="none"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  d="M2.5 6.2L5 8.7L9.5 3.5"
+                                  stroke="currentColor"
+                                  strokeWidth="1.75"
+                                  strokeLinecap="square"
+                                  strokeLinejoin="miter"
+                                />
+                              </svg>
+                            ) : null}
+                          </button>
+                        ) : null}
+
+                        <div className="min-w-0 space-y-0.5">
+                          <span className="block text-[11px] font-semibold text-ink">
+                            {code}
+                          </span>
+                          <span className="block text-[11px] leading-tight text-muted">
+                            Lv.{item.level}
+                          </span>
+                          {!isOwner && completed ? (
+                            <span className="inline-block rounded-[2px] border border-accent bg-accent-soft px-1 py-0.5 text-[10px] font-semibold leading-none tracking-[0.06em] text-accent">
+                              DONE
+                            </span>
+                          ) : null}
+                        </div>
                       </div>
 
                       <div className="min-w-0">
-                        <h2
-                          className={
-                            isPublished
-                              ? "text-[15px] font-semibold leading-snug tracking-tight text-ink transition-colors duration-150 group-hover:text-accent"
-                              : "text-[15px] font-semibold leading-snug tracking-tight text-ink"
-                          }
-                        >
-                          {item.title}
+                        <h2 className="text-[15px] font-semibold leading-snug tracking-tight text-ink">
+                          {isPublished ? (
+                            <Link
+                              href={`/algorithm/${item.slug}`}
+                              className="no-underline transition-colors duration-150 hover:text-accent group-hover:text-accent"
+                            >
+                              {item.title}
+                            </Link>
+                          ) : (
+                            item.title
+                          )}
                         </h2>
                         <p className="mt-1 text-xs leading-snug text-muted tabular-nums">
                           {category.name} · #{item.programmersId}
@@ -368,42 +514,41 @@ export function AlgorithmCatalogClient({
                         ) : null}
                       </div>
 
+                      <div className="hidden font-mono tabular-nums sm:block sm:text-right">
+                        {completedDate ? (
+                          <span className="text-[12px] text-ink">
+                            {completedDate}
+                          </span>
+                        ) : (
+                          <span className="text-[12px] text-muted">—</span>
+                        )}
+                      </div>
+
                       <div className="flex flex-row flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted tabular-nums sm:flex-col sm:items-end sm:justify-start sm:gap-1 sm:text-right">
                         {finalComplexity ? (
                           <span className="text-ink">{finalComplexity}</span>
                         ) : null}
                         <span>Java · Python</span>
-                        {isPublished ? (
-                          <span className="font-mono text-xs font-medium text-muted transition-colors duration-150 group-hover:text-accent">
-                            Read →
+                        {completedDate ? (
+                          <span className="rounded-[2px] border border-accent bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-medium text-accent sm:hidden">
+                            {completedDate === "완료"
+                              ? "완료"
+                              : `완료일 ${completedDate}`}
                           </span>
+                        ) : null}
+                        {isPublished ? (
+                          <Link
+                            href={`/algorithm/${item.slug}`}
+                            className="font-mono text-xs font-medium text-muted no-underline transition-colors duration-150 hover:text-accent group-hover:text-accent"
+                          >
+                            Read →
+                          </Link>
                         ) : (
                           <span className="rounded-[2px] border border-rule bg-cover px-1.5 py-0.5 font-mono text-[10.5px] text-muted">
                             작성 예정
                           </span>
                         )}
                       </div>
-                    </>
-                  );
-
-                  if (isPublished) {
-                    return (
-                      <Link
-                        key={item.slug}
-                        href={`/algorithm/${item.slug}`}
-                        className="group grid grid-cols-1 gap-2 px-4 py-4 no-underline transition-colors duration-150 hover:bg-cover sm:grid-cols-[88px_230px_1fr_140px] sm:items-start sm:gap-4"
-                      >
-                        {rowContent}
-                      </Link>
-                    );
-                  }
-
-                  return (
-                    <div
-                      key={item.slug}
-                      className="grid grid-cols-1 gap-2 px-4 py-4 opacity-75 sm:grid-cols-[88px_230px_1fr_140px] sm:items-start sm:gap-4"
-                    >
-                      {rowContent}
                     </div>
                   );
                 })}

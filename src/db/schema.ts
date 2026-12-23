@@ -25,6 +25,7 @@ export type JobApplicationStatus =
   | "rejected";
 export type IngestRunKind = "daily" | "weekly_jobs";
 export type IngestRunStatus = "processing" | "completed" | "failed";
+export type StudyDomain = "algorithm" | "kubernetes" | "aws-ai";
 
 export interface PostTopicItem {
   title: string;
@@ -291,6 +292,26 @@ export const ingestRuns = pgTable("ingest_runs", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/* -------------------------------------------------------------------------- */
+/* 7. Owner Study Progress (Algorithm / Kubernetes / AWS AI)                  */
+/* -------------------------------------------------------------------------- */
+
+export const studyProgress = pgTable(
+  "study_progress",
+  {
+    id: serial("id").primaryKey(),
+    domain: text("domain").$type<StudyDomain>().notNull(),
+    slug: text("slug").notNull(),
+    completed: boolean("completed").notNull().default(false),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("study_progress_domain_slug_uidx").on(table.domain, table.slug),
+    index("study_progress_domain_idx").on(table.domain),
+  ],
+);
+
 export type PostRecord = typeof posts.$inferSelect;
 export type NewPostRecord = typeof posts.$inferInsert;
 export type InterviewSetRecord = typeof interviewSets.$inferSelect;
@@ -298,3 +319,5 @@ export type InterviewQuestionRecord = typeof interviewQuestions.$inferSelect;
 export type QuestionHistoryRecord = typeof questionHistory.$inferSelect;
 export type JobApplicationRecord = typeof jobApplications.$inferSelect;
 export type IngestRunRecord = typeof ingestRuns.$inferSelect;
+export type StudyProgressRecord = typeof studyProgress.$inferSelect;
+export type NewStudyProgressRecord = typeof studyProgress.$inferInsert;

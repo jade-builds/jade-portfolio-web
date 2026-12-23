@@ -8,6 +8,7 @@ import {
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CodeCopyEnhancer } from "@/components/public/CodeCopyEnhancer";
+import { StudyProgressToggle } from "@/components/public/StudyProgressToggle";
 import type {
   AlgorithmApproach,
   AlgorithmProblemDetail,
@@ -295,9 +296,12 @@ export function AlgorithmDetailClient({
               </button>
             </div>
 
-            <span className="font-mono text-[12px] text-muted tabular-nums">
-              열린 단계 {openCount} / 5
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <StudyProgressToggle domain="algorithm" slug={problem.slug} />
+              <span className="font-mono text-[12px] text-muted tabular-nums">
+                열린 단계 {openCount} / 5
+              </span>
+            </div>
           </div>
 
           <div className="mt-4 grid gap-2 sm:grid-cols-5">
