@@ -1636,7 +1636,7 @@ export function AlgorithmDetailClient({
                 Step 5 · Follow-Up Pressure Questions ({problem.followUps.length})
               </p>
               <h2 className="mt-0.5 text-[19px] font-semibold tracking-tight text-ink">
-                면접관 후속 개선 질문 (오늘의집 스타일)
+                면접관 후속 개선 질문
               </h2>
             </div>
             {openSteps.has(5) ? (
