@@ -43,6 +43,173 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "원형 커서와 순환 알파벳 조작으로 목표 문자열을 만드는 최소 횟수를 구하며, 연속된 'A' 구간을 우회하는 좌우 커서 방향 전환이 핵심인 문제입니다.",
+    specSummary: {
+      goal: "초기 'A'×N 문자열을 목표 name으로 바꾸는 상하·좌우 최소 조작 수 반환",
+      input: "대문자 알파벳 문자열 name (길이 1 ≤ N ≤ 20)",
+      output: "알파벳 변경 합 + 최단 커서 이동 거리 합 int",
+      keyConstraints: [
+        "1 ≤ N ≤ 20",
+        "영문 대문자 A~Z",
+        "원형 커서 (0 ↔ N-1)",
+        "방향 전환 최대 1회",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N ≤ 20 (임의 길이 O(N) 대응)",
+      budget: "상태 BFS 2×10⁷ 회피 · 선형 스캔",
+      targetComplexity: "O(N) 시간 · O(1) 공간",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "전부 'A' 문자열",
+        sampleInput: 'name = "AAAAA"',
+        handling: "i=0, next=N 도출로 2*0+(N-N)=0 → minMove=0 반환",
+      },
+      {
+        caseName: "왼쪽 선회 우세 반례",
+        sampleInput: 'name = "ABAAAAAAAAABB"',
+        handling: "최근접 탐욕 실패 · 2i+(N-next)=4 우회 경로 도출",
+      },
+      {
+        caseName: "단일 문자 N=1",
+        sampleInput: 'name = "Z"',
+        handling: "minMove=0, Z 래핑(26-25=1) → 총 1 반환",
+      },
+      {
+        caseName: "다중 'A' 구간 (N=20)",
+        sampleInput: 'name = "JAZBAAAAAACAAAADAAAZ"',
+        handling: "next 단조 전진으로 모든 연속 A 구간 O(N) 비교",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "i=0 ('J') · 상하 +9, next=1",
+        arrayTitle: 'name = "J E R O E N" (길이 6)',
+        items: [
+          { value: "J", state: "active" },
+          { value: "E", state: "idle" },
+          { value: "R", state: "idle" },
+          { value: "O", state: "idle" },
+          { value: "E", state: "idle" },
+          { value: "N", state: "idle" },
+        ],
+        mapState: [
+          { key: "vertical", count: 9, delta: "inc" },
+          { key: "minMove", count: 5 },
+        ],
+        note: "J: min(9, 17)=9 · 꺾기 min(5, 0+5, 0+10)=5",
+      },
+      {
+        step: 2,
+        label: "i=1 ('E') · 상하 +4, next=2",
+        arrayTitle: 'name = "J E R O E N" (길이 6)',
+        items: [
+          { value: "J", state: "done" },
+          { value: "E", state: "active" },
+          { value: "R", state: "idle" },
+          { value: "O", state: "idle" },
+          { value: "E", state: "idle" },
+          { value: "N", state: "idle" },
+        ],
+        mapState: [
+          { key: "vertical", count: 13, delta: "inc" },
+          { key: "minMove", count: 5 },
+        ],
+        note: "E: min(4, 22)=4 · 꺾기 min(5, 2+4, 1+8)=5",
+      },
+      {
+        step: 3,
+        label: "i=2 ('R') · 상하 +9 (역방향 Z 래핑)",
+        arrayTitle: 'name = "J E R O E N" (길이 6)',
+        items: [
+          { value: "J", state: "done" },
+          { value: "E", state: "done" },
+          { value: "R", state: "active" },
+          { value: "O", state: "idle" },
+          { value: "E", state: "idle" },
+          { value: "N", state: "idle" },
+        ],
+        mapState: [
+          { key: "vertical", count: 22, delta: "inc" },
+          { key: "minMove", count: 5 },
+        ],
+        note: "R: min(17, 9)=9 (아래 방향 유리) · minMove=5 유지",
+      },
+      {
+        step: 4,
+        label: "i=3 ('O') · 상하 +12, next=4",
+        arrayTitle: 'name = "J E R O E N" (길이 6)',
+        items: [
+          { value: "J", state: "done" },
+          { value: "E", state: "done" },
+          { value: "R", state: "done" },
+          { value: "O", state: "active" },
+          { value: "E", state: "idle" },
+          { value: "N", state: "idle" },
+        ],
+        mapState: [
+          { key: "vertical", count: 34, delta: "inc" },
+          { key: "minMove", count: 5 },
+        ],
+        note: "O: min(14, 12)=12 · 꺾기 min(5, 6+2, 3+4)=5",
+      },
+      {
+        step: 5,
+        label: "i=4 ('E') · 상하 +4, next=5",
+        arrayTitle: 'name = "J E R O E N" (길이 6)',
+        items: [
+          { value: "J", state: "done" },
+          { value: "E", state: "done" },
+          { value: "R", state: "done" },
+          { value: "O", state: "done" },
+          { value: "E", state: "active" },
+          { value: "N", state: "idle" },
+        ],
+        mapState: [
+          { key: "vertical", count: 38, delta: "inc" },
+          { key: "minMove", count: 5 },
+        ],
+        note: "E: +4 → 누적 vertical=38 · minMove=5 유지",
+      },
+      {
+        step: 6,
+        label: "i=5 ('N') · 상하 +13, next=6",
+        arrayTitle: 'name = "J E R O E N" (길이 6)',
+        items: [
+          { value: "J", state: "done" },
+          { value: "E", state: "done" },
+          { value: "R", state: "done" },
+          { value: "O", state: "done" },
+          { value: "E", state: "done" },
+          { value: "N", state: "active" },
+        ],
+        mapState: [
+          { key: "vertical", count: 51, delta: "inc" },
+          { key: "minMove", count: 5, delta: "remain" },
+        ],
+        note: "N: min(13, 13)=13 → 상하 합계 51, 연속 'A' 없어 직진 5 유지",
+      },
+      {
+        step: 7,
+        label: "결과 합산 · 51 + 5 = 56",
+        arrayTitle: '최종 조작 횟수 (vertical + minMove)',
+        items: [
+          { value: "J", state: "done" },
+          { value: "E", state: "done" },
+          { value: "R", state: "done" },
+          { value: "O", state: "done" },
+          { value: "E", state: "done" },
+          { value: "N", state: "done" },
+        ],
+        mapState: [
+          { key: "vertical", count: 51 },
+          { key: "minMove", count: 5 },
+          { key: "answer", count: 56, delta: "remain" },
+        ],
+        note: "상하 51회 + 우측 직진 5회 = 총 56회 반환",
+      },
+    ],
     signature: {
       java: "int solve(String name)",
       python: "def solve(name: str) -> int:",
@@ -109,8 +276,22 @@ export const problem: AlgorithmProblemDetail = {
         "현재 커서 위치와 방문 완료한 non-'A' 비트마스크 `(pos, mask)`를 상태로 두고 BFS로 최소 이동 거리를 탐색합니다.",
       interviewScript:
         "좌우 커서 이동의 예외를 놓치지 않기 위해 먼저 상태 `(pos, visitedMask)`에 대한 최단거리 BFS를 떠올릴 수 있습니다. 하지만 N=20이면 상태 수가 최대 20 × 2²⁰ ≈ 2,000만 개에 달해 메모리와 시간 부담이 큽니다. 대신 최적 경로가 방향을 최대 1번만 꺾는다는 기하학적 성질을 이용하면 O(N)으로 축소할 수 있습니다.",
-      pros: ["방향 전환 규칙을 증명하지 않고도 모든 이동 조합을 검증하는 기준선으로 유용"],
-      cons: ["Java 기준 boolean[20][1<<20] 할당만 ~20MB 소요, 실측 6.04 ms (O(N) 대비 1,725x 느림)"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N=20에서 상태 수 20×2²⁰개(~20MB) 할당으로 O(N) 대비 1,725x 느림.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "최단 투어는 방향을 최대 1회만 꺾는 성질로 연속 'A' 구간 우회 공식 도출.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N·2^N) · Java 6.04 ms 소요되어 반례 교차 검증 오라클로만 활용.",
+        },
+      ],
+      pros: ["무가정 검증성: 기하 증명 없이 모든 이동 조합을 보장하는 기준선"],
+      cons: ["상태공간 폭발: Java boolean[20][1<<20] ~20MB 할당, 실측 1,725x 느림"],
       snippetLang: "python",
       snippetCode: `# (pos, visited_mask) 최단 거리 BFS (N이 작을 때 검증용)
 q = deque([(0, start_mask, 0)])
@@ -132,8 +313,25 @@ while q:
         "0에서 오른쪽으로 i까지 처리하고, 나머지 구간 [i+1, N-1] 중 처음으로 'A'가 아닌 위치 next를 매번 선형 탐색해 왕복 비용을 계산합니다.",
       interviewScript:
         "최근접 문자만 쫓아가면 'ABABAAAAABA' 같은 반례에서 틀립니다. 따라서 모든 인덱스 i를 오른쪽 끝점으로 가정하고, i 이후 연속된 'A'가 끝나는 지점 next를 찾아 두 가지 꺾기 비용(2i + N - next, i + 2(N - next))을 모두 비교하겠습니다.",
-      pros: ["추가 메모리 O(1)", "상태공간 폭발 없이 모든 유효 우회 경로를 커버"],
-      cons: ["i마다 while로 next를 탐색하므로 연속 'A' 구간이 길 때 O(N²) 반복 가능"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "매 i마다 `while`로 next를 처음부터 다시 찾으면 전부 'A' 입력 시 O(N²).",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "next 포인터를 `max(next, i+1)`로 단조 전진시켜 전체 문자열 1회만 스캔.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²) 시간 · O(1) 공간으로 N=20은 통과하나 대규모 N에서 병목.",
+        },
+      ],
+      pros: [
+        "O(1) 공간: 상태공간 폭발 없이 모든 유효 1회 꺾기 경로 비교",
+        "구현 단순성: 두 꺾기 수식(`2i+n-next`, `i+2(n-next)`)으로 반례 완전 차단",
+      ],
+      cons: ["중복 'A' 스캔: 매 i마다 while 탐색 시 전부 'A'인 긴 입력에서 O(N²)"],
       snippetLang: "java",
       snippetCode: `int minMove = n - 1;
 for (int i = 0; i < n; i++) {
@@ -154,11 +352,25 @@ for (int i = 0; i < n; i++) {
         "상하 비용 누적과 동시에 다음 non-'A' 위치를 단조롭게 추적(next가 A 구간을 한 번만 건너뜀)하거나 N≤20 기준 O(N) 한 패스로 좌우 최솟값을 확정합니다. 실제로 위 루프에서도 while문이 지나간 'A' 구간의 i들은 next가 그대로 유지되거나 단조 전진하도록 포인터를 유지하면 엄밀한 O(N)이 됩니다.",
       interviewScript:
         "연속된 'A' 구간 `[i+1, next-1]`을 한 번 찾으면 그 사이의 j에 대해서는 어차피 오른쪽 끝점을 j로 늘리는 것이 i보다 불리하거나, `next` 포인터를 `Math.max(next, i + 1)`로 유지해 한 번만 전진시키면 전체 루프가 엄밀히 O(N) 시간, O(1) 공간에 끝납니다.",
-      pros: [
-        "엄밀한 O(N) 시간 / O(1) 공간 달성 (N=20 기준 Java 0.0035 ms, Python 0.0044 ms)",
-        "좌우 꺾기 두 방향(오→왼, 왼→오)을 단 두 줄의 수식으로 누락 없이 처리",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "`minMove = n - 1` 초기화와 `next <= i` 단조 보정 조건 누락 시 경계 오답.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "상하 비용 합산과 단조 `next` 포인터 우회 계산을 단일 루프로 통합.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "엄밀한 O(N) · O(1) 공간으로 Java 0.0035 ms(1,725x↑), Python 0.0044 ms(8.64x↑).",
+        },
       ],
-      cons: ["초기화 `minMove = n - 1`과 `next = Math.max(next, i + 1)` 단조 조건을 정확히 맞춰야 함"],
+      pros: [
+        "엄밀한 O(N): N=20 Java 0.0035 ms, Python 0.0044 ms로 압도적 최고속",
+        "양방향 꺾기 커버: 오→왼, 왼→오 왕복 비용을 두 수식으로 누락 없이 비교",
+      ],
+      cons: ["경계 초기화 주의: `minMove = n - 1` 및 `next <= i` 단조 갱신 정확성 필요"],
       snippetLang: "java",
       snippetCode: `int next = 1;
 int minMove = n - 1;
@@ -429,8 +641,8 @@ public class Solution {
         "그럴 바엔 처음부터 반대쪽 호를 1번만 왕복하거나 직진하는 경로가 항상 엄격히 짧거나 같음",
       ],
       answerScript:
-        "원형 배열에서 0을 포함해 한 구간을 비우고 나머지 모든 non-'A'를 방문할 때, 가장 긴 연속 'A' 구간만 밟지 않는 것이 최적입니다. 만약 방향을 2번 이상 꺾어 다시 원래 진행 방향으로 돌아간다면, 중간에 이미 방문한 구간을 최소 3번 밟게 됩니다. 그 구간을 1번만 왕복하고 반대 방향으로 직진하는 1회 꺾기 경로가 항상 거리가 작거나 같으므로 최대 1번의 방향 전환만 확인하면 충분합니다.",
-      tradeoffNote: "따라서 연속 'A' 구간 `[i+1, next-1]`을 하나 선택해 제외하는 문제가 곧 원형 최소 스패닝 경로 문제가 됩니다.",
+        "0을 포함해 모든 non-'A' 문자를 방문하는 최단 투어는 가장 긴 연속 'A' 구간 하나만 비우는 것과 같습니다. 방향을 2번 이상 꺾으면 이미 밟은 구간을 최소 3번 지나게 되므로, 반대쪽을 1번만 왕복하는 1회 꺾기 경로가 항상 짧거나 같습니다.",
+      tradeoffNote: "결국 연속 'A' 구간 `[i+1, next-1]` 하나를 선택해 건너뛰는 원형 스패닝 경로 문제가 됩니다.",
     },
     {
       id: "fu-2-nearest-greedy-trap",
@@ -444,8 +656,8 @@ public class Solution {
         "반면 왼쪽 2칸(9)을 먼저 찍고 되돌아와 1, 3을 가면 2*2 + 3 = 7칸으로 더 짧음",
       ],
       answerScript:
-        "최근접 탐욕은 좌우 거리가 같은 타이브레이커나 당장 가까운 쪽을 따라가다가 먼 반대쪽을 나중에 왕복해야 하는 전역 비용을 놓칩니다. 예를 들어 'ABABAAAAABA'에서는 1, 3이 가깝다고 오른쪽부터 가면 3까지 갔다가 되돌아 9로 가야 해 8칸이 들지만, 왼쪽 9를 먼저 갔다 되돌아오면 7칸으로 줄어듭니다. 그래서 국소 거리 대신 전체 연속 'A' 구간을 제외한 꺾기 공식을 전수 비교해야 합니다.",
-      tradeoffNote: "라이브코딩에서 탐욕 풀이가 맞는지 의심될 때는 길이 5~11 수준의 비대칭 반례를 먼저 손으로 만들어 보는 습관이 중요합니다.",
+        "최근접 탐욕은 당장 가까운 쪽을 따라가다 반대편 먼 거리를 나중에 왕복해야 하는 전역 비용을 놓칩니다. 예컨대 `'ABABAAAAABA'`에서는 오른쪽 1→3(3칸) 후 왼쪽 9까지 총 8칸이 들지만, 왼쪽 9를 먼저 찍고 돌아오면 7칸으로 더 짧습니다.",
+      tradeoffNote: "탐욕 풀이가 의심될 때는 길이 5~11 수준의 비대칭 반례를 먼저 손으로 만들어 보는 것이 안전합니다.",
     },
     {
       id: "fu-3-linear-move-optimization",
@@ -459,8 +671,8 @@ public class Solution {
         "`next`를 전역 단조 포인터(`next = Math.max(next, i + 1)`)로 유지하면 모든 'A' 문자를 최대 1번씩만 확인해 최악 O(N) 보장",
       ],
       answerScript:
-        "좋은 지적입니다. 매 `i`마다 `next = i + 1`에서 출발하는 단순 while문은 문자열이 전부 `'A'`일 때 `N(N-1)/2`번 돌아 최악 `O(N²)`이 됩니다. N이 100만으로 커진다면 `next` 변수를 루프 밖에 두고 `if (next <= i) next = i + 1; while (next < n && name[next] == 'A') next++;`처럼 단조 증가시키면, `next`가 전체 문자열을 최대 1번만 스캔하므로 엄밀한 `O(N)` 시간 · `O(1)` 공간으로 해결할 수 있습니다.",
-      tradeoffNote: "단 `i`에서 `next`가 이미 연속 `'A'` 블록 내부를 지나고 있을 때 `i`가 같은 블록 내부라면 `next`는 이전 블록의 끝을 그대로 재사용하므로 정확성도 완벽히 동일합니다.",
+        "매 `i`마다 `next = i + 1`부터 다시 찾으면 전부 `'A'`인 입력에서 `O(N²)`이 됩니다. 대신 `next`를 루프 밖에 두고 `if (next <= i) next = i + 1;`로 단조 증가시키면, `next`가 문자열을 최대 1번만 훑어 최악 `O(N)` 시간 · `O(1)` 공간이 보장됩니다.",
+      tradeoffNote: "같은 연속 `'A'` 블록 내부의 `i`는 이전 블록 끝 `next`를 재사용하므로 정확성도 완벽히 동일합니다.",
     },
   ],
 };

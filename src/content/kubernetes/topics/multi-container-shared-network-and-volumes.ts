@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 8,
   preWatchSummary:
     "여러 컨테이너를 하나의 `Pod`에 담는 이유는 서로 다른 이미지를 쓰면서도 한 서버의 프로세스처럼 긴밀히 협력하게 만들기 위해서입니다. 모든 컨테이너는 `Pod`가 뜰 때 가장 먼저 생성되는 `pause` 컨테이너의 네트워크 공간을 함께 씁니다. 그래서 `localhost`로 바로 통신하고 같은 `Pod` IP를 공유합니다. 반면 파일시스템은 컨테이너마다 격리되어 있습니다. 파일을 주고받으려면 `spec.volumes`에 `emptyDir` 볼륨을 만들고 각 컨테이너의 `volumeMounts`에 연결해야 합니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "같은 `Pod`의 모든 컨테이너는 `pause` 컨테이너의 단일 IP·네트워크를 공유해 `localhost`로 통신하며, 동일 포트는 중복 열 수 없습니다.",
+    },
+    {
+      label: "볼륨·PID 공유",
+      text: "`emptyDir`은 컨테이너 재시작은 버티지만 `Pod` 삭제 시 사라지며, `shareProcessNamespace: true`로 PID 트리를 공유할 수 있습니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "`volumes`와 `volumeMounts`의 이름 일치를 확인하고, 멀티 컨테이너 조회(`exec`·`logs`) 시 `-c <컨테이너명>`을 습관적으로 붙입니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "pause-sandbox-shared-network",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "프록시나 로그 수집기가 별도 `Pod`로 떨어지면 네트워크 구간과 서비스 탐색 비용이 커집니다. 같은 공간이 없으면 `127.0.0.1` 초저지연 통신과 단일 IP 관리가 불가능합니다.",
       howItWorks: [
-        "**Sandbox 선행 생성:** `kubelet`이 먼저 `pause` 컨테이너를 띄워 Network·IPC·UTS 공간과 단일 `Pod` IP를 확보합니다.",
-        "**네임스페이스 합류:** 뒤이어 뜨는 `initContainers`와 `containers`가 같은 네트워크에 합류해 `localhost`로 통신합니다.",
-        "**충돌 시 종료:** 앱 컨테이너가 죽어 재시작해도 IP는 유지되지만, 두 컨테이너가 같은 포트를 열면 한쪽이 충돌 종료됩니다.",
+        "Sandbox 선행 생성 (kubelet · pause): `kubelet`이 먼저 `pause` 컨테이너를 띄워 Network·IPC·UTS 공간과 단일 `Pod` IP를 확보합니다.",
+        "네임스페이스 합류 (initContainers · containers): 뒤이어 뜨는 `initContainers`와 `containers`가 같은 네트워크에 합류해 `localhost`로 통신합니다.",
+        "충돌 시 종료 (CRI): 앱 컨테이너가 죽어 재시작해도 IP는 유지되지만, 두 컨테이너가 같은 포트를 열면 한쪽이 충돌 종료됩니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -53,9 +67,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "컨테이너의 기본 루트(`/`) 파일시스템은 서로 격리되어 있어 파일을 직접 주고받을 수 없습니다. 별도 `PV`/`PVC` 없이 임시 산출물이나 로그를 나누지 못하면 결합이 까다로워집니다.",
       howItWorks: [
-        "**노드 배치 시 생성:** `Pod`가 노드에 스케줄되면 `kubelet`이 디스크나 RAM(`Memory`)에 빈 디렉터리를 만듭니다.",
-        "**경로별 마운트:** 각 컨테이너가 서로 다른 `mountPath`로 같은 볼륨을 연결해 파일을 쓰고 읽습니다.",
-        "**생명주기 분기:** 개별 컨테이너 재시작 동안은 데이터가 유지되지만 `Pod`가 삭제되면 영구히 사라집니다.",
+        "노드 배치 시 생성 (kubelet): `Pod`가 노드에 스케줄되면 `kubelet`이 디스크나 RAM(`Memory`)에 빈 디렉터리를 만듭니다.",
+        "경로별 마운트 (volumeMounts): 각 컨테이너가 서로 다른 `mountPath`로 같은 볼륨을 연결해 파일을 쓰고 읽습니다.",
+        "생명주기 분기 (Pod Lifecycle): 개별 컨테이너 재시작 동안은 데이터가 유지되지만 `Pod`가 삭제되면 영구히 사라집니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -91,9 +105,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "기본 격리 상태에서는 사이드카가 메인 컨테이너의 프로세스 ID를 볼 수 없습니다. 이 옵션이 없으면 설정 변경 후 `nginx`에 `kill -HUP` 리로드 시그널을 보낼 수 없습니다.",
       howItWorks: [
-        "**PID 1 전환:** 옵션을 켜면 앱 대신 `pause` 컨테이너가 PID 1을 맡아 좀비 프로세스를 회수합니다.",
-        "**프로세스 가시화:** 이후 뜨는 컨테이너들이 같은 PID 트리를 공유해 `ps aux`로 서로의 프로세스를 봅니다.",
-        "**시그널·파일 접근:** 권한이 허용되면 다른 컨테이너에 시그널을 보내거나 `/proc/<pid>/root`를 조회합니다.",
+        "PID 1 전환 (pause): 옵션을 켜면 앱 대신 `pause` 컨테이너가 PID 1을 맡아 좀비 프로세스를 회수합니다.",
+        "프로세스 가시화 (shareProcessNamespace): 이후 뜨는 컨테이너들이 같은 PID 트리를 공유해 `ps aux`로 서로의 프로세스를 봅니다.",
+        "시그널·파일 접근 (Linux PID): 권한이 허용되면 다른 컨테이너에 시그널을 보내거나 `/proc/<pid>/root`를 조회합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -156,6 +170,20 @@ export const topic: K8sTopicDetail = {
       description:
         "`writer` 컨테이너가 5초마다 공유 볼륨에 HTML을 쓰고, `nginx` 컨테이너가 읽기 전용으로 마운트해 `80`번 포트로 응답하는 예제입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "emptyDir: { sizeLimit: 128Mi }",
+          note: "노드 디스크 임시 공유 볼륨 선언 및 용량 상한 지정",
+        },
+        {
+          token: "mountPath: /data",
+          note: "생산자(`writer`)가 파일을 기록하는 컨테이너 내부 경로",
+        },
+        {
+          token: "readOnly: true",
+          note: "소비자(`nginx`)의 실수 덮어쓰기를 막는 읽기 전용 마운트",
+        },
+      ],
       code: `apiVersion: v1
 kind: Pod
 metadata:
@@ -189,6 +217,20 @@ spec:
       description:
         "`-c` 플래그로 각 컨테이너에 접속해 같은 `localhost` 네트워크와 공유 파일이 양쪽에 동일하게 보이는지 검증합니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "-c writer",
+          note: "멀티 컨테이너 `Pod`에서 명령을 실행할 대상 컨테이너 지정",
+        },
+        {
+          token: "http://localhost:80",
+          note: "같은 `Pod` 내 다른 컨테이너(`nginx`)와 직접 루프백 통신",
+        },
+        {
+          token: "kubectl logs ... -c nginx",
+          note: "특정 컨테이너의 표준 출력 로그만 분리 조회",
+        },
+      ],
       code: `# 1. Pod 기동 및 READY 2/2 확인
 kubectl apply -f shared-volume-pod.yaml
 kubectl get pod shared-volume-pod

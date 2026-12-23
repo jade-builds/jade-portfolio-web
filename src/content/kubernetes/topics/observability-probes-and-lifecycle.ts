@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 11,
   preWatchSummary:
     "컨테이너가 `Running` 상태라고 해서 곧바로 요청을 처리할 수 있는 것은 아닙니다. 반대로 앱이 데드락으로 멈춰도 프로세스(PID 1)만 살아 있으면 `kubelet`은 재시작하지 않습니다. 그래서 `kubelet`은 세 가지 Probe를 나누어 씁니다. `startupProbe`는 앱이 뜨는 동안 다른 검사를 잠시 미루고, `readinessProbe`는 실패 시 `Service` 엔드포인트에서 빼서 트래픽만 막으며, `livenessProbe`는 실패 시 컨테이너를 직접 재시작합니다.",
+  summaryPoints: [
+    {
+      label: "역할 분리",
+      text: "`startupProbe`는 긴 부팅 보호, `readinessProbe`는 `Service` 트래픽 차단, `livenessProbe`는 교착 컨테이너 재시작을 맡습니다.",
+    },
+    {
+      label: "판정 핸들러",
+      text: "`httpGet`(`200~399`), `tcpSocket`(소켓), `exec`(종료 코드 `0`), `grpc`(`SERVING`) 중 앱 성격에 맞게 선택합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "`Readiness` 실패는 `Running` 상태에서 `READY 0/1`로 보이므로 `describe` `Events`와 `endpointslices`로 확인합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "probe-triad-lifecycle",
@@ -20,10 +34,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "초기화가 긴 앱에 짧은 `livenessProbe`만 걸면 뜨기도 전에 계속 재시작됩니다. 반대로 일시 과부하에 재시작까지 걸면 장애가 커지므로 기동·트래픽·복구 책임을 분리해야 합니다.",
       howItWorks: [
-        "**Startup 선행 보호:** `startupProbe`가 1회 성공할 때까지 `readinessProbe`와 `livenessProbe`는 대기합니다.",
-        "**기동 실패 처리:** 제한 시간 안에 `startupProbe`가 통과하지 못하면 `kubelet`이 컨테이너를 재시작합니다.",
-        "**Readiness 트래픽 차단:** 기동 후 `readinessProbe`가 실패하면 재시작 없이 `Service` 엔드포인트에서만 제외됩니다.",
-        "**Liveness 강제 복구:** `livenessProbe`가 연속 실패하면 `SIGTERM` 후 유예 시간이 지나 `SIGKILL`로 재시작합니다.",
+        "Startup 선행 보호 (kubelet): `startupProbe`가 1회 성공할 때까지 `readinessProbe`와 `livenessProbe`는 대기합니다.",
+        "기동 실패 처리 (kubelet): 제한 시간 안에 `startupProbe`가 통과하지 못하면 `kubelet`이 컨테이너를 재시작합니다.",
+        "Readiness 트래픽 차단 (EndpointSlice): 기동 후 `readinessProbe`가 실패하면 재시작 없이 `Service` 엔드포인트에서만 제외됩니다.",
+        "Liveness 강제 복구 (kubelet): `livenessProbe`가 연속 실패하면 `SIGTERM` 후 유예 시간이 지나 `SIGKILL`로 재시작합니다.",
       ],
       comparison: {
         title: "3대 Probe 실패 시 동작 및 용도 비교",
@@ -58,10 +72,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "웹 서버, DB, CLI 워커, gRPC 서버는 상태를 확인하는 수단이 다릅니다. 워크로드에 맞는 프로토콜을 고르지 못하면 앱에 불필요한 HTTP 서버를 넣거나 과도한 프로세스 생성 부하를 유발합니다.",
       howItWorks: [
-        "**`httpGet` 확인:** `kubelet`이 `Pod` IP의 지정 경로로 GET을 보내 `200~399` 응답이면 성공으로 판정합니다.",
-        "**`tcpSocket` 확인:** 지정 포트로 TCP 핸드셰이크를 시도해 소켓이 열리면 바로 연결을 닫고 성공 처리합니다.",
-        "**`exec` 확인:** 매 주기 컨테이너 안에서 새 프로세스로 명령을 띄워 종료 코드 `0` 여부를 검사합니다.",
-        "**`grpc` 확인:** 앱이 표준 `grpc.health.v1.Health`를 구현한 경우 `SERVING` 상태를 조회합니다.",
+        "httpGet 확인 (kubelet): `kubelet`이 `Pod` IP의 지정 경로로 GET을 보내 `200~399` 응답이면 성공으로 판정합니다.",
+        "tcpSocket 확인 (kubelet): 지정 포트로 TCP 핸드셰이크를 시도해 소켓이 열리면 바로 연결을 닫고 성공 처리합니다.",
+        "exec 확인 (CRI): 매 주기 컨테이너 안에서 새 프로세스로 명령을 띄워 종료 코드 `0` 여부를 검사합니다.",
+        "grpc 확인 (kubelet): 앱이 표준 `grpc.health.v1.Health`를 구현한 경우 `SERVING` 상태를 조회합니다.",
       ],
       comparison: {
         title: "Probe 핸들러별 판정 기준 및 핵심 필드 비교",
@@ -101,9 +115,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "기본 `timeoutSeconds: 1` 상태에서 `/healthz`가 외부 DB까지 조회하면 부하 시 전체 `Pod`가 동시에 재시작하는 연쇄 장애가 터집니다. 임계치와 제약 규칙을 모르면 오탐 재시작이나 스키마 거부를 겪습니다.",
       howItWorks: [
-        "**초기 대기·주기 실행:** `initialDelaySeconds`가 지난 뒤 `periodSeconds` 간격으로 Probe를 실행합니다.",
-        "**실패 누적 확정:** 응답 지연 `timeoutSeconds` 초과나 오류가 `failureThreshold`회 연속 쌓이면 실패로 확정합니다.",
-        "**정상 복귀 전환:** 실패 후 `successThreshold`회 연속 통과하면 정상 상태로 돌아옵니다(Liveness는 `1` 고정).",
+        "초기 대기·주기 실행 (kubelet): `initialDelaySeconds`가 지난 뒤 `periodSeconds` 간격으로 Probe를 실행합니다.",
+        "실패 누적 확정 (Probe Timer): 응답 지연 `timeoutSeconds` 초과나 오류가 `failureThreshold`회 연속 쌓이면 실패로 확정합니다.",
+        "정상 복귀 전환 (kubelet): 실패 후 `successThreshold`회 연속 통과하면 정상 상태로 돌아옵니다(Liveness는 `1` 고정).",
       ],
       keyFieldsOrFlags: [
         {
@@ -148,6 +162,32 @@ export const topic: K8sTopicDetail = {
   class Kill1,ReadyOff,Kill2 warn`,
   diagramCaption:
     "startupProbe가 통과한 뒤에야 readinessProbe(트래픽 제어)와 livenessProbe(재시작 제어)가 각각 독립적으로 실행되는 흐름입니다.",
+  triageTable: [
+    {
+      symptom: "`Running` · `READY 0/1`",
+      stage: "Readiness 실패",
+      command: "kubectl describe pod <name>",
+      cause: "`Readiness probe failed` 이벤트 — 워밍업·연결 풀 미준비로 `Service` 제외",
+    },
+    {
+      symptom: "`RESTARTS` 지속 증가",
+      stage: "Liveness 실패",
+      command: "kubectl describe pod <name>",
+      cause: "`Liveness probe failed` 후 `Killing` — 데드락 또는 외부 DB 조회를 Liveness에 결합",
+    },
+    {
+      symptom: "기동 완료 전 재시작 반복",
+      stage: "Startup 보호 부족",
+      command: "kubectl get pod <name> -o yaml",
+      cause: "`startupProbe` 없이 짧은 `livenessProbe` 설정 — 초기 로딩 시간 초과",
+    },
+    {
+      symptom: "`exec` Probe 무조건 실패",
+      stage: "Probe 명령 실행",
+      command: "kubectl explain pod.spec.containers.readinessProbe",
+      cause: "셸 연산자(`&&`, `|`)를 `/bin/sh -c` 없이 `command` 배열에 직접 기재",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. Readiness vs Liveness 분리 설계 3원칙",
@@ -176,6 +216,24 @@ export const topic: K8sTopicDetail = {
       description:
         "초기 기동은 `startupProbe`로 최대 60초 보호하고, 이후 트래픽 차단(`readinessProbe`)과 프로세스 복구(`livenessProbe`)를 따로 운영하는 예제입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "startupProbe:",
+          note: "성공 전까지 `readiness`/`liveness` 검사를 대기시키는 부팅 보호막",
+        },
+        {
+          token: "periodSeconds: 5 / failureThreshold: 12",
+          note: "최대 60초(`5 * 12`) 동안 초기 기동 완료를 유예",
+        },
+        {
+          token: "readinessProbe:",
+          note: "실패 시 컨테이너를 죽이지 않고 `Service` 엔드포인트에서만 제거",
+        },
+        {
+          token: "livenessProbe:",
+          note: "연속 실패 시 컨테이너를 종료·재시작해 교착 상태 복구",
+        },
+      ],
       code: `apiVersion: v1
 kind: Pod
 metadata:
@@ -217,6 +275,20 @@ spec:
       description:
         "파일 유무로 Readiness를 전환하는 `exec` Probe를 배포한 뒤, `kubectl describe`로 트래픽 차단 이벤트를 확인하는 명령입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "exec: command:",
+          note: "컨테이너 내부 명령의 종료 코드 `0` 여부로 Readiness 판정",
+        },
+        {
+          token: "kubectl get pod ... -w",
+          note: "30초 뒤 `STATUS=Running` 유지 및 `READY 0/1` 전환 실시간 관찰",
+        },
+        {
+          token: "kubectl describe pod ... Events:",
+          note: "`Readiness probe failed` 이벤트 원인 메시지 직접 확인",
+        },
+      ],
       code: `# 1. /tmp/healthy 파일 존재 여부로 Readiness를 판정하는 Pod 생성
 cat <<'EOF' | kubectl apply -f -
 apiVersion: v1

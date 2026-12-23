@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getPublishedProblems } from "@/content/algorithm";
+import { getPublishedAwsAiTopics } from "@/content/aws-ai";
 import { getPublishedK8sTopics } from "@/content/kubernetes";
 import { ALL_PROJECTS } from "@/data/career";
 import { getPublicPosts } from "@/lib/posts";
@@ -10,6 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = await getPublicPosts();
   const algorithmProblems = getPublishedProblems();
   const kubernetesTopics = getPublishedK8sTopics();
+  const awsAiTopics = getPublishedAwsAiTopics();
 
   const staticEntries: MetadataRoute.Sitemap = [
     {
@@ -42,6 +44,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.9,
     },
+    {
+      url: `${siteUrl}/aws-ai`,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
   ];
 
   const projectEntries: MetadataRoute.Sitemap = ALL_PROJECTS.map((project) => ({
@@ -71,11 +78,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.85,
   }));
 
+  const awsAiEntries: MetadataRoute.Sitemap = awsAiTopics.map((topic) => ({
+    url: `${siteUrl}/aws-ai/${topic.slug}`,
+    lastModified: toDate(topic.updatedAt),
+    changeFrequency: "monthly",
+    priority: 0.85,
+  }));
+
   return [
     ...staticEntries,
     ...projectEntries,
     ...postEntries,
     ...algorithmEntries,
     ...kubernetesEntries,
+    ...awsAiEntries,
   ];
 }

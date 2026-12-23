@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 10,
   preWatchSummary:
     "`requests`는 스케줄러가 노드를 고를 때 보장해야 하는 최소 좌석이고, `limits`는 컨테이너가 넘지 못하게 막는 천장입니다. CPU는 천장에 닿으면 속도만 느려지지만, 메모리는 천장을 넘는 순간 커널이 프로세스를 바로 죽입니다(`OOMKilled`, `Exit Code 137`). 네임스페이스 총량 제한(`ResourceQuota`)을 걸 때는 기본값을 채워 주는 `LimitRange`를 함께 두는 것이 안전합니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "`requests`는 스케줄러의 노드 배치 보장량이고 `limits`는 실행 중 상한선입니다. `ResourceQuota`는 네임스페이스 총량을, `LimitRange`는 개별 컨테이너 기본값·상하한을 통제합니다.",
+    },
+    {
+      label: "동작/적용 원리",
+      text: "CPU 초과 시 속도 제한(`Throttling`)만 걸리지만 메모리 초과 시 `OOMKilled`(`Exit 137`)로 즉시 종료됩니다. 노드 메모리 부족 시 `BestEffort` → `Burstable` → `Guaranteed` 순으로 퇴출됩니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "메모리는 반드시 대문자 `Mi`/`Gi`를 쓰고, `ResourceQuota`만 있는 네임스페이스에는 `LimitRange`를 함께 두세요. `Deployment`의 `Pod`가 0개면 `describe rs`에서 쿼터 거부를 확인합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "cpu-vs-memory-requests-limits",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "노드 한 대를 여러 `Pod`가 공유할 때 한 앱의 메모리 누수나 CPU 폭주가 제한 없이 커지면 이웃 `Pod`와 노드 시스템(`kubelet`)까지 함께 마비됩니다.",
       howItWorks: [
-        "1단계 — 스케줄링 합산: `kube-scheduler`가 일반 컨테이너 `requests` 합계(와 `Init` 최댓값 중 큰 쪽)를 노드 여유 자원과 비교해 배치합니다.",
-        "2단계 — CPU 상한 도달: 실행 중 `limits.cpu`를 넘기면 커널이 프로세스를 죽이지 않고 CPU 할당 시간만 제한(Throttling)합니다.",
-        "3단계 — 메모리 상한 도달: `limits.memory`를 초과하면 커널이 `SIGKILL`로 즉시 종료해 `OOMKilled` (`Exit Code 137`)를 기록합니다.",
+        "1단계 — 스케줄링 합산 (kube-scheduler): 일반 컨테이너 `requests` 합계(와 `Init` 최댓값 중 큰 쪽)를 노드 여유 자원과 비교해 배치합니다.",
+        "2단계 — CPU 상한 도달 (Linux Kernel): 실행 중 `limits.cpu`를 넘기면 프로세스를 죽이지 않고 CPU 할당 시간만 제한(Throttling)합니다.",
+        "3단계 — 메모리 상한 도달 (Linux Kernel): `limits.memory`를 초과하면 `SIGKILL`로 즉시 종료해 `OOMKilled` (`Exit Code 137`)를 기록합니다.",
       ],
       comparison: {
         title: "CPU vs Memory 자원 성격과 한도 초과 시 결과",
@@ -62,9 +76,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "노드 메모리가 바닥났을 때 보호 우선순위가 없으면 핵심 DB나 API `Pod`가 테스트용 `Pod`와 함께 무작위로 축출되어 대형 장애로 이어집니다.",
       howItWorks: [
-        "1단계 — 자동 등급 부여: `Pod` 생성 시 `kube-apiserver`가 모든 컨테이너의 `requests`/`limits` 조합을 계산해 `status.qosClass`를 기록합니다.",
-        "2단계 — 단독 `limits` 보정: CPU·메모리 `limits`만 모두 적으면 Kubernetes가 자동으로 `requests = limits`로 채워 `Guaranteed`로 승격시킵니다.",
-        "3단계 — 압박 시 퇴출: 노드 메모리가 부족해지면 `kubelet`이 `BestEffort` → 초과 사용 중인 `Burstable` → `Guaranteed` 순으로 `Evicted` 시킵니다.",
+        "1단계 — 자동 등급 부여 (kube-apiserver): `Pod` 생성 시 모든 컨테이너의 `requests`/`limits` 조합을 계산해 `status.qosClass`를 기록합니다.",
+        "2단계 — 단독 limits 보정 (kube-apiserver): CPU·메모리 `limits`만 모두 적으면 Kubernetes가 자동으로 `requests = limits`로 채워 `Guaranteed`로 승격시킵니다.",
+        "3단계 — 압박 시 퇴출 (kubelet): 노드 메모리가 부족해지면 `BestEffort` → 초과 사용 중인 `Burstable` → `Guaranteed` 순으로 `Evicted` 시킵니다.",
       ],
       comparison: {
         title: "`Pod` QoS 3단계 판정 조건과 퇴출 순서",
@@ -99,9 +113,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "공용 클러스터에서 네임스페이스 총량을 묶지 않으면 한 팀의 무한 스케일링이나 수백 개 `Pod` 생성이 클러스터 전체 자원을 고갈시킵니다.",
       howItWorks: [
-        "1단계 — 사용량 합산: `ResourceQuota`가 살아 있거나 대기 중인 `Pod`와 `PVC`·객체 수만 집계합니다(`Succeeded`/`Failed` 종료 `Pod`는 제외).",
-        "2단계 — Admission 거부 (`403`): 총량 여유가 부족하거나 CPU·메모리 쿼터 대상 항목을 컨테이너에 빼먹으면 즉시 생성을 거부합니다.",
-        "3단계 — 컨트롤러 정체: `Deployment` 자체는 생성되지만 하위 `ReplicaSet`이 `Pod`를 못 띄워 `0`개에 머물므로 `describe rs` 확인이 필요합니다.",
+        "1단계 — 사용량 합산 (ResourceQuota Controller): 살아 있거나 대기 중인 `Pod`와 `PVC`·객체 수만 집계합니다(`Succeeded`/`Failed` 종료 `Pod`는 제외).",
+        "2단계 — Admission 거부 (kube-apiserver): 총량 여유가 부족하거나 CPU·메모리 쿼터 대상 항목을 컨테이너에 빼먹으면 `403 Forbidden`으로 즉시 생성을 거부합니다.",
+        "3단계 — 컨트롤러 정체 (ReplicaSet): `Deployment` 자체는 생성되지만 하위 `ReplicaSet`이 `Pod`를 못 띄워 `0`개에 머물므로 `describe rs` 확인이 필요합니다.",
       ],
       comparison: {
         title: "`ResourceQuota` vs `LimitRange` 책임 비교",
@@ -136,9 +150,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`ResourceQuota`만 걸어 두면 매번 테스트 `Pod`를 띄울 때마다 `requests`/`limits`를 안 적었다고 거부당하고, 반대로 단일 `Pod`가 네임스페이스 총량을 혼자 다 써 버릴 위험도 남습니다.",
       howItWorks: [
-        "1단계 — 기본값 주입: `Pod` 요청이 들어오면 `LimitRange`가 빠진 `limits`(`default`)와 `requests`(`defaultRequest`)를 먼저 채워 넣습니다.",
-        "2단계 — 상하한 검사: 채워진 값이 `min`/`max` 범위와 `maxLimitRequestRatio` 배수 한도를 넘지 않는지 검증합니다.",
-        "3단계 — 총량 검사 인계: 범위 검증을 통과한 스펙을 마지막으로 `ResourceQuota`에 넘겨 네임스페이스 총량 여유를 확인합니다.",
+        "1단계 — 기본값 주입 (LimitRange): `Pod` 요청이 들어오면 빠진 `limits`(`default`)와 `requests`(`defaultRequest`)를 먼저 채워 넣습니다.",
+        "2단계 — 상하한 검사 (LimitRange): 채워진 값이 `min`/`max` 범위와 `maxLimitRequestRatio` 배수 한도를 넘지 않는지 검증합니다.",
+        "3단계 — 총량 검사 인계 (ResourceQuota): 범위 검증을 통과한 스펙을 마지막으로 넘겨 네임스페이스 총량 여유를 확인합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -184,6 +198,32 @@ export const topic: K8sTopicDetail = {
   class Deny,Mem,Evict warn`,
   diagramCaption:
     "LimitRange가 기본값을 채운 뒤 ResourceQuota를 통과하면 노드에 배치되며, 실행 중 메모리 한도를 넘기면 OOMKilled로 종료됩니다.",
+  triageTable: [
+    {
+      symptom: "`OOMKilled` (`Exit Code 137`)",
+      stage: "Terminated · 실행 중 초과",
+      command: "kubectl describe pod <name>",
+      cause: "컨테이너가 `limits.memory` 상한을 넘어 커널이 강제 종료(`Last State` 확인)",
+    },
+    {
+      symptom: "`403 Forbidden` / `RS` `Pod` 0개",
+      stage: "Admission · 생성 시",
+      command: "kubectl describe rs,quota -n <ns>",
+      cause: "`ResourceQuota` 총량 초과 또는 자원 미기재 `Pod` 거부(`LimitRange` 누락)",
+    },
+    {
+      symptom: "`Pending` (`Insufficient cpu/mem`)",
+      stage: "노드 배정 전",
+      command: "kubectl describe pod <name>",
+      cause: "노드 가용 자원보다 큰 `requests` 요청으로 `kube-scheduler`가 배치 보류",
+    },
+    {
+      symptom: "`Evicted` (노드 압박 퇴출)",
+      stage: "실행 중 노드 메모리 부족",
+      command: "kubectl get events -n <ns> --sort-by='.lastTimestamp'",
+      cause: "자원 미설정 `BestEffort` 또는 `requests` 초과 사용 중인 `Burstable` `Pod` 우선 축출",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. 자원 단위·초과 증상 체크포인트",
@@ -220,6 +260,20 @@ export const topic: K8sTopicDetail = {
       description:
         "총량 쿼터(`ResourceQuota`)와 개별 컨테이너 기본값·상하한(`LimitRange`)을 한 네임스페이스에 함께 두는 예시입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "kind: ResourceQuota",
+          note: "네임스페이스 전체 `requests`·`limits`·`pods` 총량 상한 정의",
+        },
+        {
+          token: "default / defaultRequest",
+          note: "자원 미기재 컨테이너에 기본 `limits`·`requests`를 자동 주입",
+        },
+        {
+          token: "min / max",
+          note: "단일 컨테이너가 가질 수 있는 최소·최대 CPU 및 메모리 범위 제한",
+        },
+      ],
       code: `apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -260,6 +314,20 @@ spec:
       description:
         "`requests == limits`로 `Guaranteed` QoS 등급을 확보하는 표준 `Pod` 매니페스트입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "requests == limits",
+          note: "모든 컨테이너의 CPU·메모리를 동일하게 맞춰 `Guaranteed` QoS 달성",
+        },
+        {
+          token: 'cpu: "250m"',
+          note: "`1000m = 1 Core` 기준 0.25 코어 할당",
+        },
+        {
+          token: 'memory: "256Mi"',
+          note: "소문자 `m` 대신 대문자 `Mi`/`Gi` 단위 사용 필수",
+        },
+      ],
       code: `apiVersion: v1
 kind: Pod
 metadata:
@@ -283,6 +351,20 @@ spec:
       description:
         "CLI로 쿼터를 만들고, `kubectl set resources`로 자원을 바꾸고, QoS 등급과 사용량을 확인하는 명령 모음입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl create quota",
+          note: "`--hard` 플래그로 네임스페이스 총량 쿼터를 CLI에서 즉시 생성",
+        },
+        {
+          token: "kubectl set resources",
+          note: "실행 중 `Deployment` 컨테이너의 `requests`/`limits` 일괄 변경",
+        },
+        {
+          token: "{.status.qosClass}",
+          note: "API가 부여한 실제 QoS 등급(`Guaranteed` 등) 검증",
+        },
+      ],
       code: `# 1. 명령형으로 ResourceQuota 생성
 kubectl create quota dev-quota -n team-a \\
   --hard=requests.cpu=2,requests.memory=2Gi,limits.cpu=4,limits.memory=4Gi,pods=10

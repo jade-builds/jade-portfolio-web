@@ -10,6 +10,20 @@ export const CORE_CONCEPTS_DEPLOYMENTS_AND_NAMESPACES: K8sTopicDetail = {
   estimatedMinutes: 12,
   preWatchSummary:
     "실무에서는 단독 `Pod` 대신 거의 항상 `Deployment`를 씁니다. `Deployment`는 배포 버전과 교체 전략을 관리하고, 실제 `Pod` 개수를 유지하는 일은 하위 `ReplicaSet`에 맡깁니다. 여러 팀이 클러스터를 같이 쓸 때는 `Namespace`로 이름과 권한을 나누고, 다른 네임스페이스의 `Service`를 부를 때는 `<svc>.<ns>.svc.cluster.local` 전체 이름을 씁니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "`Deployment`는 버전 이력과 롤아웃 전략을 지휘하고, 하위 `ReplicaSet`이 `Pod` 개수(`replicas`)를 유지합니다. `Namespace`는 팀별 이름·권한·자원 경계를 분리합니다.",
+    },
+    {
+      label: "동작/적용 원리",
+      text: "`.spec.template`이 바뀌면 `Deployment`가 새 `ReplicaSet`을 띄워 `maxSurge`·`maxUnavailable` 한도 내에서 점진 교체하고 구버전은 롤백용으로 남깁니다. 다른 네임스페이스 `Service`는 `<svc>.<ns>.svc.cluster.local`로 찾습니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "`selector.matchLabels`는 `template.metadata.labels`와 일치해야 하며 생성 후 바꿀 수 없습니다. `ResourceQuota`만 있는 네임스페이스에는 `LimitRange`를 함께 두어야 자원 미기재 `Pod`가 막히지 않습니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "replicaset-vs-deployment-selector",
@@ -20,9 +34,9 @@ export const CORE_CONCEPTS_DEPLOYMENTS_AND_NAMESPACES: K8sTopicDetail = {
       whyItExists:
         "`ReplicaSet`만 단독 운영하면 이미지 버전을 고쳐도 기존 `Pod`가 새 버전으로 교체되지 않습니다. 또한 `selector` 일치 검사와 수정 금지 규칙이 없으면 컨트롤러가 다른 서비스의 `Pod`를 잘못 종료시킬 수 있습니다.",
       howItWorks: [
-        "1단계 — 버전별 `ReplicaSet` 생성: `Deployment`의 `.spec.template`이 변경되면 `pod-template-hash`를 계산해 새 `ReplicaSet`을 만듭니다.",
-        "2단계 — `Pod` 개수 동기화: `ReplicaSet`이 `spec.selector`에 일치하는 `Pod` 수를 감시해 부족하면 생성하고 넘치면 삭제합니다.",
-        "3단계 — 소유권 연결 및 검증: `ownerReferences`로 수동 삭제된 `Pod`를 즉시 복구하며, `apps/v1` API는 라벨 불일치나 생성 후 `selector` 수정을 막습니다.",
+        "1단계 — 버전별 ReplicaSet 생성 (Deployment): `.spec.template`이 변경되면 `pod-template-hash`를 계산해 새 `ReplicaSet`을 만듭니다.",
+        "2단계 — Pod 개수 동기화 (ReplicaSet): `spec.selector`에 일치하는 `Pod` 수를 감시해 부족하면 생성하고 넘치면 삭제합니다.",
+        "3단계 — 소유권 연결 및 검증 (kube-apiserver): `ownerReferences`로 수동 삭제된 `Pod`를 즉시 복구하며, `apps/v1` API는 라벨 불일치나 생성 후 `selector` 수정을 막습니다.",
       ],
       comparison: {
         title: "`ReplicaSet` vs `Deployment` 핵심 차이",
@@ -62,10 +76,10 @@ export const CORE_CONCEPTS_DEPLOYMENTS_AND_NAMESPACES: K8sTopicDetail = {
       whyItExists:
         "`Recreate`처럼 모든 `Pod`를 한꺼번에 끄고 켜면 서비스가 중단되고, 새 버전을 무제한으로 먼저 띄우면 노드 메모리가 부족해집니다. 교체 상하한과 안정화 대기 없이 배포하면 장애 전파와 롤백 지연을 막을 수 없습니다.",
       howItWorks: [
-        "1단계 — 교체 폭 계산: 기본 `25%` 기준으로 `maxSurge`는 올림해 추가 생성 한도를, `maxUnavailable`은 내림해 중단 허용 한도를 정합니다.",
-        "2단계 — 점진적 교체: 새 `ReplicaSet`을 `maxSurge` 한도 내에서 늘리고 새 `Pod`가 `Readiness Probe`를 통과한 만큼 구버전을 줄입니다.",
-        "3단계 — 안정화 및 이력 보관: `minReadySeconds` 동안 정상 유지되면 `Available`로 인정하고 구버전 `ReplicaSet`은 `replicas: 0` 상태로 남깁니다.",
-        "4단계 — 롤백 실행: `kubectl rollout undo` 실행 시 보관된 구버전 `ReplicaSet`을 다시 스케일업하고 새 리비전 번호를 부여합니다.",
+        "1단계 — 교체 폭 계산 (Deployment): 기본 `25%` 기준으로 `maxSurge`는 올림해 추가 생성 한도를, `maxUnavailable`은 내림해 중단 허용 한도를 정합니다.",
+        "2단계 — 점진적 교체 (ReplicaSet): 새 `ReplicaSet`을 `maxSurge` 한도 내에서 늘리고 새 `Pod`가 `Readiness Probe`를 통과한 만큼 구버전을 줄입니다.",
+        "3단계 — 안정화 및 이력 보관 (Deployment): `minReadySeconds` 동안 정상 유지되면 `Available`로 인정하고 구버전 `ReplicaSet`은 `replicas: 0` 상태로 남깁니다.",
+        "4단계 — 롤백 실행 (kubectl rollout): `kubectl rollout undo` 실행 시 보관된 구버전 `ReplicaSet`을 다시 스케일업하고 새 리비전 번호를 부여합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -111,9 +125,9 @@ export const CORE_CONCEPTS_DEPLOYMENTS_AND_NAMESPACES: K8sTopicDetail = {
       whyItExists:
         "여러 팀이 하나의 클러스터를 같이 쓰면서 이름과 권한 경계를 나누지 않으면 리소스가 덮어써지거나 한 팀이 자원을 독점합니다. 반대로 노드 같은 공용 자원은 특정 팀 삭제에 휘말리지 않게 전역으로 분리해야 합니다.",
       howItWorks: [
-        "1단계 — 범위 분기 등록: 생성 요청 시 API 서버가 `Namespaced` 리소스는 지정 네임스페이스 안에, `Cluster-scoped` 리소스는 전역에 저장합니다.",
-        "2단계 — 자원 보정·검증: `LimitRange`가 생략된 `requests`/`limits` 기본값을 채운 뒤 `ResourceQuota`가 네임스페이스 총합 여유를 확인합니다.",
-        "3단계 — 경계 및 삭제 전파: `Namespace` 삭제 시 내부 객체는 모두 함께 지워지며, 다른 네임스페이스와의 네트워크 차단은 별도 `NetworkPolicy`로 제어합니다.",
+        "1단계 — 범위 분기 등록 (kube-apiserver): 생성 요청 시 `Namespaced` 리소스는 지정 네임스페이스 안에, `Cluster-scoped` 리소스는 전역에 저장합니다.",
+        "2단계 — 자원 보정·검증 (LimitRange · ResourceQuota): `LimitRange`가 생략된 `requests`/`limits` 기본값을 채운 뒤 `ResourceQuota`가 네임스페이스 총합 여유를 확인합니다.",
+        "3단계 — 경계 및 삭제 전파 (Namespace Controller): `Namespace` 삭제 시 내부 객체는 모두 함께 지워지며, 다른 네임스페이스와의 네트워크 차단은 별도 `NetworkPolicy`로 제어합니다.",
       ],
       comparison: {
         title: "리소스 범위 구분과 `ResourceQuota` / `LimitRange` 비교",
@@ -153,10 +167,10 @@ export const CORE_CONCEPTS_DEPLOYMENTS_AND_NAMESPACES: K8sTopicDetail = {
       whyItExists:
         "`Pod` IP는 다시 뜰 때마다 바뀌어 코드에 고정할 수 없습니다. 네임스페이스별 이름 탐색 우선순위가 없으면 서로 다른 팀의 동명 `Service`가 충돌하거나 외부 도메인 조회까지 뒤섞입니다.",
       howItWorks: [
-        "1단계 — `/etc/resolv.conf` 주입: `ClusterFirst` `Pod` 기동 시 `CoreDNS` IP·`search` 목록·`ndots:5`가 기록됩니다.",
-        "2단계 — `ndots:5` 판정: 조회 이름의 점(`.`)이 5개 미만이면 내부 도메인으로 간주해 `search` 접미사를 먼저 붙입니다.",
-        "3단계 — 순차 DNS 질의: `<own-ns>.svc.cluster.local` → `svc.cluster.local` → `cluster.local` 순으로 찾아 첫 성공 응답을 반환합니다.",
-        "4단계 — IP 반환 분기: 일반 `ClusterIP`는 가상 IP 1개를, 헤드리스 `Service`는 모든 `Pod` IP 목록을 반환합니다.",
+        "1단계 — resolv.conf 주입 (kubelet): `ClusterFirst` `Pod` 기동 시 `/etc/resolv.conf`에 `CoreDNS` IP·`search` 목록·`ndots:5`가 기록됩니다.",
+        "2단계 — ndots:5 판정 (DNS Resolver): 조회 이름의 점(`.`)이 5개 미만이면 내부 도메인으로 간주해 `search` 접미사를 먼저 붙입니다.",
+        "3단계 — 순차 DNS 질의 (CoreDNS): `<own-ns>.svc.cluster.local` → `svc.cluster.local` → `cluster.local` 순으로 찾아 첫 성공 응답을 반환합니다.",
+        "4단계 — IP 반환 분기 (CoreDNS): 일반 `ClusterIP`는 가상 IP 1개를, 헤드리스 `Service`는 모든 `Pod` IP 목록을 반환합니다.",
       ],
       comparison: {
         title: "호출 이름 형식별 `CoreDNS` 해석 결과 (`team-b`에서 `team-a`의 `api-svc` 호출 시)",
@@ -202,6 +216,32 @@ export const CORE_CONCEPTS_DEPLOYMENTS_AND_NAMESPACES: K8sTopicDetail = {
   class Fail warn`,
   diagramCaption:
     "Deployment는 버전별 ReplicaSet으로 Pod를 관리하며, 다른 Namespace의 Service를 부를 때는 FQDN을 명시해야 합니다.",
+  triageTable: [
+    {
+      symptom: "`selector` 불일치 / 수정 거부",
+      stage: "Deployment 생성·편집 시",
+      command: "kubectl explain deploy.spec.selector",
+      cause: "`selector.matchLabels`와 `template.metadata.labels` 불일치 또는 생성 후 불변 `selector` 수정 시도",
+    },
+    {
+      symptom: "`ProgressDeadlineExceeded`",
+      stage: "RollingUpdate 정체",
+      command: "kubectl rollout status deploy/<name>",
+      cause: "새 `Pod`가 `Readiness Probe` 미통과·이미지 풀 실패·쿼터 초과로 600초 내 진전 없음",
+    },
+    {
+      symptom: "타 네임스페이스 DNS 실패",
+      stage: "Pod 내부 Service 호출",
+      command: "kubectl exec <pod> -- nslookup <svc>.<ns>.svc.cluster.local",
+      cause: "`<svc>` 짧은 이름만 호출해 자기 네임스페이스(`<own-ns>.svc.cluster.local`)만 탐색함",
+    },
+    {
+      symptom: "삭제한 `Pod` 즉시 재생성",
+      stage: "장애 Pod delete 직후",
+      command: "kubectl get deploy,rs -n <ns>",
+      cause: "상위 `ReplicaSet`이 목표 `replicas`를 맞추려 재생성함 — `Deployment` 수정 또는 `rollout undo` 필요",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. `Deployment` · `ReplicaSet` 계층 체크포인트",
@@ -247,6 +287,20 @@ export const CORE_CONCEPTS_DEPLOYMENTS_AND_NAMESPACES: K8sTopicDetail = {
       description:
         "`apps/v1` `Deployment` 뼈대를 CLI로 만들고 `replicas` 조정과 이미지 교체를 수행하는 필수 명령입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--dry-run=client -o yaml",
+          note: "클러스터 반영 없이 `apps/v1` `Deployment` 초안 YAML 생성",
+        },
+        {
+          token: "kubectl get deploy,rs,pods",
+          note: "`Deployment`·하위 `ReplicaSet`·`Pod` 3계층 동시 조회",
+        },
+        {
+          token: "kubectl set image",
+          note: "컨테이너명을 지정해 무중단 이미지 롤링 업데이트 트리거",
+        },
+      ],
       code: `# replicas 3, 포트 80 설정이 포함된 Deployment YAML 생성
 kubectl create deployment web-api --image=nginx:1.26 --replicas=3 --port=80 \\
   --dry-run=client -o yaml > web-api-deploy.yaml
@@ -267,6 +321,20 @@ kubectl set image deployment/web-api nginx=nginx:1.27`,
       description:
         "`selector.matchLabels`와 `template.metadata.labels`가 어떻게 맞물리는지 보여주는 `apps/v1` `Deployment` 표준 골격입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "apiVersion: apps/v1",
+          note: "`Deployment`와 `ReplicaSet`은 `apps/v1` API 그룹 소속",
+        },
+        {
+          token: "maxSurge / maxUnavailable",
+          note: "배포 중 추가 생성 상한(`1`)과 중단 허용 한도(`0`) 제어",
+        },
+        {
+          token: "selector.matchLabels",
+          note: "`template.metadata.labels`와 반드시 일치해야 하는 불변 식별자",
+        },
+      ],
       code: `apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -312,6 +380,20 @@ spec:
       description:
         "배포 완료를 확인하고 문제가 생겼을 때 이전 정상 `ReplicaSet`으로 되돌리는 실전 체크 루틴입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl rollout status",
+          note: "새 `ReplicaSet`의 모든 `Pod`가 `Ready` 될 때까지 대기",
+        },
+        {
+          token: "kubernetes.io/change-cause",
+          note: "폐기된 `--record` 대신 리비전 사유를 남기는 표준 어노테이션",
+        },
+        {
+          token: "rollout undo --to-revision",
+          note: "보관된 구버전 `ReplicaSet` 리비전 번호로 즉시 롤백",
+        },
+      ],
       code: `# 배포 진행 상태 완료까지 대기
 kubectl rollout status deployment/web-api -n team-a
 
@@ -333,6 +415,20 @@ kubectl rollout undo deployment/web-api -n team-a --to-revision=1`,
       description:
         "작업 네임스페이스를 컨텍스트에 고정하고 `Cluster-scoped` 리소스 목록과 타 네임스페이스 DNS 해석을 확인합니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "set-context --current --namespace",
+          note: "매번 `-n`을 쓰지 않도록 현재 컨텍스트 기본 네임스페이스 고정",
+        },
+        {
+          token: "api-resources --namespaced=false",
+          note: "`Node`·`PV` 등 `-n`이 통하지 않는 전역 리소스 목록 확인",
+        },
+        {
+          token: "nslookup ...svc.cluster.local",
+          note: "다른 네임스페이스 `Service`의 `FQDN` DNS 해석 검증",
+        },
+      ],
       code: `# Namespace 생성
 kubectl create namespace team-a
 

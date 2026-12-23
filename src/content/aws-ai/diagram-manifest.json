@@ -1,0 +1,110 @@
+{
+  "d1-ai-ml-dl-terminology": {
+    "width": 724,
+    "height": 836,
+    "light": "/diagrams/aws-ai/d1-ai-ml-dl-terminology-light.png",
+    "dark": "/diagrams/aws-ai/d1-ai-ml-dl-terminology-dark.png"
+  },
+  "d1-ml-usecases-and-aws-ai-services": {
+    "width": 958,
+    "height": 704,
+    "light": "/diagrams/aws-ai/d1-ml-usecases-and-aws-ai-services-light.png",
+    "dark": "/diagrams/aws-ai/d1-ml-usecases-and-aws-ai-services-dark.png"
+  },
+  "d1-ml-lifecycle-and-metrics": {
+    "width": 527,
+    "height": 906,
+    "light": "/diagrams/aws-ai/d1-ml-lifecycle-and-metrics-light.png",
+    "dark": "/diagrams/aws-ai/d1-ml-lifecycle-and-metrics-dark.png"
+  },
+  "d2-genai-tokens-embeddings-transformers": {
+    "width": 554,
+    "height": 795,
+    "light": "/diagrams/aws-ai/d2-genai-tokens-embeddings-transformers-light.png",
+    "dark": "/diagrams/aws-ai/d2-genai-tokens-embeddings-transformers-dark.png"
+  },
+  "d2-genai-capabilities-limitations-roi": {
+    "width": 490,
+    "height": 1238,
+    "light": "/diagrams/aws-ai/d2-genai-capabilities-limitations-roi-light.png",
+    "dark": "/diagrams/aws-ai/d2-genai-capabilities-limitations-roi-dark.png"
+  },
+  "d2-aws-genai-stack-bedrock-sagemaker-q": {
+    "width": 840,
+    "height": 990,
+    "light": "/diagrams/aws-ai/d2-aws-genai-stack-bedrock-sagemaker-q-light.png",
+    "dark": "/diagrams/aws-ai/d2-aws-genai-stack-bedrock-sagemaker-q-dark.png"
+  },
+  "d2-ai-infra-trainium-inferentia-vector-db": {
+    "width": 490,
+    "height": 656,
+    "light": "/diagrams/aws-ai/d2-ai-infra-trainium-inferentia-vector-db-light.png",
+    "dark": "/diagrams/aws-ai/d2-ai-infra-trainium-inferentia-vector-db-dark.png"
+  },
+  "d3-fm-selection-inference-and-throughput": {
+    "width": 724,
+    "height": 832,
+    "light": "/diagrams/aws-ai/d3-fm-selection-inference-and-throughput-light.png",
+    "dark": "/diagrams/aws-ai/d3-fm-selection-inference-and-throughput-dark.png"
+  },
+  "d3-rag-knowledge-bases-and-vectors": {
+    "width": 463,
+    "height": 955,
+    "light": "/diagrams/aws-ai/d3-rag-knowledge-bases-and-vectors-light.png",
+    "dark": "/diagrams/aws-ai/d3-rag-knowledge-bases-and-vectors-dark.png"
+  },
+  "d3-prompt-engineering-and-injection": {
+    "width": 490,
+    "height": 955,
+    "light": "/diagrams/aws-ai/d3-prompt-engineering-and-injection-light.png",
+    "dark": "/diagrams/aws-ai/d3-prompt-engineering-and-injection-dark.png"
+  },
+  "d3-fm-customization-vs-rag-finetuning": {
+    "width": 958,
+    "height": 844,
+    "light": "/diagrams/aws-ai/d3-fm-customization-vs-rag-finetuning-light.png",
+    "dark": "/diagrams/aws-ai/d3-fm-customization-vs-rag-finetuning-dark.png"
+  },
+  "d3-agentic-ai-and-fm-evaluation": {
+    "width": 724,
+    "height": 593,
+    "light": "/diagrams/aws-ai/d3-agentic-ai-and-fm-evaluation-light.png",
+    "dark": "/diagrams/aws-ai/d3-agentic-ai-and-fm-evaluation-dark.png"
+  },
+  "d4-responsible-ai-principles-and-risks": {
+    "width": 256,
+    "height": 812,
+    "light": "/diagrams/aws-ai/d4-responsible-ai-principles-and-risks-light.png",
+    "dark": "/diagrams/aws-ai/d4-responsible-ai-principles-and-risks-dark.png"
+  },
+  "d4-bedrock-guardrails-and-a2i": {
+    "width": 490,
+    "height": 1059,
+    "light": "/diagrams/aws-ai/d4-bedrock-guardrails-and-a2i-light.png",
+    "dark": "/diagrams/aws-ai/d4-bedrock-guardrails-and-a2i-dark.png"
+  },
+  "d4-explainability-clarify-and-model-cards": {
+    "width": 490,
+    "height": 639,
+    "light": "/diagrams/aws-ai/d4-explainability-clarify-and-model-cards-light.png",
+    "dark": "/diagrams/aws-ai/d4-explainability-clarify-and-model-cards-dark.png"
+  },
+  "d5-ai-security-iam-kms-privatelink-macie": {
+    "width": 707,
+    "height": 566,
+    "light": "/diagrams/aws-ai/d5-ai-security-iam-kms-privatelink-macie-light.png",
+    "dark": "/diagrams/aws-ai/d5-ai-security-iam-kms-privatelink-macie-dark.png"
+  },
+  "d5-governance-compliance-and-scoping": {
+    "width": 724,
+    "height": 724,
+    "light": "/diagrams/aws-ai/d5-governance-compliance-and-scoping-light.png",
+    "dark": "/diagrams/aws-ai/d5-governance-compliance-and-scoping-dark.png"
+  },
+  "d5-aif-c01-exam-strategy-and-service-map": {
+    "width": 666,
+    "height": 990,
+    "light": "/diagrams/aws-ai/d5-aif-c01-exam-strategy-and-service-map-light.png",
+    "dark": "/diagrams/aws-ai/d5-aif-c01-exam-strategy-and-service-map-dark.png"
+  }
+}

@@ -45,6 +45,182 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "길이 N(2 ≤ N ≤ 20)의 자연수 배열 각 원소에 +/- 부호를 부여해 합계가 target이 되는 경우의 수를 반환하세요. (원문 복제 대신 엔지니어링 스펙으로 재구성했으며, 정확한 조건은 하단 프로그래머스 원문 링크를 참고하세요.)",
+    specSummary: {
+      goal: "배열 원소마다 +/- 부호를 부여해 합이 target이 되는 경우의 수 반환",
+      input: "자연수 배열 numbers (길이 N: 2~20, 원소 1~50), target (1~1,000)",
+      output: "합계가 target과 일치하는 부호 조합 수 int",
+      keyConstraints: [
+        "N ≤ 20 (2^20 ≈ 10⁶)",
+        "총합 S ≤ 1,000",
+        "(S + target) 짝수 필수",
+        "원소 모두 양의 정수",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 20, 총합 S ≤ 1,000",
+      budget: "2^20 ≈ 10⁶ (DFS) vs N·P ≤ 2×10⁴ (DP)",
+      targetComplexity: "O(N · P) (P = (S + target)/2)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "총합 미달 (S < target)",
+        sampleInput: "numbers=[1,2,3], target=10",
+        handling: "전부 +를 선택해도 도달 불가하므로 DP 전 즉시 0 반환",
+      },
+      {
+        caseName: "패리티 불일치",
+        sampleInput: "numbers=[1,2,3], target=1",
+        handling: "(S + target)이 홀수면 P가 정수가 아니므로 즉시 0 반환",
+      },
+      {
+        caseName: "최소 길이 N=2",
+        sampleInput: "numbers=[2,1], target=1",
+        handling: "P = (3 + 1) / 2 = 2 → dp[2] = 1 반환",
+      },
+      {
+        caseName: "동일 원소 최대 밀집",
+        sampleInput: "numbers=[1]*20, target=2",
+        handling: "C(20, 11) = 167,960 경우의 수 정확 누적 검증",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "수식 환원 · P = (5 + 3) / 2 = 4",
+        arrayTitle: "numbers = [1, 1, 1, 1, 1] (0/1 배낭 DP)",
+        items: [
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "dp[0]", count: 1, delta: "inc" },
+          { key: "dp[1]", count: 0 },
+          { key: "dp[2]", count: 0 },
+          { key: "dp[3]", count: 0 },
+          { key: "dp[4]", count: 0 },
+        ],
+        note: "양수(+) 합 P=4 부분집합 개수로 환원, dp[0]=1 기저 초기화",
+      },
+      {
+        step: 2,
+        label: "원소 1/5 (num=1) · 역순 갱신",
+        arrayTitle: "numbers = [1, 1, 1, 1, 1] (0/1 배낭 DP)",
+        items: [
+          { value: "1", state: "active" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "dp[0]", count: 1 },
+          { key: "dp[1]", count: 1, delta: "inc" },
+          { key: "dp[2]", count: 0 },
+          { key: "dp[3]", count: 0 },
+          { key: "dp[4]", count: 0 },
+        ],
+        note: "s=4..1 역순 순회 → dp[1] += dp[0] (합 1인 조합 1개)",
+      },
+      {
+        step: 3,
+        label: "원소 2/5 (num=1) · 역순 갱신",
+        arrayTitle: "numbers = [1, 1, 1, 1, 1] (0/1 배낭 DP)",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "active" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "dp[0]", count: 1 },
+          { key: "dp[1]", count: 2, delta: "inc" },
+          { key: "dp[2]", count: 1, delta: "inc" },
+          { key: "dp[3]", count: 0 },
+          { key: "dp[4]", count: 0 },
+        ],
+        note: "dp[2]=1, dp[1]=2 (파스칼 삼각형 2행 누적)",
+      },
+      {
+        step: 4,
+        label: "원소 3/5 (num=1) · 역순 갱신",
+        arrayTitle: "numbers = [1, 1, 1, 1, 1] (0/1 배낭 DP)",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "active" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "dp[0]", count: 1 },
+          { key: "dp[1]", count: 3, delta: "inc" },
+          { key: "dp[2]", count: 3, delta: "inc" },
+          { key: "dp[3]", count: 1, delta: "inc" },
+          { key: "dp[4]", count: 0 },
+        ],
+        note: "dp[3]=1, dp[2]=3, dp[1]=3 갱신",
+      },
+      {
+        step: 5,
+        label: "원소 4/5 (num=1) · 역순 갱신",
+        arrayTitle: "numbers = [1, 1, 1, 1, 1] (0/1 배낭 DP)",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "active" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "dp[0]", count: 1 },
+          { key: "dp[1]", count: 4, delta: "inc" },
+          { key: "dp[2]", count: 6, delta: "inc" },
+          { key: "dp[3]", count: 4, delta: "inc" },
+          { key: "dp[4]", count: 1, delta: "inc" },
+        ],
+        note: "dp[4]=1 최초 도달 (앞 4개 모두 + 선택)",
+      },
+      {
+        step: 6,
+        label: "원소 5/5 (num=1) · 역순 갱신",
+        arrayTitle: "numbers = [1, 1, 1, 1, 1] (0/1 배낭 DP)",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "active" },
+        ],
+        mapState: [
+          { key: "dp[1]", count: 5, delta: "inc" },
+          { key: "dp[2]", count: 10, delta: "inc" },
+          { key: "dp[3]", count: 10, delta: "inc" },
+          { key: "dp[4]", count: 5, delta: "inc" },
+        ],
+        note: "dp[4] += dp[3] → 1 + 4 = 5 누적 완료",
+      },
+      {
+        step: 7,
+        label: "결과 반환 · dp[4] = 5 확정",
+        arrayTitle: "최종 부분집합 합 경우의 수",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+        ],
+        mapState: [
+          { key: "P_target", count: 4 },
+          { key: "dp[4]", count: 5, delta: "remain" },
+        ],
+        note: "5개 중 + 4개(- 1개) 고르는 조합 수 C(5, 4) = 5 반환",
+      },
+    ],
     signature: {
       java: "int solve(int[] numbers, int target)",
       python: "def solve(numbers: list[int], target: list[int] | int) -> int:",
@@ -120,13 +296,27 @@ export const problem: AlgorithmProblemDetail = {
         "인덱스 idx와 누적 합 sum을 상태로 두고, 매 단계 +numbers[idx]와 -numbers[idx] 두 갈래로 재귀 분기합니다. idx == N에 도달했을 때 sum == target이면 1을 반환해 합산합니다.",
       interviewScript:
         "N의 최댓값이 20이므로 전체 부호 조합은 2^20 약 104만 개입니다. 먼저 가장 직관적으로 각 인덱스에서 +와 -를 분기하는 재귀 DFS를 기준으로 설명드리겠습니다. 재귀 깊이가 최대 20이라 스택 오버플로 위험이 없고 코드가 5줄 내외로 명확합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "도달 불가 가지도 리프까지 탐색하며 N ≥ 30이면 2^30으로 즉시 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "각 인덱스마다 + / - 두 갈래 재귀 분기 후 리프에서 sum == target 카운트.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(2^N) · N=20에서 약 10⁶ 연산으로 Java 2.7 ms, Python 149 ms 내외 통과.",
+        },
+      ],
       pros: [
-        "문제 정의를 그대로 옮긴 가장 간결하고 실수 없는 구현",
-        "추가 메모리 할당 없이 호출 스택 O(N)만 사용",
+        "직관적 구조: 5줄 재귀 코드로 부호 분기 정의를 실수 없이 구현",
+        "낮은 스택 공간: 추가 테이블 없이 호출 스택 O(N)만 사용",
       ],
       cons: [
-        "도달 불가능한 가지(branch)도 리프 노드(idx == N)까지 모두 탐색",
-        "N이 30 이상으로 커지면 2^30 > 10^9으로 즉시 시간 초과",
+        "불필요 리프 탐색: 도달 불가능한 가지도 끝까지 내려가 Python 149 ms 소요",
+        "지수 복잡도 한계: N ≥ 30 확장 시 시간 초과 확정",
       ],
       snippetLang: "java",
       snippetCode: `int dfs(int[] numbers, int target, int idx, int sum) {
@@ -148,13 +338,27 @@ export const problem: AlgorithmProblemDetail = {
         "사전에 suffix[idx] = sum(numbers[idx:])를 계산해 두고, 현재 합에서 남은 원소를 모두 더해도 target보다 작거나 모두 빼도 target보다 크면 즉시 0을 반환해 가지를 잘라냅니다.",
       interviewScript:
         "DFS에서 불필요한 리프 탐색을 줄이기 위해 suffix sum 배열을 전처리하겠습니다. 남은 원소를 전부 더해도 target에 못 미치거나 전부 빼도 target을 초과한다면 하위 트리는 볼 필요가 없으므로 O(1)에 가지치기할 수 있습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "target이 중앙(예: 모두 25, target 50)에 몰리면 가지치기 효과가 줄고 최악은 여전히 O(2^N).",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "suffix[idx] 전처리 후 잔여 합으로 target 도달이 불가능한 가지를 O(1) 조기 차단.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "최악 O(2^N)이지만 실측 탐색 노드가 절반 가까이 줄어 Java 1.69 ms / Python 87.97 ms.",
+        },
+      ],
       pros: [
-        "원소 크기가 크고 target이 극단적인 경우 탐색 트리를 크게 절감",
-        "기존 재귀 구조에 전처리 O(N)과 조건 1줄만 추가해 적용 가능",
+        "탐색 노드 절감: 극단 target 입력에서 리프 도달 전 조기 가지치기 (Java 1.6x 가속)",
+        "간편한 적용: 기존 DFS에 O(N) suffix 전처리와 조건 1줄만 추가",
       ],
       cons: [
-        "모든 원소가 작고 중앙에 target이 몰린 경우(예: 모두 25, target 50)에는 가지치기 비율이 제한적",
-        "여전히 최악 시간복잡도 클래스는 지수 시간 O(2^N)",
+        "근본 클래스 유지: 최악 시간복잡도는 여전히 지수 시간 O(2^N)",
+        "중앙 밀집 비효율: [25]*20 케이스처럼 중간 target이면 절감 폭 제한적",
       ],
       snippetLang: "python",
       snippetCode: `suffix = [0] * (len(numbers) + 1)
@@ -179,13 +383,27 @@ def dfs(idx: int, total: int) -> int:
         "양수 집합 P와 음수 집합 M에 대해 P + M = S, P - M = target 연립방정식을 풀면 P = (S + target) / 2입니다. 0/1 배낭 역순 1차원 DP로 합이 P가 되는 부분집합 개수를 구해 지수 시간을 다항 시간으로 낮춥니다.",
       interviewScript:
         "더 근본적으로 최적화하면 이 문제는 0/1 배낭 부분집합 합 DP로 환원됩니다. 양수 부호 원소들의 합을 P, 음수 부호 원소들의 합을 M이라 하면 P = (전체 합 + target) / 2입니다. 전체 합이 target보다 작거나 분자가 홀수면 즉시 0을 반환하고, 그렇지 않으면 크기 P+1의 1차원 dp 배열을 역순 갱신해 O(N·P)에 해결하겠습니다. Python 실측 기준 149ms가 0.12ms로 1,200배 이상 빨라집니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "값·target 범위가 10⁹로 커지면 DP 배열 크기 P가 메모리 초과로 불가.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "P + M = S, P - M = target 연립방정식으로 합 P=(S+target)/2 부분집합 배낭 DP 환원.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N·P) 다항 시간 전환 · Python 1,217x(0.12 ms), Java 49.55x(0.055 ms) 실측 가속.",
+        },
+      ],
       pros: [
-        "지수 시간 O(2^N)를 다항 시간 O(N · P)로 전환 (Python 1,217x, Java 49.5x 실측 가속)",
-        "원소 개수가 N = 100으로 늘어나도 총합이 작다면 즉시 통과 가능",
+        "다항 시간 전환: O(2^N) → O(N·P)로 Python 1,217x, Java 49.55x 압도적 가속",
+        "대규모 N 확장: 총합 S만 작다면 N=100 이상에서도 1 ms 이내 통과",
       ],
       cons: [
-        "원소 값이나 target이 10^9 수준으로 매우 크다면 P가 커져 DP 테이블이 불가능 (그 경우 Meet-in-the-Middle 사용)",
-        "문제에 0이나 음수 원소가 포함되도록 조건이 바뀌면 오프셋 처리가 필요",
+        "값 범위 의존: 원소·target이 10⁹ 이상이면 DP 불가 (Meet-in-the-Middle 필요)",
+        "음수 원소 제약: 음수 입력 추가 시 배열 오프셋 또는 Map DP 필요",
       ],
       snippetLang: "java",
       snippetCode: `int total = 0;
@@ -482,8 +700,8 @@ return dp[posSum];`,
         "시간복잡도 O(2^(N/2)), 공간복잡도 O(2^(N/2))로 N=40까지 해결 가능",
       ],
       answerScript:
-        "N=40에 값 범위가 10^9라면 2^40 완전탐색과 값 기반 DP 모두 불가능합니다. 이때는 Meet-in-the-Middle 기법으로 배열을 앞뒤 20개씩 나누겠습니다. 각 절반에서 만들 수 있는 합 분포는 최대 2^20 약 104만 개이므로, 왼쪽 절반의 합 빈도를 HashMap에 저장하고 오른쪽 절반의 각 합 s2에 대해 map.getOrDefault(target - s2, 0)을 더하면 O(2^(N/2)) 시간·공간으로 해결됩니다.",
-      tradeoffNote: "메모리가 부족하면 왼쪽·오른쪽 합 배열을 정렬한 뒤 투 포인터로 매칭해 HashMap 객체 오버헤드를 줄일 수 있습니다.",
+        "N=40에 값 범위가 10⁹라면 2⁴⁰ 탐색과 값 기반 DP 모두 불가능하므로 Meet-in-the-Middle로 배열을 20개씩 절반 분할합니다. 왼쪽 합 빈도를 HashMap에 담고 오른쪽 합 s2마다 `target - s2`를 O(1) 조회하면 O(2^(N/2))에 풀립니다.",
+      tradeoffNote: "메모리가 부족하면 양쪽 합 배열을 정렬한 뒤 투 포인터로 매칭해 HashMap 오버헤드를 줄입니다.",
     },
     {
       id: "fu-2-dp-overflow",
@@ -497,8 +715,8 @@ return dp[posSum];`,
         "단, 0이 P 계산에 영향을 주진 않으므로 posSum 범위는 변하지 않지만 역순 루프 하한이 s >= 0인지 반드시 점검해야 함",
       ],
       answerScript:
-        "N이 커지면 조합 수가 64비트 long도 초과할 수 있으므로 문제 스펙에 모듈러 연산이나 BigInteger가 요구되는지 확인하겠습니다. 또한 원소에 0이 포함되면 s >= num 역순 루프가 s=0까지 내려가 dp[s] += dp[s-0]로 자연스럽게 2배(+0과 -0 구분)를 반영하므로 로직이 깨지지 않지만, 만약 +0과 -0을 하나로 치는 요구사항이라면 0을 사전에 제거해야 합니다.",
-      tradeoffNote: "DP 역순 루프의 경계 조건 `s >= num`은 0 이상 정수에서 동일 원소 중복 사용을 막는 불변식입니다.",
+        "N이 커지면 조합 수가 64비트 long도 초과하므로 모듈러 연산이나 BigInteger 적용이 필요합니다. 원소에 0이 포함되면 `s >= num` 역순 루프가 s=0까지 돌아 `dp[s] += dp[s-0]`으로 +0/-0 분기를 정확히 2배 반영합니다.",
+      tradeoffNote: "+0과 -0을 하나로 취급하는 변형 조건이라면 DP 전 입력에서 0을 사전 제거해야 합니다.",
     },
     {
       id: "fu-3-return-expressions",
@@ -512,8 +730,8 @@ return dp[posSum];`,
         "출력 크기 자체가 결과 개수 K × N에 비례하므로 시간 하한이 Ω(K · N)임을 명시",
       ],
       answerScript:
-        "실제 수식을 모두 출력해야 한다면 1차원 DP로는 경로가 소실되어 불가능하므로 백트래킹 DFS로 전환하겠습니다. 단, 가지치기용 suffix sum을 함께 쓰면 도달 불가능한 가지는 사전에 차단할 수 있고, char[] 버퍼를 재사용해 리프 도달 시에만 String을 생성하면 메모리 할당을 최소화할 수 있습니다.",
-      tradeoffNote: "수식 출력이 K건이면 출력 생성만으로도 Ω(K·N)이 필요하므로 N이 작을 때는 가지치기 DFS가 가장 깔끔합니다.",
+        "1차원 카운팅 DP는 경로 정보를 버리므로 suffix sum 가지치기를 곁들인 백트래킹 DFS로 전환해야 합니다. `char[]` 버퍼를 재사용하고 리프 도달 시에만 문자열을 생성하면 메모리 할당을 최소화할 수 있습니다.",
+      tradeoffNote: "출력 건수 K에 대해 생성만으로도 Ω(K·N)이 드므로 N이 작을 땐 가지치기 DFS가 가장 깔끔합니다.",
     },
   ],
 };

@@ -45,6 +45,141 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "단방향 승패 그래프 results에서 전이 폐포를 계산해 나머지 n-1명 모두와 승패 관계가 확정된 선수의 수를 반환하세요.",
+    specSummary: {
+      goal: "전이적 승패 관계가 나머지 n-1명 모두와 확정된 선수 수 반환",
+      input: "선수 수 n (1 ≤ n ≤ 100), 승패 쌍 results (1 ≤ E ≤ 4,500)",
+      output: "정확한 순위를 확정할 수 있는 선수의 총 수 int",
+      keyConstraints: [
+        "1 ≤ n ≤ 100",
+        "1 ≤ E ≤ 4,500",
+        "모순 없는 DAG",
+        "win + lose == n - 1",
+      ],
+    },
+    deductionFormula: {
+      constraint: "n = 100, E = 4,500 (밀집 DAG)",
+      budget: "N³ = 10⁶ 연산 · L1 캐시 10KB 내",
+      targetComplexity: "O(N³) Floyd / O(N²·⌈N/W⌉) Bitmask",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "N=1 최소 경계",
+        sampleInput: "n=1, results=[]",
+        handling: "나머지 0명 확정(0 == 1-1) 조건으로 즉시 1 반환",
+      },
+      {
+        caseName: "간선 0개 다수 선수",
+        sampleInput: "n=5, results=[]",
+        handling: "아무 쌍도 비교 불가 → 전원 known=0으로 0 반환",
+      },
+      {
+        caseName: "완전 사슬 그래프",
+        sampleInput: "n=100, 1>2>...>100",
+        handling: "경유지 k 최외곽 루프로 99단계 전이 누락 없이 100 반환",
+      },
+      {
+        caseName: "중복 경기 결과",
+        sampleInput: "동일 [w, l] 반복 입력",
+        handling: "boolean / 비트 OR 대입의 멱등성으로 자동 중복 무효화",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "초기 간선 반영 · 5개 경기 결과",
+        arrayTitle: "선수 1..5 확정 상대 수 (known)",
+        items: [
+          { value: "1", state: "idle" },
+          { value: "2", state: "active" },
+          { value: "3", state: "idle" },
+          { value: "4", state: "idle" },
+          { value: "5", state: "idle" },
+        ],
+        mapState: [
+          { key: "1_known", count: 1 },
+          { key: "2_known", count: 4, delta: "inc" },
+          { key: "3_known", count: 2 },
+          { key: "4_known", count: 2 },
+          { key: "5_known", count: 1 },
+        ],
+        note: "직접 결과 [4,3],[4,2],[3,2],[1,2],[2,5] 기록 → 2번은 이미 4명 확정",
+      },
+      {
+        step: 2,
+        label: "k = 1 경유 전파",
+        arrayTitle: "선수 1..5 확정 상대 수 (known)",
+        items: [
+          { value: "1", state: "active" },
+          { value: "2", state: "done" },
+          { value: "3", state: "idle" },
+          { value: "4", state: "idle" },
+          { value: "5", state: "idle" },
+        ],
+        mapState: [
+          { key: "1_known", count: 1 },
+          { key: "2_known", count: 4 },
+          { key: "5_known", count: 1 },
+        ],
+        note: "1번을 이긴 선수가 없어 win[*][1] 부재 → 신규 전이 없음",
+      },
+      {
+        step: 3,
+        label: "k = 2 경유 전파 · (1,3,4 → 2 → 5)",
+        arrayTitle: "선수 1..5 확정 상대 수 (known)",
+        items: [
+          { value: "1", state: "active" },
+          { value: "2", state: "done" },
+          { value: "3", state: "active" },
+          { value: "4", state: "active" },
+          { value: "5", state: "active" },
+        ],
+        mapState: [
+          { key: "1_known", count: 2, delta: "inc" },
+          { key: "3_known", count: 3, delta: "inc" },
+          { key: "4_known", count: 3, delta: "inc" },
+          { key: "5_known", count: 4, delta: "inc" },
+        ],
+        note: "2번 경유로 1>5, 3>5, 4>5 확정 → 5번이 1,3,4에게 패배 확정(known=4)",
+      },
+      {
+        step: 4,
+        label: "k = 3, 4, 5 경유 전파 완료",
+        arrayTitle: "선수 1..5 확정 상대 수 (known)",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "done" },
+          { value: "3", state: "done" },
+          { value: "4", state: "done" },
+          { value: "5", state: "done" },
+        ],
+        mapState: [
+          { key: "1_known", count: 2, delta: "remain" },
+          { key: "2_known", count: 4, delta: "remain" },
+          { key: "3_known", count: 3, delta: "remain" },
+          { key: "4_known", count: 3, delta: "remain" },
+          { key: "5_known", count: 4, delta: "remain" },
+        ],
+        note: "1·3·4 상호 간 승패 정보 부재로 추가 전이 없이 폐포 완료",
+      },
+      {
+        step: 5,
+        label: "최종 집계 · known == n - 1 (4명)",
+        arrayTitle: "순위 확정 선수 판별 (2번=4위, 5번=5위)",
+        items: [
+          { value: "1", state: "idle" },
+          { value: "2", state: "missing" },
+          { value: "3", state: "idle" },
+          { value: "4", state: "idle" },
+          { value: "5", state: "missing" },
+        ],
+        mapState: [
+          { key: "2_rank4", count: 4, delta: "remain" },
+          { key: "5_rank5", count: 4, delta: "remain" },
+          { key: "answer", count: 2, delta: "remain" },
+        ],
+        note: "나머지 4명과 모두 확정된 2번·5번 총 2명 반환",
+      },
+    ],
     signature: {
       java: "int solve(int n, int[][] results)",
       python: "def solve(n: int, results: list[list[int]]) -> int:",
@@ -114,12 +249,26 @@ export const problem: AlgorithmProblemDetail = {
         "각 선수 i에 대해 이긴 상대 방향 그래프와 진 상대 방향 그래프를 각각 BFS로 탐색해 도달 정점 수 합이 n - 1인지 확인합니다.",
       interviewScript:
         "각 선수 입장에서 '내가 직간접으로 이기는 사람 수'와 '나를 직간접으로 이기는 사람 수'의 합이 n - 1이면 순위가 확정됩니다. 정방향·역방향 인접 리스트를 만들고 각 정점마다 BFS를 2번씩 수행하면 O(N(N + E))에 풀 수 있습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "E ≈ 4,500 밀집 그래프에서 정점마다 수천 간선을 반복 순회하는 중복 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "N ≤ 100이므로 인접 행렬 Floyd-Warshall로 간접 승패를 한 번에 전파.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N(N + E)) · 밀집 DAG 기준 Java 0.876 ms(Floyd 대비 4.79x 느림).",
+        },
+      ],
       pros: [
-        "희소 그래프(E ≪ N²)에서 불필요한 N³ 루프 없이 빠르게 동작",
-        "N이 1,000 이상이고 간선이 적을 때 행렬 방식보다 메모리·시간 유리",
+        "희소 그래프 유리: E ≪ N²이고 N ≥ 1,000일 때 N³ 행렬보다 빠름",
+        "직관적 모델링: 정방향(승)·역방향(패) 도달 정점 합산을 직접 구현",
       ],
       cons: [
-        "밀집 그래프(E ≈ 4,500)에서는 매 정점마다 수천 개 간선을 중복 순회해 O(N³) 상수 계수가 큼",
+        "밀집 그래프 중복: E ≈ 4,500에서 매 정점 BFS 반복으로 Java 4.79x 느림",
       ],
       snippetLang: "java",
       snippetCode: `for (int i = 1; i <= n; i++) {
@@ -139,13 +288,27 @@ export const problem: AlgorithmProblemDetail = {
         "경유지 k를 가장 바깥 루프로 두고 `win[i][k] && win[k][j]`이면 `win[i][j] = true`를 전파합니다. Java에서는 N=100 크기의 원시 2차원 boolean 배열이 L1 캐시에 완전히 올라가 실측 최고 속도(0.1830 ms)를 기록했습니다.",
       interviewScript:
         "n ≤ 100으로 작고 간선이 최대 4,500개까지 밀집될 수 있으므로 인접 행렬 기반 Floyd-Warshall 전이 폐포가 매우 깔끔합니다. 핵심 실수 포인트는 중간 경유 정점 `k`를 반드시 가장 바깥 루프에 두어야 모든 길이의 전이 경로가 누락 없이 전파된다는 점입니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Python 순수 3중 루프는 바이트코드 해석 비용 때문에 9.87 ms로 느림.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "Java는 10KB boolean[][] L1 캐시 적중 활용, Python은 비트마스크 OR 적용.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N³) · N=100 Java 실측 0.1830 ms로 BitSet(0.296 ms)보다 빠른 최고속.",
+        },
+      ],
       pros: [
-        "구현이 15줄 내외로 극도로 간결하며 중복 간선에 멱등",
-        "Java에서는 L1 캐시 적중률과 JIT 최적화 덕분에 N=100 실측 0.1830 ms로 가장 빠름",
+        "극강의 간결함: 15줄 내외 구현 · 중복 간선 자동 멱등 처리",
+        "Java L1 캐시 최고속: 100×100 배열이 L1에 올라가 실측 0.1830 ms (최고)",
       ],
       cons: [
-        "Python 순수 3중 루프에서는 인터프리터 루프 오버헤드 때문에 9.87 ms로 느림",
-        "N이 1,000 이상으로 커지면 O(N³) 및 O(N²) 공간 한계",
+        "Python 루프 부하: 인터프리터 3중 루프 오버헤드로 9.87 ms 소요",
+        "대규모 확장 한계: N ≥ 1,000 시 O(N³) 시간 및 O(N²) 공간 부담",
       ],
       snippetLang: "java",
       snippetCode: `for (int k = 1; k <= n; k++) {
@@ -168,12 +331,26 @@ export const problem: AlgorithmProblemDetail = {
         "가장 안쪽 `j` 루프(1..N)를 비트 OR(`win[i] |= win[k]`) 단일 연산으로 압축합니다. Python에서는 100비트 정수의 C 레벨 비트 연산으로 6.24배 가속(1.58 ms)되며, N이 수천 명으로 늘어나도 워드 크기 W(64비트)만큼 빠릅니다.",
       interviewScript:
         "Floyd-Warshall의 가장 안쪽 `j` 루프는 결국 `win[i]` 행 전체에 `win[k]` 행을 비트 OR 하는 연산입니다. Python에서는 임의 정밀도 정수를 비트마스크로 쓰면 3중 루프가 2중 루프로 줄어 실측 6.24배 빨라집니다. Java에서도 N이 수백~수천 명으로 커지면 `BitSet`이나 `long[]` 비트 패킹이 대폭 유리해집니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N ≤ 100 Java에서는 `BitSet` 202개 객체 오버헤드(0.296 ms)가 raw 배열보다 약간 큼.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "가장 안쪽 `j` 루프를 단일 비트 OR(`win[i] |= win[k]`)로 워드 병렬화.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²·⌈N/W⌉) · Python 1.58 ms(Floyd 6.24x↑, BFS 2.51x↑) 실측 최고.",
+        },
+      ],
       pros: [
-        "Python에서 Floyd(9.87 ms) 대비 6.24배, BFS(3.97 ms) 대비 2.51배 빠름",
-        "N=500~2,000 규모로 확장 시 일반 boolean[][] 대비 최대 수십 배 가속",
+        "Python 최고속: Floyd 대비 6.24x, BFS 대비 2.51x 빠른 1.58 ms 달성",
+        "대규모 확장성: N=500~2,000 이상에서 워드 크기(64비트)만큼 압도적 가속",
       ],
       cons: [
-        "N=100 이하의 소규모 Java 환경에서는 `java.util.BitSet` 객체 메서드/배열 접근 오버헤드(0.296 ms)가 원시 `boolean[][]`(0.183 ms)보다 약간 클 수 있음",
+        "소규모 Java 오버헤드: N=100 이하에서는 BitSet 객체 접근(0.296 ms)이 boolean[][](0.183 ms)보다 느림",
       ],
       snippetLang: "python",
       snippetCode: `for k in range(n):
@@ -463,8 +640,8 @@ public class Solution {
         "예: 1→3→4→2 사슬에서 (i=1, j=2)를 k=3일 때 먼저 확인하면 아직 3→2(4 경유)가 계산되지 않아 `1→2` 연결을 영영 놓치게 됨",
       ],
       answerScript:
-        "k를 안쪽에 두면 `i→k`나 `k→j` 자체가 아직 다른 경유 정점을 거쳐 갱신되기 전에 `win[i][j]`를 판정해 버립니다. 예를 들어 `1→3→4→2` 사슬에서 `i=1, j=2`를 볼 때 `k=3` 차례에서는 아직 `3→4→2`로 `3→2`가 연결되지 않았고, `k=4` 차례에서는 `1→4`가 아직 연결되지 않아 결국 `win[1][2]`가 false로 남는 치명적 누락이 발생합니다.",
-      tradeoffNote: "따라서 반드시 경유지 `k`가 최외곽 루프여야 수학적 귀납법이 성립합니다.",
+        "k를 안쪽에 두면 `i→k`와 `k→j` 경로가 다른 경유 정점을 거쳐 완성되기 전에 `win[i][j]`를 판정해 버립니다. 예를 들어 `1→3→4→2`에서 `k=3`일 때 `3→2`가 아직 미완성이고 `k=4`일 때 `1→4`가 미완성이라 결국 `win[1][2]`가 누락됩니다.",
+      tradeoffNote: "따라서 경유 집합 `{1..k}`를 확장하는 수학적 귀납법이 성립하려면 반드시 `k`가 최외곽 루프여야 합니다.",
     },
     {
       id: "fu-2-topo-dag-dp",
@@ -477,8 +654,8 @@ public class Solution {
         "위상정렬 역순(리프 → 루트)으로 `win[u] |= win[v]`를 모든 간선 `(u, v)`에 대해 딱 1번씩만 OR하면 전체 O((N + E) · ⌈N/W⌉)에 전이 폐포 완성!",
       ],
       answerScript:
-        "모순 없는 경기 결과는 사이클이 없는 DAG이므로 위상정렬이 가능합니다. 위상정렬의 역순으로 정점 u를 순회하며 모든 나가는 간선 `(u, v)`에 대해 `win[u] |= win[v]`를 한 번씩만 수행하면, 간선 수 E에 비례하는 `O((V + E) · ⌈V/64⌉)` 시간에 전이 폐포를 끝낼 수 있어 N=2,000에서도 Floyd보다 훨씬 빠르게 동작합니다.",
-      tradeoffNote: "단, 입력에 모순(사이클) 탐지가 함께 요구된다면 위상정렬 단계에서 진입차수 잔여 정점 여부로 사이클까지 동시에 검증할 수 있습니다.",
+        "모순 없는 경기 결과는 사이클이 없는 DAG이므로 위상정렬이 가능합니다. 위상정렬 역순으로 각 간선 `(u, v)`마다 `win[u] |= win[v]`를 한 번씩만 OR하면 간선 수에 비례하는 `O((V + E) · ⌈V/64⌉)` 시간에 전이 폐포를 완성합니다.",
+      tradeoffNote: "모순(사이클) 탐지가 추가 요구되더라도 위상정렬 진입차수 잔여 정점 여부로 동시에 검증할 수 있습니다.",
     },
     {
       id: "fu-3-exact-rank-interval",
@@ -492,8 +669,8 @@ public class Solution {
         "두 값이 같을 때(`loseCount + 1 == n - winCount`, 즉 `winCount + loseCount == n - 1`)가 정확히 순위가 하나로 확정되는 조건과 일치",
       ],
       answerScript:
-        "전이 폐포로 각 선수 `i`마다 자신이 반드시 이기는 선수 수 `winCount[i]`와 반드시 지는 선수 수 `loseCount[i]`를 구해두면, `i`보다 앞설 수밖에 없는 사람이 최소 `loseCount[i]`명이므로 최고 순위는 `loseCount[i] + 1`이 됩니다. 반대로 `i`보다 뒤에 있을 수밖에 없는 사람이 최소 `winCount[i]`명이므로 최저 순위는 `n - winCount[i]`입니다. 결국 이 문제의 확정 조건 `winCount + loseCount == n - 1`은 최고 순위와 최저 순위가 일치하는 특수한 경우입니다.",
-      tradeoffNote: "이 해석은 위상정렬 기반 프로젝트 일정/선후 관계 범위 산출에도 그대로 쓰입니다.",
+        "전이 폐포로 구한 확정 상위자 수 `loseCount[i]`와 확정 하위자 수 `winCount[i]`를 이용하면 됩니다. `i`보다 앞설 사람이 최소 `loseCount[i]`명이므로 최고 순위는 `loseCount[i] + 1`, 뒤질 사람이 최소 `winCount[i]`명이므로 최저 순위는 `n - winCount[i]`입니다.",
+      tradeoffNote: "이 문제의 확정 조건 `winCount + loseCount == n - 1`은 결국 최고 순위와 최저 순위가 일치하는 특수 경우입니다.",
     },
   ],
 };

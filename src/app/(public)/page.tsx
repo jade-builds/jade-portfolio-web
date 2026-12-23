@@ -64,6 +64,13 @@ export default async function HomePage() {
               >
                 04 Kubernetes
               </Link>
+              <span aria-hidden="true" className="text-rule-strong">·</span>
+              <Link
+                href="/aws-ai"
+                className="no-underline transition-colors duration-150 hover:text-accent"
+              >
+                05 AWS AI
+              </Link>
             </nav>
 
             <BioToggle

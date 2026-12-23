@@ -51,6 +51,153 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "최소 두 원소를 추출해 `a + 2*b`로 재삽입하는 과정을 모든 원소가 K 이상이 될 때까지 반복할 때의 최소 횟수(불가능 시 -1)를 구하는 우선순위 큐 표준 문제입니다.",
+    specSummary: {
+      goal: "모든 음식 스코빌 지수를 K 이상으로 만드는 최소 혼합 횟수 (불가 시 -1) 반환",
+      input: "스코빌 지수 배열 scoville (2 ≤ N ≤ 10⁶, 0 ≤ s ≤ 10⁶), 목표 K (0 ≤ K ≤ 10⁹)",
+      output: "최소 혼합 횟수 int (달성 불가 시 -1)",
+      keyConstraints: [
+        "2 ≤ N ≤ 1,000,000",
+        "0 ≤ K ≤ 1,000,000,000",
+        "음이 아닌 정수 (단조성)",
+        "Java 64비트 long 필수",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 1,000,000",
+      budget: "약 10⁷ ~ 10⁸ 연산 이내",
+      targetComplexity: "O(N log N)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "초기 최솟값 ≥ K (또는 K=0)",
+        sampleInput: "scoville = [10, 12, 15], K = 7",
+        handling: "루프 조건 peek < K 거짓으로 0회 실행 후 즉시 0 반환",
+      },
+      {
+        caseName: "전원 0 불가 케이스",
+        sampleInput: "scoville = [0, 0, 0], K = 1",
+        handling: "0 + 2×0 = 0 반복 후 size < 2 도달 시 -1 반환",
+      },
+      {
+        caseName: "1회 결합 정확히 K 일치",
+        sampleInput: "scoville = [1, 1], K = 3",
+        handling: "1 + 2×1 = 3 >= K 달성 · 엄격 부등호(< K)로 종료해 1 반환",
+      },
+      {
+        caseName: "32비트 int 오버플로",
+        sampleInput: "K = 10⁹ 부근 결합 (10⁹ + 2×10⁹)",
+        handling: "합산 결과가 3×10⁹ > 2³¹−1 초과 가능 → Java long 사용 필수",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "초기화 · min-heap 구성 (K=7)",
+        arrayTitle: "scoville = [1, 2, 3, 9, 10, 12]",
+        items: [
+          { value: "1", state: "idle" },
+          { value: "2", state: "idle" },
+          { value: "3", state: "idle" },
+          { value: "9", state: "idle" },
+          { value: "10", state: "idle" },
+          { value: "12", state: "idle" },
+        ],
+        mapState: [
+          { key: "peek", count: 1 },
+          { key: "K", count: 7 },
+          { key: "mixes", count: 0, delta: "zero" },
+        ],
+        note: "heapify 후 최솟값 peek(1) < 7 이므로 혼합 루프 진입",
+      },
+      {
+        step: 2,
+        label: "1회차 추출 · 1, 2 pop",
+        arrayTitle: "최소 두 원소 추출 (size ≥ 2)",
+        items: [
+          { value: "1", state: "missing" },
+          { value: "2", state: "missing" },
+          { value: "3", state: "idle" },
+          { value: "9", state: "idle" },
+          { value: "10", state: "idle" },
+          { value: "12", state: "idle" },
+        ],
+        mapState: [
+          { key: "a (min1)", count: 1, delta: "dec" },
+          { key: "b (min2)", count: 2, delta: "dec" },
+          { key: "heap size", count: 4, delta: "dec" },
+        ],
+        note: "가장 작은 1과 2를 pop해 새 스코빌 1 + 2×2 = 5 계산",
+      },
+      {
+        step: 3,
+        label: "1회차 삽입 · 5 push (mixes=1)",
+        arrayTitle: "최소 힙 재정렬 ([3, 5, 10, 9, 12])",
+        items: [
+          { value: "5", state: "active" },
+          { value: "3", state: "idle" },
+          { value: "9", state: "idle" },
+          { value: "10", state: "idle" },
+          { value: "12", state: "idle" },
+        ],
+        mapState: [
+          { key: "신규 스코빌", count: 5, delta: "inc" },
+          { key: "peek", count: 3 },
+          { key: "mixes", count: 1, delta: "inc" },
+        ],
+        note: "5 삽입 후 최솟값 peek(3) < 7 이므로 2회차 진행",
+      },
+      {
+        step: 4,
+        label: "2회차 추출 · 3, 5 pop",
+        arrayTitle: "최소 두 원소 추출 (size ≥ 2)",
+        items: [
+          { value: "3", state: "missing" },
+          { value: "5", state: "missing" },
+          { value: "9", state: "idle" },
+          { value: "10", state: "idle" },
+          { value: "12", state: "idle" },
+        ],
+        mapState: [
+          { key: "a (min1)", count: 3, delta: "dec" },
+          { key: "b (min2)", count: 5, delta: "dec" },
+          { key: "heap size", count: 3, delta: "dec" },
+        ],
+        note: "두 번째 최소 쌍 3, 5 pop → 3 + 2×5 = 13 계산",
+      },
+      {
+        step: 5,
+        label: "2회차 삽입 · 13 push (mixes=2)",
+        arrayTitle: "최소 힙 재정렬 ([9, 12, 10, 13])",
+        items: [
+          { value: "9", state: "done" },
+          { value: "10", state: "done" },
+          { value: "12", state: "done" },
+          { value: "13", state: "active" },
+        ],
+        mapState: [
+          { key: "신규 스코빌", count: 13, delta: "inc" },
+          { key: "peek", count: 9, delta: "inc" },
+          { key: "mixes", count: 2, delta: "inc" },
+        ],
+        note: "13 삽입 후 새 최솟값 peek(9) ≥ 7 달성",
+      },
+      {
+        step: 6,
+        label: "종료 · peek(9) ≥ K(7) → 2 반환",
+        arrayTitle: "목표 달성 완료 (mixes = 2)",
+        items: [
+          { value: "9", state: "done" },
+          { value: "10", state: "done" },
+          { value: "12", state: "done" },
+          { value: "13", state: "done" },
+        ],
+        mapState: [
+          { key: "최종 peek", count: 9, delta: "remain" },
+          { key: "총 혼합 횟수", count: 2, delta: "remain" },
+        ],
+        note: "모든 원소가 7 이상이므로 루프를 종료하고 2 반환",
+      },
+    ],
     signature: {
       java: "int solve(int[] scoville, int K)",
       python: "def solve(scoville: list[int], K: int) -> int:",
@@ -131,11 +278,27 @@ export const problem: AlgorithmProblemDetail = {
         "리스트에서 매번 정렬하거나 선형 스캔으로 최솟값 2개를 찾아 합친 뒤 다시 넣는 직관적인 시뮬레이션입니다.",
       interviewScript:
         "가장 단순하게는 매 반복마다 리스트를 정렬하거나 두 번 선형 탐색해 최솟값 두 개를 뽑을 수 있습니다. 하지만 N이 최대 100만이기 때문에 최악 O(N²) 연산이 10¹²에 달해 시간 초과가 납니다. 필요한 연산이 '최솟값 조회·삭제'와 '새 값 삽입'뿐이므로 최소 힙으로 전환하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "매 혼합마다 정렬(O(N² log N))·선형 탐색(O(N²)) 수행 시 N=10⁶에서 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "최솟값 추출·삽입을 최소 힙 O(log N) 또는 정렬+2-Queue O(1) 병합으로 교체.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N² log N) / O(N²) → 소규모 검증용 기준선(Oracle)으로만 사용.",
+        },
+      ],
       pros: [
-        "문제 설명을 그대로 코드로 옮긴 기준선(Oracle)으로 소규모 검증에 유용",
+        "직관적 기준선: 문제 정의를 그대로 옮겨 소규모 정답 검증용으로 유용",
+        "추가 구조 불필요: 별도 힙/큐 라이브러리 없이 리스트 연산만으로 구현",
       ],
       cons: [
-        "N = 1,000,000에서 수십 분 이상 소요되어 실전 제출 불가",
+        "시간 초과 확정: N=1,000,000에서 10¹²급 연산 발생",
+        "중복 정렬 낭비: 원소 1개 추가마다 기존 정렬 상태를 반복 파괴",
       ],
       snippetLang: "python",
       snippetCode: `# Baseline (O(N^2 log N) - 시간 초과)
@@ -162,12 +325,27 @@ return mixes`,
         "모든 원소를 최소 힙에 넣은 뒤, 최솟값(peek)이 K 미만인 동안 2개를 꺼내 a + 2*b를 재삽입합니다. Java에서는 32비트 오버플로를 막기 위해 PriorityQueue<Long>을 사용합니다.",
       interviewScript:
         "최솟값 2개 추출과 1개 삽입을 반복하므로 최소 힙이 표준 해법입니다. Python은 heapq.heapify로 초기 힙을 O(N)에 구축하고, Java는 PriorityQueue<Long>으로 a + 2L * b가 int 범위를 넘어도 안전하게 처리하겠습니다. 루프 진입 조건을 'peek < K'로 두면 이미 조건을 만족한 경우 즉시 0을 반환하고, 원소가 2개 미만이면 -1을 반환합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Java PriorityQueue<Long>은 오토박싱과 힙 sift-down으로 200k 170.97 ms 소요.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "표준 최소 힙으로 O(N log N) 보장 후, 음이 아닌 수 단조성을 활용해 2-Queue로 가속 가능.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N)으로 100만 건 통과 · 2L long 연산으로 K=10⁹ 오버플로 방어.",
+        },
+      ],
       pros: [
-        "구현이 간결하고 표준 라이브러리만으로 즉시 작성 가능",
-        "동적 삽입/삭제 스트림에서도 동일 구조로 확장 가능",
+        "범용 표준 풀이: 음수 포함 등 도메인 제약이 깨져도 그대로 동작",
+        "간결한 구현: Python heapify O(N) 초기화 및 라이브코딩 안전성 우수",
       ],
       cons: [
-        "Java PriorityQueue<Long>은 박싱(Long 객체 할당)과 힙 sift-down 때문에 20만 건 기준 170.97 ms로 캐시 효율이 낮음",
+        "박싱·캐시 열세: 200k 기준 Java PriorityQueue<Long> 170.97ms (2-Queue 대비 24.08x)",
+        "오버플로 주의: Java PriorityQueue<Integer> 사용 시 a+2b 계산에서 32비트 초과",
       ],
       snippetLang: "java",
       snippetCode: `PriorityQueue<Long> pq = new PriorityQueue<>(scoville.length);
@@ -193,12 +371,27 @@ return mixes;`,
         "원소가 모두 0 이상이면, 매 스텝 꺼내는 두 최솟값 (a₁ ≤ b₁)과 다음 스텝의 (a₂ ≤ b₂) 사이에 a₁ ≤ a₂, b₁ ≤ b₂가 항상 성립하므로 새로 생성되는 값 a + 2b 역시 단조 비감소 수열이 됩니다. 따라서 초기 1회 정렬 후 원배열 큐와 혼합결과 큐 두 개의 앞단만 비교해 O(1)로 추출·삽입할 수 있습니다.",
       interviewScript:
         "한 단계 더 최적화하면, 모든 스코빌 값이 음이 아니기 때문에 새로 만든 값 a+2b는 방금 꺼낸 b보다 항상 크거나 같고, 이후 만들어지는 혼합 값들도 단조 증가합니다. 따라서 처음 한 번만 배열을 정렬한 뒤 원본 큐와 혼합 큐 두 개의 head만 비교하면 힙 재정렬과 Java Long 박싱 없이 O(N) 병합으로 끝낼 수 있습니다. 실제로 20만 건에서 Java는 24.08배, Python은 2.20배 빨라졌습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "원소에 음수가 허용되는 변형 문제에선 생성값의 비감소 단조성이 깨져 적용 불가.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "1회 정렬 후 원본 큐·혼합 큐 두 head만 O(1) 비교해 힙 재정렬과 박싱 제거.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N) 정렬 + O(N) 병합으로 Java 24.08x(7.10 ms), Python 2.20x(98.64 ms) 가속.",
+        },
+      ],
       pros: [
-        "힙 sift-down 연산과 Java Long 박싱 오버헤드를 완전히 제거 (Java 24.08x, Python 2.20x 가속)",
-        "원시 타입 배열만으로 구현 가능해 GC 압박 최소화",
+        "압도적 실측 속도: Java 24.08x(7.10 ms), Python 2.20x(98.64 ms) 가속",
+        "박싱·힙 제거: 원시 long[] 배열만으로 구현해 GC 압박 및 maxMs 스파이크 최소화",
       ],
       cons: [
-        "음수 원소가 허용되는 변형 문제에서는 단조성이 깨져 사용할 수 없음 (음수 가능 시 최소 힙 필수)",
+        "비음수 전제 필수: 음수 스코빌이 허용되면 단조성이 깨져 최소 힙 필수",
+        "투 포인터 분기: 두 큐 공백 여부를 다루는 코드가 heapq 대비 다소 김",
       ],
       snippetLang: "java",
       snippetCode: `Arrays.sort(sorted);
@@ -509,8 +702,8 @@ def solve_heap(scoville: list[int], K: int) -> int:
         "하지만 음수가 허용되면 예: (-5, -1) → -5 + 2(-1) = -7 < -5로 생성값이 기존값보다 작아져 혼합 큐의 단조성이 깨지므로 최소 힙(PriorityQueue)으로 되돌아가야 함",
       ],
       answerScript:
-        "원소가 모두 0 이상이므로 방금 뽑은 b 이상인 값들만 남고, 새로 만든 a+2b도 b 이상입니다. 따라서 다음 회차에 뽑히는 두 최솟값은 이전 회차보다 작을 수 없어 결합 결과도 항상 비감소 수열이 됩니다. 반면 음수가 포함되면 (-5, -1)을 섞어 -7이 나오는 식으로 더 작은 값이 새로 생겨 단조성이 깨지므로, 음수 허용 조건에서는 반드시 일반 최소 힙을 사용해야 합니다.",
-      tradeoffNote: "최소 힙은 입력 도메인 제약이 없지만, 음이 아닌 정수 조건이 보장될 때는 2-Queue가 박싱과 log N 힙 연산을 모두 없애줍니다.",
+        "모든 원소가 0 이상이면 방금 꺼낸 `b` 이상인 값만 남아 다음 스텝의 두 최솟값도 이전 회차 이상이 되므로, 결합값 `a + 2b` 역시 비감소 수열을 이룹니다. 반면 음수가 허용되면 `(-5, -1) → -7`처럼 더 작은 값이 새로 생겨 단조성이 깨지므로 반드시 최소 힙을 써야 합니다.",
+      tradeoffNote: "최소 힙은 도메인 부호 제약 없이 범용 동작하지만, 비음수 조건이 보장될 때는 2-Queue가 박싱과 log N 힙 연산을 모두 제거합니다.",
     },
     {
       id: "fu-2-overflow",
@@ -524,8 +717,8 @@ def solve_heap(scoville: list[int], K: int) -> int:
         "또한 K 이상인 원소는 힙에 더 이상 섞일 대상이 아니거나, K를 넘는 값이 나온 뒤에는 size가 줄어들수록 상한만 체크하면 됨",
       ],
       answerScript:
-        "가장 큰 원인은 Long 오토박싱에 따른 힙 메모리 할당과 포인터 역참조로 인한 CPU 캐시 미스입니다. 동적 스트림이라 2-Queue를 못 쓰고 힙이 꼭 필요하다면, Java에서는 primitive long[] 배열 기반 최소 힙을 직접 구현하거나 K 이상의 값은 '최소값 1개 존재 여부' 플래그로만 유지해 힙 크기를 줄이는 방식으로 GC와 비교 비용을 크게 낮출 수 있습니다.",
-      tradeoffNote: "K 이상인 원소를 모두 힙에 넣지 않고 'K 이상 원소가 1개 이상 있다'는 boolean + 최소 K이상값 1개만 들고 있으면 불가능 판정(-1)과 최종 정지 조건을 훨씬 적은 힙 원소로 처리할 수 있습니다.",
+        "원소마다 Long 객체 오토박싱에 따른 힙 할당과 포인터 역참조 캐시 미스가 겹쳤기 때문입니다. 동적 스트림에서 힙을 유지해야 한다면 primitive `long[]` 커스텀 이진 힙으로 박싱을 없애거나, K 이상 원소는 1개 존재 플래그만 별도 관리해 힙 크기를 줄입니다.",
+      tradeoffNote: "K 이상 원소는 한 번 존재 여부(boolean)만 추적해도 불가능(-1) 판정과 종료 조건을 힙 크기를 크게 줄인 채 처리할 수 있습니다.",
     },
     {
       id: "fu-3-k-merge",
@@ -539,8 +732,8 @@ def solve_heap(scoville: list[int], K: int) -> int:
         "가중치 계수가 모두 양수이고 ≥ 1이면 여전히 단조성이 유지되는지 가중치 조건 확인 필요",
       ],
       answerScript:
-        "매 회차 M개를 꺼내 1개를 넣으므로 원소가 M-1개씩 줄어 총 반복 횟수는 오히려 줄고 시간복잡도는 O(N log N)을 유지합니다. 다만 루프 내부에서 pq.size() < M일 때 -1을 반환하도록 불가능 조건만 M 기준으로 바꾸면 동일하게 동작합니다.",
-      tradeoffNote: "단, 마지막 남은 원소들이 M개 미만일 때 일부만 섞을 수 있는지 여부는 스펙에 따라 달라지므로 면접 시 반드시 역질문해야 합니다.",
+        "매 회차 M개를 꺼내 1개를 넣으므로 원소가 M−1개씩 줄어 반복 횟수는 감소하고 복잡도는 O(N log N)을 유지합니다. 루프 내 불가능 조건만 `pq.size() < M`일 때 `-1`을 반환하도록 바꾸면 동일하게 동작합니다.",
+      tradeoffNote: "마지막 남은 원소가 M개 미만일 때 일부만 섞는 것이 허용되는지 여부는 스펙에 따라 다르므로 면접 시 확인이 필요합니다.",
     },
   ],
 };

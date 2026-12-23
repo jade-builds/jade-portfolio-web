@@ -53,6 +53,114 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "'('와 ')'로 구성된 문자열이 올바른 괄호 쌍을 이루는지 판별합니다. (엔지니어링 스펙으로 재구성했으며 원문은 하단 프로그래머스 링크를 참고하세요.)",
+    specSummary: {
+      goal: "단일 종류 괄호 문자열 s의 올바른 쌍 매칭 여부(boolean) 판별",
+      input: "s: '('와 ')'만으로 이루어진 문자열 (1 ≤ N ≤ 100,000)",
+      output: "모든 괄호 짝·순서가 유효하면 true, 아니면 false",
+      keyConstraints: [
+        "1 ≤ N ≤ 100,000",
+        "괄호 종류 1쌍('(', ')')",
+        "접두사 balance ≥ 0",
+        "종료 시 balance == 0",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 100,000 (홀수 즉시 거절)",
+      budget: "10⁷ 연산 · O(1) 공간 가능",
+      targetComplexity: "O(N) 시간 · O(1) 공간",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "홀수 길이 입력",
+        sampleInput: '"(()"',
+        handling: "(len & 1) == 1 검사로 루프 진입 전 O(1) 즉시 false 반환",
+      },
+      {
+        caseName: "선행 닫힘 괄호",
+        sampleInput: '")()("',
+        handling: "balance == 0에서 ')' 등장 시 즉시 false (종료 0 오탐 방지)",
+      },
+      {
+        caseName: "미종료 열림 괄호",
+        sampleInput: '"(()("',
+        handling: "순회 완료 후 balance == 2 != 0 확인하여 false 반환",
+      },
+      {
+        caseName: "최소 유효 괄호",
+        sampleInput: '"()" / "("',
+        handling: '"()"는 true, 길이 1인 "("는 홀수 거절로 즉시 false',
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "사전 검사 · len = 4 (짝수 통과)",
+        arrayTitle: 's = "()()" (balance = 0 초기화)',
+        items: [
+          { value: "(", state: "idle" },
+          { value: ")", state: "idle" },
+          { value: "(", state: "idle" },
+          { value: ")", state: "idle" },
+        ],
+        mapState: [
+          { key: "length", count: 4 },
+          { key: "balance", count: 0, delta: "zero" },
+        ],
+        note: "길이 4가 짝수이므로 O(1) 홀수 거절을 통과하고 스캔 시작",
+      },
+      {
+        step: 2,
+        label: "스캔 1/4 · i=0 '('",
+        arrayTitle: 's = "()()" (현재 위치 i=0)',
+        items: [
+          { value: "(", state: "active" },
+          { value: ")", state: "idle" },
+          { value: "(", state: "idle" },
+          { value: ")", state: "idle" },
+        ],
+        mapState: [{ key: "balance", count: 1, delta: "inc" }],
+        note: "여는 괄호 '(' → balance 0 → 1 (+1)",
+      },
+      {
+        step: 3,
+        label: "스캔 2/4 · i=1 ')'",
+        arrayTitle: 's = "()()" (현재 위치 i=1)',
+        items: [
+          { value: "(", state: "done" },
+          { value: ")", state: "active" },
+          { value: "(", state: "idle" },
+          { value: ")", state: "idle" },
+        ],
+        mapState: [{ key: "balance", count: 0, delta: "zero" }],
+        note: "balance(1) > 0 확인 후 닫힘 ')' → balance 1 → 0 (첫 쌍 완료)",
+      },
+      {
+        step: 4,
+        label: "스캔 3/4 · i=2 '('",
+        arrayTitle: 's = "()()" (현재 위치 i=2)',
+        items: [
+          { value: "(", state: "done" },
+          { value: ")", state: "done" },
+          { value: "(", state: "active" },
+          { value: ")", state: "idle" },
+        ],
+        mapState: [{ key: "balance", count: 1, delta: "inc" }],
+        note: "여는 괄호 '(' → balance 0 → 1 (+1)",
+      },
+      {
+        step: 5,
+        label: "스캔 4/4 · i=3 ')' & 최종 true 반환",
+        arrayTitle: 's = "()()" (최종 balance == 0 검증)',
+        items: [
+          { value: "(", state: "done" },
+          { value: ")", state: "done" },
+          { value: "(", state: "done" },
+          { value: ")", state: "active" },
+        ],
+        mapState: [{ key: "balance", count: 0, delta: "zero" }],
+        note: "마지막 ')' 소거 후 balance == 0 확인 → true 반환",
+      },
+    ],
     signature: {
       java: "boolean solution(String s)",
       python: "def solution(s: str) -> bool:",
@@ -105,11 +213,25 @@ export const problem: AlgorithmProblemDetail = {
         "문자열 안에 '()'가 없을 때까지 반복해서 빈 문자열로 치환한 뒤 최종 길이가 0인지 확인합니다. 구현은 짧지만 중첩 깊이가 N/2일 때 매 패스 O(N) 문자열 재할당이 일어나 O(N²) 시간 초과가 납니다.",
       interviewScript:
         "가장 단순하게는 안쪽 '()'를 반복해서 지워 나가는 문자열 치환을 떠올릴 수 있지만, '(((...)))' 형태에서는 매번 한 쌍씩만 지워져 O(N²) 시간 초과가 납니다. 따라서 한 번의 순회로 열고 닫히는 깊이를 추적하는 스택 또는 카운터로 O(N)에 해결하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "깊이 N/2 중첩 시 매 패스 새 문자열 할당으로 O(N²) 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "반복 치환 대신 1회 선형 스캔으로 열림/닫힘 균형 추적.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "N=100,000에서 약 2.5×10⁹ 연산 → 제출 불가 개념 기준선.",
+        },
+      ],
       pros: [
-        "코드가 짧아 소규모 검증용 개념 설명에 적합",
+        "짧은 표현: 소규모 개념 설명용으로 이해가 빠름",
       ],
       cons: [
-        "N = 100,000 중첩 입력에서 약 2.5×10⁹ 연산으로 시간 초과 확정",
+        "시간 초과: N=100,000 중첩 시 약 2.5×10⁹ 연산 발생",
       ],
       snippetLang: "java",
       snippetCode: `// Baseline (O(N^2) - 100,000 중첩 시 시간 초과)
@@ -129,11 +251,25 @@ return s.isEmpty();`,
         "'('를 만나면 스택에 push, ')'를 만나면 스택이 비어 있을 때 false, 아니면 pop합니다. 루프 종료 후 스택이 비어 있는지 반환합니다.",
       interviewScript:
         "정석적인 스택 풀이는 '('일 때 ArrayDeque에 push하고 ')'일 때 pop하되 빈 스택이면 즉시 false를 반환합니다. O(N) 시간으로 통과하지만, N=100,000일 때 50,000개의 Character 박싱 객체와 스택 메모리를 씁니다. 여기서는 괄호가 한 종류뿐이므로 정수 카운터 1개로 공간을 O(1)까지 줄이겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Java Character 오토박싱과 O(N) 스택 힙 할당 비용 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "'(' push / ')' pop으로 LIFO 짝 매칭 및 빈 스택 즉시 false.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N) 시간 · O(N) 공간 통과(Java 0.523 ms) · 다중 괄호 확장에 유리.",
+        },
+      ],
       pros: [
-        "추후 '()', '[]', '{}' 다중 괄호로 확장 시 그대로 적용 가능한 범용 구조",
+        "다중 괄호 확장: '()', '[]', '{}' 복합 괄호로 변경 시 그대로 적용",
       ],
       cons: [
-        "Java에서 Character 오토박싱 + O(N) 힙 메모리 사용(실측 0.523 ms)",
+        "박싱 오버헤드: Java Character 박싱 + O(N) 힙 메모리(0.523 ms)",
       ],
       snippetLang: "java",
       snippetCode: `if ((s.length() & 1) == 1) return false;
@@ -158,12 +294,26 @@ return stack.isEmpty();`,
         "정수 `balance = 0`을 두고 `'('`면 `+1`, `')'`면 `-1`(0이면 즉시 false)을 수행합니다. 종료 시 `balance == 0`을 반환합니다.",
       interviewScript:
         "스택에 들어가는 문자가 오직 `'('` 하나뿐이므로 스택의 내용물이 아니라 스택의 '크기(balance)'만 정수로 들고 있으면 됩니다. `'('`에서 +1, `')'`에서 0이면 즉시 false 아니면 -1을 하며, 루프가 끝났을 때 0인지 확인합니다. 공간복잡도가 O(1)로 줄어들고 Java에서는 Character 박싱까지 완전히 사라져 ArrayDeque 대비 약 6.88배(0.076 ms vs 0.523 ms) 빠르게 동작합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "괄호 종류가 2종 이상('()', '[]')이면 교차 중첩 판별 불가해 스택 복귀 필요.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "단일 '('만 쌓이므로 스택 내용물 대신 크기(balance)만 정수로 추적.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N) 시간 · O(1) 공간 달성 · Java 0.076 ms(ArrayDeque 대비 6.88x).",
+        },
+      ],
       pros: [
-        "O(1) 추가 공간 + 객체 할당 0건",
-        "Java 실측 0.0760 ms로 ArrayDeque(0.5231 ms) 대비 6.88x 고속화",
+        "무할당 공간: O(1) 추가 공간 + 객체 박싱 0건",
+        "압도적 속도: Java 0.0760 ms(ArrayDeque 대비 6.88x 고속화)",
       ],
       cons: [
-        "괄호 종류가 2개 이상('()', '[]')으로 늘어나면 중첩 순서 교차('[)' 방지)를 추적할 수 없어 스택으로 되돌아가야 함",
+        "단일 괄호 전용: 다중 괄호('([)]') 교차 검증에는 스택 필수",
       ],
       snippetLang: "java",
       snippetCode: `int n = s.length();
@@ -414,8 +564,8 @@ public class Solution {
         "구현 시 닫힘 괄호에 대응하는 열림 괄호 매핑(Map 또는 switch)을 두고, mismatch 시 즉시 false",
       ],
       answerScript:
-        "카운터 3개로는 절대 풀 수 없습니다. 예를 들어 `\"([)]\"`는 소괄호·대괄호 각각의 개수는 맞지만 교차 중첩되어 올바르지 않습니다. 즉 '가장 최근에 열린 괄호가 무엇인지' 순서(LIFO)를 기억해야 하므로, 다중 괄호로 확장되면 반드시 실제 Stack으로 되돌아가야 합니다.",
-      tradeoffNote: "여는 괄호 push 대신 '기대되는 닫는 괄호'를 push(`'('` → push `')'`)하면 비교 코드가 `stack.pop() != ch` 한 줄로 줄어드는 팁도 실전에서 유용합니다.",
+        "카운터 3개로는 `\"([)]\"`처럼 개수는 맞지만 교차 중첩된 오답을 걸러낼 수 없습니다. 가장 최근에 열린 괄호 종류를 LIFO 순서로 기억해야 하므로 다중 괄호에서는 반드시 실제 Stack을 사용해야 합니다.",
+      tradeoffNote: "여는 괄호 대신 기대되는 닫는 괄호(`'('` → `')'`)를 push하면 `stack.pop() != ch` 한 줄로 깔끔하게 매칭됩니다.",
     },
     {
       id: "fu-2-wildcard",
@@ -429,7 +579,7 @@ public class Solution {
         "`hi < 0`이면 어떤 선택을 해도 음수이므로 즉시 false, `lo < 0`이면 `lo = 0`으로 클램핑(빈 문자 선택). 종료 시 `lo == 0` 확인",
       ],
       answerScript:
-        "`*`가 분기한다고 해서 백트래킹으로 가면 O(3^N)이지만, 가능한 밸런스의 하한 `lo`와 상한 `hi` 구간만 유지하면 O(N) 시간 · O(1) 공간으로 풀 수 있습니다. `*`를 만나면 `lo`는 1 줄이고 `hi`는 1 늘리며, `hi < 0`이 되면 즉시 실패, `lo < 0`이면 `0`으로 올려줍니다. 끝났을 때 `lo == 0`이면 유효한 배치가 최소 하나 존재합니다.",
+        "가능한 밸런스의 최솟값 `lo`와 최댓값 `hi` 구간만 추적하면 O(N) 시간 · O(1) 공간에 해결됩니다. `*`에서 `lo--, hi++`로 범위를 넓히고 `hi < 0`이면 즉시 false, `lo < 0`이면 0으로 클램핑한 뒤 종료 시 `lo == 0`을 확인합니다.",
       tradeoffNote: "LeetCode 678(Valid Parenthesis String) 패턴으로 연결되는 대표적인 시니어 면접 확장 질문입니다.",
     },
     {
@@ -443,8 +593,8 @@ public class Solution {
         "참고: 실무 분기 예측(branch prediction) 관점에서는 단순 루프에 분기를 하나 추가하는 비용과 조기 종료 이득을 벤치마크로 저울질해야 함",
       ],
       answerScript:
-        "현재까지 닫히지 않은 개수 `balance`가 남은 문자 수 `(n - 1 - i)`를 초과하는 순간, 남은 문자가 전부 `')'`여도 짝을 맞출 수 없으므로 즉시 false로 중단할 수 있습니다. 다만 정상 입력이 대부분인 환경에서는 매 루프마다 추가 비교를 하는 것보다 유효한 입력을 빨리 통과시키는 단순 루프가 분기 예측에 유리할 수도 있어 입력 특성에 맞춰 선택하겠습니다.",
-      tradeoffNote: "알고리즘 가지치기와 CPU 분기 예측 비용의 트레이드오프까지 짚으면 매우 완성도가 높습니다.",
+        "현재 `balance`가 남은 문자 수 `(n - 1 - i)`를 초과하면 남은 문자가 전부 `')'`여도 0이 될 수 없으므로 즉시 false로 중단할 수 있습니다. 단, 정상 입력이 대다수일 때는 루프 내 추가 분기와 CPU 분기 예측 비용을 벤치마크로 저울질해 결정합니다.",
+      tradeoffNote: "알고리즘 가지치기 이득과 CPU 파이프라인 분기 예측 비용의 트레이드오프를 짚어주는 답변입니다.",
     },
   ],
 };

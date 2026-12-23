@@ -51,6 +51,167 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "N편의 논문 인용 횟수 배열에서 'h번 이상 인용된 논문이 h편 이상'이 되는 최대 정수 h를 구하는 문제입니다. 정렬 O(N log N)과 N 상한 버킷 누적 O(N) 풀이를 비교합니다.",
+    specSummary: {
+      goal: "h번 이상 인용된 논문이 h편 이상인 최댓값 H-Index 계산",
+      input: "citations: N편의 논문 인용 횟수 정수 배열 (1 ≤ N ≤ 1,000)",
+      output: "0 ≤ h ≤ N 범위를 만족하는 최대 정수 H-Index",
+      keyConstraints: [
+        "1 ≤ N ≤ 1,000",
+        "0 ≤ c ≤ 10,000",
+        "상한 0 ≤ h ≤ N",
+        "나머지 ≤ h 자동 충족",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 1,000 (확장 100,000)",
+      budget: "10⁷ 연산 이내 (h ≤ N 상한)",
+      targetComplexity: "O(N log N) → O(N)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "전원 0회 인용",
+        sampleInput: "[0, 0, 0]",
+        handling: "조건 만족 지점 없음 → 루프 종료 후 기본값 0 반환",
+      },
+      {
+        caseName: "전원 N 초과 인용",
+        sampleInput: "[1000, 2000, 3000]",
+        handling: "정답 상한은 편수 N이므로 min(c, N) 클램핑 후 3 반환",
+      },
+      {
+        caseName: "배열에 없는 h",
+        sampleInput: "[6, 6, 5, 5, 5, 5]",
+        handling: "6 이상은 2편(<6), 5 이상은 6편(≥5) → 5 반환",
+      },
+      {
+        caseName: "단일 원소 경계",
+        sampleInput: "[0] / [10]",
+        handling: "인용 0이면 0, 1 이상이면 편수 상한 1 반환",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "버킷 집계 1/5 · c = 3",
+        arrayTitle: "citations (min(c, 5) 버킷 누적)",
+        items: [
+          { value: "3", state: "active" },
+          { value: "0", state: "idle" },
+          { value: "6", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "5", state: "idle" },
+        ],
+        mapState: [{ key: "bucket[3]", count: 1, delta: "inc" }],
+        note: "c=3 ≤ N(5) → bucket[3] 카운트 0 → 1 (+1)",
+      },
+      {
+        step: 2,
+        label: "버킷 집계 2/5 · c = 0",
+        arrayTitle: "citations (min(c, 5) 버킷 누적)",
+        items: [
+          { value: "3", state: "done" },
+          { value: "0", state: "active" },
+          { value: "6", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "5", state: "idle" },
+        ],
+        mapState: [
+          { key: "bucket[0]", count: 1, delta: "inc" },
+          { key: "bucket[3]", count: 1 },
+        ],
+        note: "c=0 → bucket[0] 카운트 0 → 1 (+1)",
+      },
+      {
+        step: 3,
+        label: "버킷 집계 3/5 · c = 6 (상한 클램핑)",
+        arrayTitle: "citations (min(c, 5) 버킷 누적)",
+        items: [
+          { value: "3", state: "done" },
+          { value: "0", state: "done" },
+          { value: "6", state: "active" },
+          { value: "1", state: "idle" },
+          { value: "5", state: "idle" },
+        ],
+        mapState: [
+          { key: "bucket[0]", count: 1 },
+          { key: "bucket[3]", count: 1 },
+          { key: "bucket[5+]", count: 1, delta: "inc" },
+        ],
+        note: "6 > N(5)이므로 min(6, 5)=5 버킷에 합산 (+1)",
+      },
+      {
+        step: 4,
+        label: "버킷 집계 4/5 · c = 1",
+        arrayTitle: "citations (min(c, 5) 버킷 누적)",
+        items: [
+          { value: "3", state: "done" },
+          { value: "0", state: "done" },
+          { value: "6", state: "done" },
+          { value: "1", state: "active" },
+          { value: "5", state: "idle" },
+        ],
+        mapState: [
+          { key: "bucket[0]", count: 1 },
+          { key: "bucket[1]", count: 1, delta: "inc" },
+          { key: "bucket[3]", count: 1 },
+          { key: "bucket[5+]", count: 1 },
+        ],
+        note: "c=1 → bucket[1] 카운트 0 → 1 (+1)",
+      },
+      {
+        step: 5,
+        label: "버킷 집계 5/5 · c = 5",
+        arrayTitle: "citations (min(c, 5) 버킷 누적)",
+        items: [
+          { value: "3", state: "done" },
+          { value: "0", state: "done" },
+          { value: "6", state: "done" },
+          { value: "1", state: "done" },
+          { value: "5", state: "active" },
+        ],
+        mapState: [
+          { key: "bucket[0]", count: 1 },
+          { key: "bucket[1]", count: 1 },
+          { key: "bucket[3]", count: 1 },
+          { key: "bucket[5+]", count: 2, delta: "inc" },
+        ],
+        note: "c=5 → bucket[5+] 카운트 1 → 2, 전체 집계 완료",
+      },
+      {
+        step: 6,
+        label: "역순 누적 h = 5, 4 검사 (미달)",
+        arrayTitle: "역순 누적 스캔 (acc ≥ h 확인)",
+        items: [
+          { value: "h=5 (2편)", state: "done" },
+          { value: "h=4 (2편)", state: "active" },
+          { value: "h=3", state: "idle" },
+          { value: "h=2", state: "idle" },
+          { value: "h=1", state: "idle" },
+        ],
+        mapState: [
+          { key: "h=5 acc", count: 2 },
+          { key: "h=4 acc", count: 2, delta: "zero" },
+        ],
+        note: "bucket[5]=2, bucket[4]=0 → 누적 acc=2 < 4 이므로 계속 하향",
+      },
+      {
+        step: 7,
+        label: "역순 누적 h = 3 달성 · 정답 반환",
+        arrayTitle: "역순 누적 스캔 (3회 이상 3편)",
+        items: [
+          { value: "3", state: "missing" },
+          { value: "0", state: "done" },
+          { value: "6", state: "missing" },
+          { value: "1", state: "done" },
+          { value: "5", state: "missing" },
+        ],
+        mapState: [
+          { key: "acc (h=3)", count: 3, delta: "inc" },
+          { key: "return h", count: 3, delta: "remain" },
+        ],
+        note: "acc(2) + bucket[3](1) = 3 ≥ 3 달성 → H-Index 3 즉시 반환",
+      },
+    ],
     signature: {
       java: "int solve(int[] citations)",
       python: "def solve(citations: list[int]) -> int:",
@@ -130,11 +291,25 @@ export const problem: AlgorithmProblemDetail = {
         "가능한 후보 h = N, N-1, ..., 0마다 전체 배열을 순회해 h 이상인 원소 개수를 직접 세고 처음으로 count ≥ h를 만족하는 h를 반환합니다.",
       interviewScript:
         "정의 그대로 접근하면 h 후보를 N부터 0까지 내려가며 매번 citations 전체를 훑어 h번 이상 인용된 논문 수를 셀 수 있습니다. 구현이 단순하지만 O(N²)이므로, 10만 건 이상에서는 정렬 O(N log N) 또는 버킷 누적 O(N)으로 최적화하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "후보 h마다 전체 배열을 반복 스캔해 10만 건 확장 시 O(N²) 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "정렬 후 인덱스 위치로 편수를 세거나 N 상한 버킷 누적으로 1회 스캔 전환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²) 시간 · O(1) 공간 → 소규모 검증용 기준선(Oracle)으로만 사용.",
+        },
+      ],
       pros: [
-        "추가 메모리 O(1)이며 문제 정의와 1:1 대응",
+        "직관적 구현: 추가 메모리 O(1)로 정의를 1:1 그대로 표현",
       ],
       cons: [
-        "N = 100,000일 때 10¹⁰ 연산으로 시간 초과",
+        "확장성 한계: N=100,000 기준 10¹⁰ 연산으로 시간 초과",
       ],
       snippetLang: "python",
       snippetCode: `for h in range(len(citations), -1, -1):
@@ -152,12 +327,26 @@ export const problem: AlgorithmProblemDetail = {
         "인용 수를 오름차순으로 정렬하면 인덱스 i 이후 남은 논문 수 h = N - i편이 모두 citations[i] 이상 인용되었음이 보장됩니다.",
       interviewScript:
         "배열을 오름차순 정렬하면 인덱스 i에서 자신 이상 인용된 논문이 정확히 `h = N - i`편 남아 있습니다. 따라서 왼쪽부터 보다가 처음으로 `citations[i] >= N - i`를 만족하는 순간의 `N - i`가 곧 최댓값 H-Index입니다. 끝까지 만족하지 못하면 0을 반환하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "비교 정렬 O(N log N) 비용과 원본 보존 시 방어적 복사 비용 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "오름차순 정렬 후 처음 citations[i] ≥ N − i가 되는 N − i를 즉시 반환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N)으로 값 범위 10⁹까지 무관하게 동작 · 단 100k에선 버킷보다 느림.",
+        },
+      ],
       pros: [
-        "5줄 내외로 간결하고 버그 가능성이 거의 없음",
-        "값 범위가 10⁹로 커도 동일 속도로 동작",
+        "간결한 구현: 5줄 내외 코드로 경계 실수 여지 최소화",
+        "값 범위 독립: 인용 횟수가 10⁹로 커져도 동일 속도로 동작",
       ],
       cons: [
-        "정렬 비용 O(N log N)이 들며, 10만 건 실측에서 계수 누적보다 Java 17.51배, Python 3.15배 느림",
+        "정렬 오버헤드: 10만 건 실측에서 버킷 누적 대비 Java 17.51배, Python 3.15배 느림",
       ],
       snippetLang: "java",
       snippetCode: `Arrays.sort(copy);
@@ -179,13 +368,27 @@ return 0;`,
         "H-Index는 절대 N을 넘을 수 없으므로 `buckets[min(c, N)]++`로 빈도를 모으고, h = N부터 0까지 역순 누적합 `acc >= h`가 되는 첫 h를 반환합니다.",
       interviewScript:
         "H-Index의 최댓값은 논문 편수 N을 절대 초과할 수 없습니다. 즉 N번을 초과해 인용된 논문도 H-Index 판정 관점에서는 N번 인용된 것과 완전히 동일합니다. 따라서 길이 N+1의 버킷 배열에 `min(c, N)` 위치로 빈도를 1회 누적한 뒤, N부터 거꾸로 누적합을 더하다가 `acc >= h`가 되는 첫 h를 반환하면 O(N) 시간에 끝납니다. 실제 10만 건 테스트에서 Java는 17.51배, Python은 3.15배 빨라졌습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "길이 N + 1의 추가 정수 버킷 배열 메모리 할당이 필요.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "정답 상한이 N이므로 min(c, N) 클램핑 후 N부터 역순 누적합으로 첫 acc ≥ h 탐색.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "하한 Ω(N) 달성 · 100k 기준 Java 0.29 ms(17.51x), Python 4.99 ms(3.15x).",
+        },
+      ],
       pros: [
-        "이론적 시간 하한 Ω(N) 달성 (Java 100k 기준 0.29 ms)",
-        "원본 배열 `citations`를 전혀 변형하지 않음",
-        "인용 수 c가 10⁹처럼 커도 공간은 논문 수 N+1에만 비례",
+        "이론적 하한: O(N) 단일 집계로 Java 100k 기준 0.29 ms 달성",
+        "원본 불변성: 입력 citations 배열을 수정하지 않고 처리",
+        "인용 수 독립: c가 10⁹여도 버킷 크기는 N + 1로 고정",
       ],
       cons: [
-        "길이 N+1의 추가 정수 배열 할당 필요",
+        "추가 메모리: 길이 N + 1 보조 버킷 배열 할당 필요",
       ],
       snippetLang: "java",
       snippetCode: `int n = citations.length;
@@ -439,8 +642,8 @@ public class Solution {
         "따라서 `lo = 0, hi = N - 1` 이분탐색으로 `citations[mid] >= N - mid`를 만족하는 가장 작은 `mid`를 찾으면 `N - mid`를 O(log N) 시간 · O(1) 공간에 반환 가능",
       ],
       answerScript:
-        "이미 오름차순으로 정렬되어 있다면 `citations[i] >= N - i` 조건이 단조성을 가지므로 이분탐색으로 전환할 수 있습니다. `citations[mid] >= N - mid`를 만족하는 최솟값 인덱스 `mid`를 찾으면 답은 `N - mid`가 되어 O(log N) 시간과 O(1) 추가 공간으로 끝낼 수 있습니다.",
-      tradeoffNote: "모든 원소가 0일 때는 조건을 만족하는 `mid`가 없으므로 초기 `ans = 0` 설정이 필수입니다.",
+        "정렬 상태에서는 `citations[i] >= N - i` 조건이 단조성을 가지므로 `lo=0, hi=N-1` 이분탐색으로 전환합니다. 조건을 만족하는 최솟값 인덱스 `mid`를 찾으면 `N - mid`가 답이 되어 O(log N) 시간 · O(1) 공간에 해결됩니다.",
+      tradeoffNote: "전원 0일 때는 만족하는 `mid`가 없으므로 초기 `ans = 0` 설정이 필수입니다.",
     },
     {
       id: "fu-2-streaming",
@@ -453,8 +656,8 @@ public class Solution {
         "논문 인용 수 증가 또는 새 논문 추가 시 최소 힙에 넣고, `heap.peek() <= heap.size()`가 깨지면 힙 top이 현재 힙 크기보다 작을 때만 pop — H-Index는 최대 1씩 단조 증가하므로 분할상환 O(log N) / O(1) 유지 가능",
       ],
       answerScript:
-        "실시간 스트리밍에서는 인용 수가 감소하지 않고 H-Index가 단조 증가한다는 점을 이용합니다. 현재 H-Index 이상의 인용 수를 가진 논문들만 최소 힙으로 관리하면서, 새 인용이 들어올 때 기존 H보다 큰 논문이면 힙에 넣고, 힙의 최솟값이 힙 크기 이상이면 H-Index가 1 증가하고 `top <= 현재 H`인 원소를 pop하는 방식으로 분할상환 O(log N)에 실시간 H-Index를 유지할 수 있습니다.",
-      tradeoffNote: "실제 서비스에서는 수십만 논문을 메모리 힙에 두기보다 Redis Sorted Set이나 주기적 배치 스냅샷과 결합합니다.",
+        "인용 수가 단조 증가하므로 현재 H-Index 이상의 논문만 최소 힙으로 관리합니다. 새 인용이 추가될 때 힙 크기가 `top` 이하를 유지하는 선에서 원소를 넣고 `top <= 현재 H`를 pop하면 분할상환 O(log N)에 H-Index를 갱신할 수 있습니다.",
+      tradeoffNote: "대규모 서비스에서는 인메모리 힙 단독보다 Redis Sorted Set이나 주기적 배치 스냅샷과 결합합니다.",
     },
     {
       id: "fu-3-in-place-space",
@@ -468,8 +671,8 @@ public class Solution {
         "정렬 후에는 `citations[i] >= N - i`를 만족하는 가장 작은 인덱스 `i`를 이분탐색으로 찾아 O(N log N) 시간 · O(log N) 스택 공간에 완료",
       ],
       answerScript:
-        "추가 버킷 배열을 만들 수 없다면 입력 배열을 in-place로 정렬한 뒤 역순 스캔하거나 이분탐색으로 경계를 찾겠습니다. `Arrays.sort(int[])`는 힙 메모리를 추가로 쓰지 않고 재귀 스택 O(log N)만 소비하므로 시간 O(N log N)과 바꾸어 보조 메모리를 최소화할 수 있습니다. 만약 입력 배열 수정마저 금지된다면, 0..N 범위에 대해 매 h를 이분탐색하며 원본 배열을 훑는 O(N log N) 시간 · O(1) 공간 풀이도 가능합니다.",
-      tradeoffNote: "배열 불변성 + O(1) 공간이 동시에 요구될 때는 값 범위 `[0, N]`에 대한 Parametric Search(O(N log N))가 유일한 무수정·무할당 해법입니다.",
+        "`Arrays.sort(int[])`로 in-place 정렬해 재귀 스택 O(log N)만 쓰고 역순 스캔이나 이분탐색으로 경계를 찾습니다. 만약 입력 배열 수정조차 금지된다면, 값 범위 `[0, N]`에 대한 Parametric Search로 O(N log N) 시간 · O(1) 공간에 해결합니다.",
+      tradeoffNote: "배열 불변성과 O(1) 공간이 동시에 요구될 때는 `[0, N]` Parametric Search가 유일한 무수정·무할당 해법입니다.",
     },
   ],
 };

@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 8,
   preWatchSummary:
     "CKAD 시험에서 58~64%로 아쉽게 떨어지는 가장 큰 이유는 개념 부족이 아니라 **다 푼 문제에서의 사소한 감점**입니다. `apply`만 해두고 `Pod`가 `CrashLoopBackOff`나 `Pending`에 빠진 걸 못 보고 넘어가기 쉽습니다. `Service`의 `selector` 오타로 `Endpoints`가 비어 있거나, 출력 파일 경로에 잘못된 포맷이 저장되기도 합니다. 마지막 10분에는 새 문제를 시작하기보다 컨텍스트별로 **실행 상태 · 네트워크 연결 · 파일 결과물 · 권한** 4가지를 기계적으로 전수 점검해 확실한 점수를 지켜야 합니다.",
+  summaryPoints: [
+    {
+      label: "핵심 원칙",
+      text: "`kubectl apply`의 `created` 메시지는 문법 통과일 뿐이며, 채점기는 실제 `1/1 Running`, `Endpoints` 연결, `PVC` `Bound`, 정확한 파일 포맷을 검사합니다.",
+    },
+    {
+      label: "검증 흐름",
+      text: "종료 10분 전에는 새 문제를 멈추고 컨텍스트를 순회하며 워크로드(`get pods -A`), 네트워크(`get ep` + `busybox`), `RBAC`(`auth can-i`), 출력 파일(`cat`)을 점검합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "`get svc`만 보지 말고 `Endpoints` `<none>` 여부를 확인하며, 출력 파일은 `--no-headers`/`jsonpath`를 쓰고 종료 3~5분 전에는 파괴적 `delete`를 피합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "workload-ready-and-status-verification",
@@ -20,10 +34,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "문법이 멀쩡한 YAML도 이미지 오타(`ImagePullBackOff`), 키 누락(`CreateContainerConfigError`), 프로브 실패(`0/1 Running`), 자원 부족(`Pending`) 때문에 실행 단계에서 0점 처리될 수 있습니다.",
       howItWorks: [
-        "`kubectl get pods -A`로 `Running`·`Completed`가 아닌 비정상 `Pod`를 걸러냅니다.",
-        "수정한 `Deployment`는 `rollout status`로 새 `Pod` `Ready` 완료를 확인합니다.",
-        "`CronJob` 검증 조건이 있으면 `--from=cronjob`으로 수동 `Job`을 실행해 확인합니다.",
-        "`RESTARTS`가 늘면 `describe`와 `logs --previous`로 재시작 원인을 추적합니다.",
+        "비정상 Pod 필터링 (kubectl): `kubectl get pods -A`로 `Running`·`Completed`가 아닌 비정상 `Pod`를 걸러냅니다.",
+        "롤아웃 완료 확인 (kubectl): 수정한 `Deployment`는 `rollout status`로 새 `Pod` `Ready` 완료를 확인합니다.",
+        "CronJob 수동 검증 (kubectl): `CronJob` 검증 조건이 있으면 `--from=cronjob`으로 수동 `Job`을 즉시 실행합니다.",
+        "재시작 원인 추적 (kubectl): `RESTARTS`가 늘면 `describe`와 `logs --previous`로 재시작 원인을 추적합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -54,10 +68,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`Service`는 `selector` 라벨이 한 글자 틀려도 에러 없이 생성되지만 `Endpoints`가 `<none>`으로 비어 트래픽이 끊깁니다. `NetworkPolicy`도 대시(`-`) 하나 차이로 허용·차단이 뒤집힙니다.",
       howItWorks: [
-        "`kubectl get endpoints <svc>`로 `<pod-ip>:<port>`가 잡히는지(`<none>` 아님) 봅니다.",
-        "`describe svc`에서 `targetPort`가 실제 컨테이너 포트와 일치하는지 대조합니다.",
-        "임시 `busybox` `Pod`(`--rm -it`)를 띄워 `wget` 또는 `nc`로 실제 통신을 검증합니다.",
-        "`NetworkPolicy`는 허용 `Pod` 성공과 차단 `Pod` 타임아웃을 양방향 모두 테스트합니다.",
+        "Endpoints 연결 확인 (kubectl): `kubectl get endpoints <svc>`로 `<pod-ip>:<port>`가 잡히는지(`<none>` 아님) 봅니다.",
+        "포트 매핑 대조 (kubectl): `describe svc`에서 `targetPort`가 실제 컨테이너 포트와 일치하는지 대조합니다.",
+        "임시 통신 테스트 (busybox Pod): 임시 `busybox` `Pod`(`--rm -it`)를 띄워 `wget` 또는 `nc`로 실제 통신을 검증합니다.",
+        "양방향 정책 검증 (NetworkPolicy): 허용 `Pod` 성공과 차단 `Pod` 타임아웃을 양방향 모두 테스트합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -88,10 +102,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "리소스가 정상이어도 출력 파일 경로 오타, 빈 파일, 표 헤더(`NAME`) 혼입, `ServiceAccount` 권한 누락 때문에 채점 스크립트가 오답 처리하는 감점이 빈번합니다.",
       howItWorks: [
-        "파일 저장 문항은 `ls -lh`와 `cat`으로 경로·빈 줄·헤더 오염 여부를 확인합니다.",
-        "`RBAC` 문항은 `kubectl auth can-i --as=system:serviceaccount:...`로 `yes`/`no`를 봅니다.",
-        "스토리지 문항은 `PVC` `Bound` 상태와 `Pod` 마운트 경로를 점검합니다.",
-        "`config get-contexts`를 순회하며 컨텍스트별 전체 리소스 이상 유무를 확인합니다.",
+        "출력 파일 무결성 확인 (Shell): 파일 저장 문항은 `ls -lh`와 `cat`으로 경로·빈 줄·헤더 오염 여부를 확인합니다.",
+        "권한 부여 검증 (kubectl): `RBAC` 문항은 `kubectl auth can-i --as=system:serviceaccount:...`로 `yes`/`no`를 봅니다.",
+        "스토리지 바인딩 점검 (kubectl): 스토리지 문항은 `PVC` `Bound` 상태와 `Pod` 마운트 경로를 점검합니다.",
+        "컨텍스트 전수 순회 (kubectl): `config get-contexts`를 순회하며 컨텍스트별 전체 리소스 이상 유무를 확인합니다.",
       ],
       comparison: {
         title: "마지막 10분 전수 검증 우선순위 체크 매트릭스",
@@ -144,6 +158,32 @@ export const topic: K8sTopicDetail = {
   class Warn warn`,
   diagramCaption:
     "시험 종료 10분 전에는 새 문제를 시작하지 않고 모든 컨텍스트의 워크로드 상태, Service Endpoints, RBAC 권한, 출력 파일을 순서대로 검증합니다.",
+  triageTable: [
+    {
+      symptom: "`Service` `Endpoints`가 `<none>`",
+      stage: "네트워크 검증 시",
+      command: "kubectl get ep <svc> -n <ns>",
+      cause: "`Service` `selector` 라벨 오타 또는 대상 `Pod`가 `Ready` 프로브 미통과 상태",
+    },
+    {
+      symptom: "출력 파일에 `NAME` 헤더·여분 열 혼입",
+      stage: "파일 저장 확인 시",
+      command: "cat <output-path>",
+      cause: "`--no-headers` 또는 `-o jsonpath` 없이 기본 표 출력을 그대로 리다이렉트함",
+    },
+    {
+      symptom: "`apply`는 됐는데 `Pod` `0/1` · `CrashLoop`",
+      stage: "최종 상태 감사 시",
+      command: "kubectl get pods -A | grep -vE 'Running|Completed'",
+      cause: "이미지 오타, `Probe` 실패, `ConfigMap`/`Secret` 키 누락 — `describe`·`logs --previous` 점검",
+    },
+    {
+      symptom: "`RBAC` 적용 후에도 `Forbidden` 발생",
+      stage: "권한 검증 시",
+      command: "kubectl auth can-i <verb> <res> --as=system:serviceaccount:<ns>:<sa>",
+      cause: "`RoleBinding` `subjects.namespace` 누락 또는 `Pod`에 `serviceAccountName` 미지정",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. '생성했다'와 '동작한다'의 차이 구분하기",
@@ -172,6 +212,20 @@ export const topic: K8sTopicDetail = {
       description:
         "시험 종료 10분 전 각 컨텍스트를 순회하며 비정상 `Pod`, 미바운드 `PVC`, 비어 있는 `Endpoints`를 찾아내는 명령입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl config get-contexts",
+          note: "시험 중 전환했던 모든 클러스터 컨텍스트를 빠짐없이 순회할 목록 확보",
+        },
+        {
+          token: "grep -vE 'Running|Completed'",
+          note: "`Pending`, `CrashLoopBackOff`, `Error` 등 비정상 상태 `Pod`만 즉시 필터링",
+        },
+        {
+          token: "kubectl get endpoints -A",
+          note: "`Service`는 존재하지만 연결된 `Pod`가 없는 `<none>` 엔드포인트 탐지",
+        },
+      ],
       code: `# 1. 모든 컨텍스트 목록 확인
 kubectl config get-contexts
 
@@ -191,6 +245,20 @@ kubectl get pods -n prod -o custom-columns=NAME:.metadata.name,STATUS:.status.ph
       description:
         "`Service`/`NetworkPolicy` 통신 테스트, `ServiceAccount` 권한 검사, 파일 저장 포맷 확인을 한 번에 수행합니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--rm -it --restart=Never",
+          note: "DNS 질의와 HTTP 응답 확인 후 클러스터에 잔여물 없이 자동 삭제되는 검증 `Pod`",
+        },
+        {
+          token: "kubectl auth can-i ... --as=...",
+          note: "부여한 `Role`·`RoleBinding`이 의도대로 `yes`/`no`를 반환하는지 즉시 검증",
+        },
+        {
+          token: "ls -lh / cat",
+          note: "지정 파일 경로 일치 여부와 헤더(`NAME`)·빈 줄 오염 최종 육안 확인",
+        },
+      ],
       code: `# 1. 임시 Pod로 Service DNS + HTTP 응답 3초 검증 (종료 시 자동 삭제)
 kubectl run net-verify --image=busybox:1.36 --rm -it --restart=Never -n web \\
   -- wget -qO- --timeout=3 http://api-svc.web.svc.cluster.local:8080

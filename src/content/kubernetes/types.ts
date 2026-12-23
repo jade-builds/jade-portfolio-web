@@ -38,12 +38,30 @@ export interface K8sCoreConcept {
   bullets: string[];
 }
 
+export interface K8sSummaryPoint {
+  label: string;
+  text: string;
+}
+
+export interface K8sSnippetHighlight {
+  token: string;
+  note: string;
+}
+
+export interface K8sTriageRow {
+  symptom: string;
+  stage: string;
+  command: string;
+  cause: string;
+}
+
 export interface K8sCodeSnippet {
   id: string;
   title: string;
   description: string;
   language: "yaml" | "bash";
   code: string;
+  highlights?: K8sSnippetHighlight[];
 }
 
 export interface K8sExamTrap {
@@ -81,9 +99,11 @@ export interface K8sTopicDetail {
   updatedAt: string;
   estimatedMinutes: number;
   preWatchSummary: string;
+  summaryPoints?: K8sSummaryPoint[];
   deepDiveConcepts: K8sDeepDiveConcept[];
   architectureMermaid: string;
   diagramCaption: string;
+  triageTable?: K8sTriageRow[];
   coreConcepts: K8sCoreConcept[];
   codeSnippets: K8sCodeSnippet[];
   examTraps: K8sExamTrap[];

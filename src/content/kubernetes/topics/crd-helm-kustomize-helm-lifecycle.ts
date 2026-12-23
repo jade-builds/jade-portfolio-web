@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 10,
   preWatchSummary:
     "앱 하나를 띄울 때도 `Deployment`, `Service`, `ConfigMap`, `Ingress` 등 여러 YAML을 함께 관리해야 합니다. Helm은 이 리소스 묶음을 Go 템플릿으로 만든 `Chart`로 패키징합니다. 클러스터에 실제로 설치한 인스턴스는 `Release`, 변경 이력은 `Revision`으로 관리합니다. 실전에서는 두 가지 감각이 중요합니다. 첫째, `helm list`는 현재 네임스페이스만 보므로 전체 조회 시 `-A` 옵션을 습관처럼 붙여야 합니다. 둘째, 설정을 덮어쓸 때는 `values.yaml` < `-f custom.yaml` < `--set key=val` 우선순위를 정확히 활용해야 합니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "Helm v3는 서버 컴포넌트 없이 CLI가 `kube-apiserver`와 직접 통신하며, `Chart`를 설치한 `Release`와 `Revision` 이력을 대상 네임스페이스 `Secret`에 저장합니다.",
+    },
+    {
+      label: "값 병합·흐름",
+      text: "`.Values`는 기본 `values.yaml` < `-f custom.yaml`(오른쪽 우선) < `--set` 순으로 덮어쓰며, 배포 전 `helm template`과 `--dry-run`으로 렌더링 결과를 검증합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "`helm list -A -a`로 실패·타 네임스페이스 릴리스까지 놓치지 말고, `upgrade` 시 `--reuse-values` 누락과 `install <release> <chart>` 인자 순서를 점검합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "helm-chart-release-revision",
@@ -20,10 +34,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`kubectl apply`만으로는 한 앱을 이루는 여러 리소스를 묶어 버전을 올리거나 한 번에 되돌리기 어렵습니다. 릴리스 단위 추적이 없으면 실패한 배포 잔여물이 남아 장애로 이어집니다.",
       howItWorks: [
-        "로컬 CLI가 `Chart` 설계도와 `values`를 합쳐 Kubernetes YAML을 렌더링합니다.",
-        "`helm install` 시 API 서버에 리소스를 만들고 `Revision 1` `Release`를 등록합니다.",
-        "대상 네임스페이스에 `sh.helm.release.v1.*` `Secret`으로 상태 스냅샷을 저장합니다.",
-        "`upgrade`나 `rollback`을 실행할 때마다 새 `Revision` 번호와 `Secret`이 쌓입니다.",
+        "템플릿 렌더링 (Helm CLI): 로컬에서 `Chart` 템플릿과 `values`를 결합해 순수 Kubernetes YAML을 생성합니다.",
+        "초기 릴리스 등록 (Helm CLI · API Server): `helm install` 시 리소스를 적용하고 `Revision 1` `Release`를 등록합니다.",
+        "상태 스냅샷 저장 (Secret): 대상 네임스페이스에 `sh.helm.release.v1.*` `Secret`으로 이력을 기록합니다.",
+        "리비전 누적 (Helm CLI): `upgrade`나 `rollback` 실행마다 새 `Revision` 번호와 `Secret`이 쌓입니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -54,10 +68,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "환경마다 차트 원본을 복제해 수정하면 차트 업그레이드 시 커스텀 내역이 모두 덮어씌워집니다. 우선순위 기반 병합이 없으면 환경별 설정을 깔끔하게 분리할 수 없습니다.",
       howItWorks: [
-        "가장 먼저 차트 기본 `values.yaml`을 불러와 초기 설정 트리를 구성합니다.",
-        "서브차트 구조라면 부모 차트의 `values.yaml`이 하위 차트 기본값을 덮어씁니다.",
-        "`-f`로 넘긴 YAML 파일을 왼쪽에서 오른쪽 순서대로 병합해 덮어씁니다.",
-        "마지막으로 `--set` 플래그가 최상위 우선순위로 단일 키 값을 최종 확정합니다.",
+        "기본값 로드 (Chart): 차트 기본 `values.yaml`을 불러와 초기 설정 트리를 구성합니다.",
+        "서브차트 병합 (Umbrella Chart): 부모 차트의 `values.yaml`이 하위 차트 기본값을 덮어씁니다.",
+        "파일 순차 덮어쓰기 (-f): `-f`로 넘긴 YAML 파일을 왼쪽에서 오른쪽 순서대로 병합합니다.",
+        "최종 플래그 확정 (--set): `--set` 플래그가 최상위 우선순위로 단일 키 값을 확정합니다.",
       ],
       comparison: {
         title: "Helm 설정 오버라이드 방식별 우선순위와 권장 용도",
@@ -92,9 +106,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "사전 렌더링 검증 없이 바로 설치하면 템플릿 오타나 들여쓰기 오류가 클러스터에 반쪽짜리 `Release`를 남깁니다. `failed` 릴리스가 남으면 같은 이름으로 재설치조차 막히게 됩니다.",
       howItWorks: [
-        "`helm template`이 로컬에서 `values`와 Go 템플릿을 합쳐 순수 YAML을 출력합니다.",
-        "`--dry-run --debug`는 API 서버와 통신해 실제 K8s 버전 기준으로 매니페스트를 검증합니다.",
-        "필요 시 `helm template` 출력을 `kubectl apply --dry-run=server -f -`로 파이프 검증합니다.",
+        "오프라인 렌더링 (helm template): 클러스터 연결 없이 로컬에서 `values`와 Go 템플릿을 합쳐 순수 YAML을 출력합니다.",
+        "API 서버 시뮬레이션 (--dry-run --debug): `kube-apiserver`와 통신해 실제 K8s 버전 기준으로 매니페스트를 검증합니다.",
+        "서버 드라이런 연계 (kubectl): 필요 시 `helm template` 출력을 `kubectl apply --dry-run=server -f -`로 파이프 검증합니다.",
       ],
       comparison: {
         title: "`helm template` vs `helm install --dry-run --debug` 비교",
@@ -129,10 +143,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "업그레이드 시 값 상속 옵션을 놓치면 기존 운영 설정이 갑자기 초기화되어 서비스 장애가 납니다. 배포 실패 후 YAML을 손으로 되돌리다 보면 리소스 정합성이 깨지기 쉽습니다.",
       howItWorks: [
-        "`helm upgrade --install`이 `Release` 유무에 따라 설치 또는 업그레이드를 시작합니다.",
-        "선택한 `values` 병합 옵션대로 새 매니페스트를 적용하고 `Revision` 번호를 올립니다.",
-        "`--wait` 또는 `--atomic` 사용 시 `Pod` `Ready`를 확인하고 실패하면 자동 복구합니다.",
-        "`helm rollback <release> <rev>`를 실행하면 과거 시점과 같은 새 `Revision`이 추가됩니다.",
+        "설치·업그레이드 분기 (Helm CLI): `helm upgrade --install`이 `Release` 유무에 따라 설치 또는 업그레이드를 시작합니다.",
+        "값 병합 및 리비전 증가 (Helm CLI): 선택한 `values` 병합 옵션대로 매니페스트를 적용하고 `Revision` 번호를 올립니다.",
+        "대기 및 자동 복구 (--wait · --atomic): `Pod` `Ready`를 확인하고 `--atomic` 사용 시 실패하면 자동 복구합니다.",
+        "이력 복원 (helm rollback): `helm rollback <release> <rev>`로 과거 시점과 같은 새 `Revision`을 추가합니다.",
       ],
       comparison: {
         title: "`helm upgrade` 설정 병합 옵션 (`--reset-values` vs `--reuse-values`) 비교",
@@ -182,6 +196,32 @@ export const topic: K8sTopicDetail = {
   class Warn warn`,
   diagramCaption:
     "Helm v3 CLI가 차트와 오버라이드 값을 병합해 kube-apiserver에 적용하면 워크로드 리소스와 Secret 기반 리비전 이력이 함께 저장됩니다.",
+  triageTable: [
+    {
+      symptom: "`helm list` 결과 비어 있음",
+      stage: "릴리스 조회 시",
+      command: "helm list -A -a",
+      cause: "기본 명령은 현재 네임스페이스·`deployed`만 표시해 타 네임스페이스와 `failed`/`pending`이 누락됨",
+    },
+    {
+      symptom: "`upgrade` 후 이전 커스텀 값 유실",
+      stage: "업그레이드 직후",
+      command: "helm get values <release> -n <ns>",
+      cause: "기본 `helm upgrade`는 이전 오버라이드 값을 폐기함 — `--reuse-values` 또는 전체 `-f` 재전달 필요",
+    },
+    {
+      symptom: "`cannot re-use a name` / `pending-install`",
+      stage: "재설치 시도 시",
+      command: "helm history <release> -n <ns>",
+      cause: "이전 설치 실패 잔여 `Secret`이 남아 이름 충돌 발생 — `helm uninstall` 정리 후 재설치",
+    },
+    {
+      symptom: "`--set` 숫자·점(`.`) 파싱 오류",
+      stage: "렌더링 · 설치 시",
+      command: "helm template <rel> <chart> -f val.yaml",
+      cause: "`--set`이 숫자를 int로, `.`을 중첩 키로 해석함 — `--set-string`, `\\.` 이스케이프 또는 `-f` 사용",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. 설치 전 리포지토리·버전 빠른 확인",
@@ -220,6 +260,20 @@ export const topic: K8sTopicDetail = {
       description:
         "설치 전에 리포지토리를 등록·갱신하고 차트 버전과 기본 `values.yaml` 키 구조를 확인하는 명령입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "helm repo update",
+          note: "리포지토리 추가 후 로컬 차트 인덱스를 최신 버전으로 동기화",
+        },
+        {
+          token: "--versions",
+          note: "최신 1건이 아닌 모든 과거 차트 버전과 `APP VERSION` 함께 조회",
+        },
+        {
+          token: "helm pull ... --untar",
+          note: "차트 압축을 로컬 디렉터리로 풀어 `templates/`와 `values.yaml` 직접 검토",
+        },
+      ],
       code: `# 1. 리포지토리 추가 및 인덱스 최신화
 helm repo add bitnami https://charts.bitnami.com/bitnami
 helm repo update
@@ -239,6 +293,24 @@ helm pull bitnami/nginx --version 18.2.4 --untar`,
       description:
         "네임스페이스 생성 설치부터 오버라이드 업그레이드, 이력 조회, 롤백, 삭제까지의 전체 명령 흐름입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--create-namespace",
+          note: "대상 네임스페이스가 없을 때 자동 생성하며 `Release` 설치",
+        },
+        {
+          token: "helm list -A -a",
+          note: "모든 네임스페이스와 `failed`/`pending` 상태 릴리스까지 누락 없이 조회",
+        },
+        {
+          token: "--reuse-values --wait",
+          note: "직전 오버라이드 값을 유지한 채 일부 키만 바꾸고 `Ready`까지 대기",
+        },
+        {
+          token: "helm rollback web 1",
+          note: "리비전 1 스냅샷을 복사해 새로운 리비전 번호로 즉시 복구",
+        },
+      ],
       code: `# 1. 네임스페이스 생성과 함께 Release 설치 (-f 파일 + --set 병행)
 helm install web ./nginx -n frontend --create-namespace \\
   -f prod-values.yaml --set replicaCount=3
@@ -266,6 +338,20 @@ helm uninstall web -n frontend`,
       description:
         "`--set`으로 복잡한 중첩 값을 넘기다 실수하는 대신 간결한 YAML 파일로 작성하고 `helm template`으로 검증합니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: 'tag: "1.27-alpine"',
+          note: "문자열 오파싱을 막기 위해 YAML 파일에서 따옴표로 안전하게 지정",
+        },
+        {
+          token: "resources.requests / limits",
+          note: "`--set`으로 작성하기 번거로운 중첩 블록을 `-f custom-values.yaml`로 분리",
+        },
+        {
+          token: "helm template ... -f",
+          note: "클러스터 반영 전 병합된 최종 Kubernetes YAML 사전 검증",
+        },
+      ],
       code: `# custom-values.yaml
 replicaCount: 2
 image:

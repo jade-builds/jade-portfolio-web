@@ -43,6 +43,134 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "삼각형 꼭대기에서 바닥까지 대각선 인접 이동으로 얻을 수 있는 최대 경로 합을 Bottom-Up 1D DP로 구하는 문제입니다.",
+    specSummary: {
+      goal: "삼각형 꼭대기에서 바닥까지 인접 대각선으로 내려가는 경로 합의 최댓값 반환",
+      input: "높이 H(1 ≤ H ≤ 500)의 정수 삼각형 2차원 배열 (원소 0~9,999)",
+      output: "바닥까지 도달하는 경로 합 최댓값 int",
+      keyConstraints: [
+        "H ≤ 500 (약 1.25×10⁵ 칸)",
+        "원소 0~9,999 (합 ≤ 5×10⁶)",
+        "아래 2칸 대각 이동",
+        "원본 불변 O(H) 공간",
+      ],
+    },
+    deductionFormula: {
+      constraint: "H = 500, 총 125,250개 원소",
+      budget: "O(2^H) 불가 · O(H²) ≈ 1.25×10⁵ 연산",
+      targetComplexity: "O(H²) 시간 / O(H) 공간",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "최소 높이 H=1",
+        sampleInput: "triangle = [[42]]",
+        handling: "for 루프 0회 수행 후 dp[0] = 42 즉시 반환",
+      },
+      {
+        caseName: "모두 0인 입력",
+        sampleInput: "[[0],[0,0],[0,0,0]]",
+        handling: "누적 최댓값 0 정상 반환",
+      },
+      {
+        caseName: "양 끝 직선 경로",
+        sampleInput: "[[5],[1,9],[1,1,8],[1,1,1,7]]",
+        handling: "아래→위 1D DP로 양 끝(j=0, j=i) 경계 분기 없이 처리",
+      },
+      {
+        caseName: "위→아래 1D 덮어쓰기 함정",
+        sampleInput: "동일 행 순방향 갱신 시",
+        handling: "위→아래는 j 역순 필수, 아래→위는 j 순방향이 안전",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "초기화 · 바닥 행(i=4) 복사",
+        arrayTitle: "삼각형 행 진행 (아래 → 위 1D DP)",
+        items: [
+          { value: "r0:[7]", state: "idle" },
+          { value: "r1:[3,8]", state: "idle" },
+          { value: "r2:[8,1,0]", state: "idle" },
+          { value: "r3:[2,7,4,4]", state: "idle" },
+          { value: "r4:[4,5,2,6,5]", state: "active" },
+        ],
+        mapState: [
+          { key: "dp[0]", count: 4 },
+          { key: "dp[1]", count: 5 },
+          { key: "dp[2]", count: 2 },
+          { key: "dp[3]", count: 6 },
+          { key: "dp[4]", count: 5 },
+        ],
+        note: "원본 triangle 보존을 위해 마지막 행을 1D 배열 dp[0..4]에 복사",
+      },
+      {
+        step: 2,
+        label: "i = 3 · [2, 7, 4, 4] 상향 갱신",
+        arrayTitle: "삼각형 행 진행 (아래 → 위 1D DP)",
+        items: [
+          { value: "r0:[7]", state: "idle" },
+          { value: "r1:[3,8]", state: "idle" },
+          { value: "r2:[8,1,0]", state: "idle" },
+          { value: "r3:[2,7,4,4]", state: "active" },
+          { value: "r4:[4,5,2,6,5]", state: "done" },
+        ],
+        mapState: [
+          { key: "dp[0]", count: 7, delta: "inc" },
+          { key: "dp[1]", count: 12, delta: "inc" },
+          { key: "dp[2]", count: 10, delta: "inc" },
+          { key: "dp[3]", count: 10, delta: "inc" },
+        ],
+        note: "2+max(4,5)=7, 7+max(5,2)=12, 4+max(2,6)=10, 4+max(6,5)=10",
+      },
+      {
+        step: 3,
+        label: "i = 2 · [8, 1, 0] 상향 갱신",
+        arrayTitle: "삼각형 행 진행 (아래 → 위 1D DP)",
+        items: [
+          { value: "r0:[7]", state: "idle" },
+          { value: "r1:[3,8]", state: "idle" },
+          { value: "r2:[8,1,0]", state: "active" },
+          { value: "r3:[2,7,4,4]", state: "done" },
+          { value: "r4:[4,5,2,6,5]", state: "done" },
+        ],
+        mapState: [
+          { key: "dp[0]", count: 20, delta: "inc" },
+          { key: "dp[1]", count: 13, delta: "inc" },
+          { key: "dp[2]", count: 10, delta: "zero" },
+        ],
+        note: "8+max(7,12)=20, 1+max(12,10)=13, 0+max(10,10)=10",
+      },
+      {
+        step: 4,
+        label: "i = 1 · [3, 8] 상향 갱신",
+        arrayTitle: "삼각형 행 진행 (아래 → 위 1D DP)",
+        items: [
+          { value: "r0:[7]", state: "idle" },
+          { value: "r1:[3,8]", state: "active" },
+          { value: "r2:[8,1,0]", state: "done" },
+          { value: "r3:[2,7,4,4]", state: "done" },
+          { value: "r4:[4,5,2,6,5]", state: "done" },
+        ],
+        mapState: [
+          { key: "dp[0]", count: 23, delta: "inc" },
+          { key: "dp[1]", count: 21, delta: "inc" },
+        ],
+        note: "3+max(20,13)=23, 8+max(13,10)=21",
+      },
+      {
+        step: 5,
+        label: "i = 0 · 꼭대기 [7] 합산 → 30 반환",
+        arrayTitle: "최대 경로 합 dp[0] = 30 확정",
+        items: [
+          { value: "r0:[7]", state: "done" },
+          { value: "r1:[3,8]", state: "done" },
+          { value: "r2:[8,1,0]", state: "done" },
+          { value: "r3:[2,7,4,4]", state: "done" },
+          { value: "r4:[4,5,2,6,5]", state: "done" },
+        ],
+        mapState: [{ key: "dp[0]", count: 30, delta: "remain" }],
+        note: "7 + max(23, 21) = 30 확정 · 경계 분기 없이 dp[0] 즉시 반환",
+      },
+    ],
     signature: {
       java: "int solve(int[][] triangle)",
       python: "def solve(triangle: list[list[int]]) -> int:",
@@ -108,8 +236,22 @@ export const problem: AlgorithmProblemDetail = {
         "`dfs(i, j) = triangle[i][j] + max(dfs(i+1, j), dfs(i+1, j+1))` 재귀식에 `memo[i][j]`를 캐싱합니다.",
       interviewScript:
         "가장 직관적으로 점화식을 옮긴 Top-Down 메모이제이션입니다. 시간복잡도는 O(H²)로 통과하지만, H=500일 때 재귀 호출 스택 500단계와 O(H²) 메모 테이블이 필요하므로 반복문 기반 1D DP로 공간과 호출 오버헤드를 줄이겠습니다.",
-      pros: ["점화식 정의가 그대로 코드로 드러남"],
-      cons: ["재귀 호출 오버헤드 및 O(H²) 메모리 사용"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "O(H²) 메모 테이블과 최대 깊이 H 재귀 콜스택 오버헤드가 동시에 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "재귀 호출을 제거하고 아랫행만 참조하는 Bottom-Up 1D 롤링 DP로 공간 축소.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(H²) 시간·공간으로 H≤500 통과 · 점화식 원형 설명용 기준선으로 활용.",
+        },
+      ],
+      pros: ["직관적 점화식: 재귀 정의가 코드로 그대로 드러나 이해가 쉬움"],
+      cons: ["공간·스택 부담: O(H²) 테이블 할당과 재귀 호출 오버헤드 동반"],
       snippetLang: "python",
       snippetCode: `@lru_cache(None)
 def dfs(i, j):
@@ -128,8 +270,25 @@ def dfs(i, j):
         "위 행부터 아래 행으로 내려오며 좌측 끝(`j=0`), 우측 끝(`j=i`), 내부(`1..i-1`)를 나누어 누적 최댓값을 구한 뒤 마지막 행의 `max`를 반환합니다.",
       interviewScript:
         "재귀 스택을 없애고 반복문으로 바꾼 2D Bottom-Up DP입니다. 경로 복원(실제 어떤 숫자를 밟았는지 역추적)이 필요하다면 2D 테이블을 남겨야 하지만, 최댓값만 반환하면 되므로 공간을 O(H)로 줄일 수 있습니다.",
-      pros: ["경로 역추적이 필요할 때 바로 활용 가능", "원본 배열 보존"],
-      cons: ["양 끝(j=0, j=i) 경계 분기 필요 및 O(H²) 메모리 할당"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "양 끝단(j=0, j=i) 예외 분기가 필요하고 O(H²) 메모리 및 마지막 max 스캔 요구.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "바닥 행에서 꼭대기로 올라가는 1D 롤링 배열로 전환해 경계 분기·2D 테이블 제거.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(H²) 시간·공간 · Java 0.093 ms / Python 12.75 ms 통과.",
+        },
+      ],
+      pros: [
+        "경로 역추적 가능: 선택한 숫자 경로 복원 요구 시 바로 활용 가능",
+        "원본 불변 보장: 입력 triangle 배열 미변형",
+      ],
+      cons: ["경계 분기·메모리: 양 끝 예외 처리와 O(H²) 배열 할당 필요"],
       snippetLang: "java",
       snippetCode: `dp[i][0] = dp[i - 1][0] + triangle[i][0];
 dp[i][i] = dp[i - 1][i - 1] + triangle[i][i];
@@ -148,12 +307,25 @@ for (int j = 1; j < i; j++) {
         "마지막 행을 복사해 `dp[0..H-1]`로 초기화한 뒤, `H-2`행부터 `0`행까지 거슬러 올라가며 `dp[j] = row[j] + max(dp[j], dp[j+1])`로 제자리 갱신해 `dp[0]`을 반환합니다.",
       interviewScript:
         "삼각형의 바닥 행에서 꼭대기 방향으로 거꾸로 올라가면, 모든 칸이 정확히 두 자식 `dp[j]`와 `dp[j+1]`을 가지므로 양 끝 예외 분기가 완전히 사라집니다. 또한 `j`를 `0`부터 `i`까지 순방향으로 덮어써도 `dp[j+1]`은 아직 아랫행 값 그대로여서 크기 H짜리 1차원 배열 하나만으로 원본을 건드리지 않고 O(H) 공간에 끝납니다.",
-      pros: [
-        "공간복잡도 O(H²) → O(H) (H=500 기준 정수 500개 = 2KB)",
-        "양 끝 경계 if문 완전 제거 및 마지막 max 스캔 불필요(dp[0]이 정답)",
-        "Python 실측 1D DP(6.97 ms)가 2D DP(12.75 ms)보다 1.83x 빠름",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "1D 덮어쓰기로 중간 행 상태가 소실되므로 경로 복원 시 별도 선택 비트 기록 필요.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "바닥 행 복사 후 아래→위 순방향 갱신(`dp[j] = row[j] + max(dp[j], dp[j+1])`).",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(H²) 시간·O(H) 공간(2KB) · Python 1D(6.97 ms)가 2D(12.75 ms)보다 1.83x 빠름.",
+        },
       ],
-      cons: ["최종 합만 반환하므로 구체적 경로 역추적이 필요하면 2D 테이블이나 선택 기록 배열을 추가해야 함"],
+      pros: [
+        "공간 O(H) 절감: H=500 기준 정수 500개(2KB)만 사용, 원본 불변",
+        "분기·스캔 제거: 양 끝 if문 없이 dp[0]에 정답 자동 수렴 (Python 1.83x 가속)",
+      ],
+      cons: ["경로 역추적 불가: 밟은 숫자 경로 출력 시 2D 테이블 또는 선택 비트 기록 추가 필요"],
       snippetLang: "java",
       snippetCode: `int[] dp = triangle[n - 1].clone();
 for (int i = n - 2; i >= 0; i--) {
@@ -357,8 +529,8 @@ return dp[0];`,
         "2D DP(`dp[i][j]`)를 유지한 뒤 위에서 아래로 내려오며 `dp[i+1][j]` vs `dp[i+1][j+1]` 중 더 큰 쪽을 따라가거나, `choice[i][j]` boolean(0: 아래, 1: 오른쪽 아래) 비트셋만 H×H/8 바이트로 저장해 O(H) 복원",
       ],
       answerScript:
-        "1D 롤링 배열은 이전 행의 중간 값을 덮어쓰므로 경로 역추적이 불가능합니다. 따라서 경로 복원이 필요하면 두 가지 중 하나를 선택합니다. 첫째, 2D `dp[i][j]`(아래→위)를 그대로 보관한 뒤 `(0, 0)`에서 시작해 `dp[i+1][j]`와 `dp[i+1][j+1]` 중 큰 쪽으로 H번 내려가는 방식입니다. 둘째, 메모리가 엄격하다면 `dp`는 1D로 유지하되 각 칸에서 왼쪽/오른쪽 자식 중 어디를 골랐는지 1비트(`boolean[H][H]` 또는 BitSet)만 기록해 두어 메모리를 1/32로 줄이면서 경로를 복원하겠습니다.",
-      tradeoffNote: "사전순으로 가장 앞서는 경로 등 타이브레이커가 추가된다면 `>=` 조건에서 왼쪽 자식 우선 여부를 명시해야 합니다.",
+        "1D 롤링 배열은 이전 행을 덮어쓰므로 경로 복원이 불가합니다. 2D `dp[i][j]` 테이블을 유지해 큰 자식 쪽으로 내려가거나, 메모리를 아끼려면 1D 계산 중 선택 방향만 1비트(`boolean[H][H]` 또는 BitSet)로 저장해 O(H)에 복원합니다.",
+      tradeoffNote: "사전순 타이브레이커가 추가되면 `>=` 비교에서 왼쪽 자식 우선 여부를 명시해야 합니다.",
     },
     {
       id: "fu-2-k-th-path",
@@ -371,8 +543,8 @@ return dp[0];`,
         "예산 상한 K가 생기면 당장 큰 값을 골랐다가 나중에 K를 초과할 수 있으므로, `(i, j)` 칸마다 가능한 합 집합(또는 비트셋/boolean DP `dp[j][sum]`)을 관리해야 함",
       ],
       answerScript:
-        "단순 최댓값만 남기는 기존 DP는 깨집니다. 어떤 칸에서 합이 더 큰 경로를 택했다가 바닥 근처에서 예산 K를 초과해 버리면 차선 경로가 필요해지기 때문입니다. 이 경우 상태를 `dp[i][j]`를 단일 정수가 아니라 '도달 가능한 합들의 집합(또는 K 크기의 비트셋)'으로 확장해 O(H² · K / 64) 비트셋 DP로 풀어야 합니다.",
-      tradeoffNote: "만약 합을 특정 모듈러 M으로 나눈 나머지의 최댓값(예: `sum % 10`)을 묻는 경우에도 동일하게 크기 M의 boolean 차원을 상태에 추가합니다.",
+        "큰 합을 택했다가 바닥에서 예산 K를 초과할 수 있어 단순 최댓값 DP는 깨집니다. 상태를 `(i, j)`에서 도달 가능한 합들의 집합(또는 크기 K 비트셋)으로 확장해 O(H²·K/64) 비트셋 DP로 해결해야 합니다.",
+      tradeoffNote: "나머지 최댓값(`sum % M`) 변형 역시 동일하게 크기 M의 boolean 차원을 상태에 추가합니다.",
     },
     {
       id: "fu-3-top-down-vs-bottom-up-1d",
@@ -386,8 +558,8 @@ return dp[0];`,
         "또한 아래→위 방식은 최종 답이 항상 `dp[0]`에 수렴하므로 마지막 max 스캔마저 불필요",
       ],
       answerScript:
-        "1차원 롤링 배열을 쓴다면 아래에서 위로 올라오는 Bottom-Up 방식이 가장 안전하고 코드도 짧습니다. 맨 아랫행으로 `dp`를 초기화한 뒤 위로 올라가며 `dp[j] = triangle[i][j] + Math.max(dp[j], dp[j + 1])`를 왼쪽부터 갱신하면, `dp[j + 1]`은 아직 이전 행(아랫행) 값을 유지하고 있어 덮어쓰기 버그가 나지 않으며 루프 종료 후 `dp[0]`이 곧 정답입니다.",
-      tradeoffNote: "위→아래 방식이 꼭 필요할 때(예: 특정 칸을 반드시 경유하거나 0으로 초기화되는 조건이 있는 변형)에는 반드시 `j`를 내림차순으로 돌려야 합니다.",
+        "아래→위 Bottom-Up 방식이 가장 안전하고 간결합니다. 왼쪽부터 순방향으로 `dp[j] = row[j] + max(dp[j], dp[j+1])`를 갱신해도 `dp[j+1]`은 이전 행 값을 유지하며, 종료 후 마지막 max 스캔 없이 `dp[0]`이 곧 정답입니다.",
+      tradeoffNote: "경유지 제약 등으로 위→아래가 필수면 반드시 `j`를 `i`부터 `0`까지 역순으로 갱신해야 오염을 막습니다.",
     },
   ],
 };

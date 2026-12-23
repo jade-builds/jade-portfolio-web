@@ -43,6 +43,126 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "보트당 최대 2명 탑승 및 무게 제한 limit 조건에서, 정렬 후 최경량·최중량 양끝 투 포인터로 최소 보트 수를 구하는 문제입니다.",
+    specSummary: {
+      goal: "보트당 최대 2명 · 무게 제한 limit 이하로 전원 구출하는 최소 보트 수 반환",
+      input: "몸무게 배열 people (1 ≤ N ≤ 50,000, 40~240kg), limit (40~240)",
+      output: "모든 사람을 구출하는 데 필요한 최소 보트 수 int",
+      keyConstraints: [
+        "1 ≤ N ≤ 50,000",
+        "보트 정원 최대 2명",
+        "40 ≤ w ≤ 240",
+        "limit ≥ max(people)",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 50,000, 치역 W = 201",
+      budget: "O(N²) 불가 · 비교 정렬 ~8×10⁵ 연산",
+      targetComplexity: "O(N log N) 투 포인터 / O(N + W) 계수",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "N=1 최소 경계",
+        sampleInput: "people=[40], limit=40",
+        handling: "while (left <= right)에서 left==right 1회 처리로 1 반환",
+      },
+      {
+        caseName: "전원 2인 동반",
+        sampleInput: "[40, 60, 50, 50], limit=100",
+        handling: "(40,60), (50,50) 매칭으로 최소 2대 반환",
+      },
+      {
+        caseName: "계수 동일 무게 페어링",
+        sampleInput: "left == right, freq[left] = k",
+        handling: "2*left <= limit면 (k+1)/2, 초과면 k대 일괄 정산",
+      },
+      {
+        caseName: "원본 배열 불변성",
+        sampleInput: "Arrays.sort(people) 부수효과",
+        handling: "원본 보존 필요 시 계수 배열(freq[241]) 또는 sorted() 사용",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "정렬 완료 · 양끝 포인터 초기화",
+        arrayTitle: "people 정렬 결과 [50, 50, 70, 80] (limit = 100)",
+        items: [
+          { value: "50", state: "active" },
+          { value: "50", state: "idle" },
+          { value: "70", state: "idle" },
+          { value: "80", state: "active" },
+        ],
+        mapState: [
+          { key: "boats", count: 0, delta: "zero" },
+          { key: "remaining", count: 4 },
+        ],
+        note: "left=0(50), right=3(80) 설정 · 최소+최대 조합부터 확인",
+      },
+      {
+        step: 2,
+        label: "비교 1 · 50 + 80 = 130 > 100 (단독)",
+        arrayTitle: "people 정렬 결과 [50, 50, 70, 80] (limit = 100)",
+        items: [
+          { value: "50", state: "active" },
+          { value: "50", state: "idle" },
+          { value: "70", state: "active" },
+          { value: "80", state: "done" },
+        ],
+        mapState: [
+          { key: "boats", count: 1, delta: "inc" },
+          { key: "remaining", count: 3, delta: "dec" },
+        ],
+        note: "80kg는 최경량 50kg와도 못 타므로 단독 탑승 → right=2",
+      },
+      {
+        step: 3,
+        label: "비교 2 · 50 + 70 = 120 > 100 (단독)",
+        arrayTitle: "people 정렬 결과 [50, 50, 70, 80] (limit = 100)",
+        items: [
+          { value: "50", state: "active" },
+          { value: "50", state: "active" },
+          { value: "70", state: "done" },
+          { value: "80", state: "done" },
+        ],
+        mapState: [
+          { key: "boats", count: 2, delta: "inc" },
+          { key: "remaining", count: 2, delta: "dec" },
+        ],
+        note: "70kg 역시 50kg와 합 120 초과로 단독 탑승 → right=1",
+      },
+      {
+        step: 4,
+        label: "비교 3 · 50 + 50 = 100 ≤ 100 (동반)",
+        arrayTitle: "people 정렬 결과 [50, 50, 70, 80] (limit = 100)",
+        items: [
+          { value: "50", state: "done" },
+          { value: "50", state: "done" },
+          { value: "70", state: "done" },
+          { value: "80", state: "done" },
+        ],
+        mapState: [
+          { key: "boats", count: 3, delta: "inc" },
+          { key: "remaining", count: 0, delta: "zero" },
+        ],
+        note: "50+50 ≤ 100 성립 → 두 명 동반 탑승 (left=1, right=0)",
+      },
+      {
+        step: 5,
+        label: "종료 · left > right 루프 탈출",
+        arrayTitle: "최종 구출 보트 배치 (총 3대)",
+        items: [
+          { value: "50", state: "done" },
+          { value: "50", state: "done" },
+          { value: "70", state: "done" },
+          { value: "80", state: "done" },
+        ],
+        mapState: [
+          { key: "boats", count: 3, delta: "remain" },
+          { key: "paired", count: 1 },
+        ],
+        note: "(50,50), (70), (80) 총 3대의 보트 반환",
+      },
+    ],
     signature: {
       java: "int solve(int[] people, int limit)",
       python: "def solve(people: list[int], limit: int) -> int:",
@@ -111,8 +231,22 @@ export const problem: AlgorithmProblemDetail = {
         "남은 사람 중 한 명을 고르고 `limit - w` 이하이면서 가장 무거운 짝을 방문 배열을 순회해 찾아 제거합니다.",
       interviewScript:
         "단순하게 남은 사람마다 태울 수 있는 가장 무거운 짝을 선형으로 찾으면 O(N²)이 걸려 N=50,000에서 느립니다. 배열을 정렬해 양끝 투 포인터를 쓰면 짝 탐색을 O(1)로 줄여 O(N log N)에 풀 수 있습니다.",
-      pros: ["최대 2인 탑승 직관을 그대로 시뮬레이션"],
-      cons: ["O(N²) 시간복잡도로 N=50,000 최악 케이스에서 병목"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "미탑승자 중 최중량 짝을 매번 선형 탐색해 O(N²) 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "오름차순 정렬 후 최경량(left)과 최중량(right)만 O(1) 비교.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²) 시간 · O(N) 공간이라 N=50,000 제출 불가한 기준선.",
+        },
+      ],
+      pros: ["최대 2인 직관: limit - w 이하 최대 짝 매칭을 단순 시뮬레이션"],
+      cons: ["시간 초과 위험: O(N²) 선형 탐색으로 N=50,000 최악 케이스 병목"],
       snippetLang: "python",
       snippetCode: `# O(N^2) 기준선: 매번 limit - people[i] 이하 최대 짝을 visited 배열로 선형 탐색`,
     },
@@ -127,8 +261,25 @@ export const problem: AlgorithmProblemDetail = {
         "몸무게 오름차순 정렬 후 left=0, right=N-1에서 `people[left] + people[right] <= limit`이면 left++, 항상 right--와 boats++를 수행합니다.",
       interviewScript:
         "보트 정원이 최대 2명이므로, 가장 무거운 right가 가장 가벼운 left와 탈 수 있으면 둘이 같이 태우고(left++, right--), 못 타면 right 혼자 보냅니다(right--). O(N log N)으로 간단하고 실전 코딩테스트에서 가장 깔끔한 표준 풀이입니다.",
-      pros: ["구현이 10줄 내외로 간결하고 버그 여지가 거의 없음", "추가 메모리 거의 0"],
-      cons: ["O(N log N) 정렬 비용 및 원본 배열 순서 변경(in-place sort 사용 시)"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "O(N log N) 비교 정렬 비용과 in-place 정렬 시 원본 배열 변형 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "몸무게 범위가 40~240 고정 정수이므로 계수 배열 빈도 투 포인터로 가속.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N) · 실전 표준 풀이(Java 1.26 ms, Python 5.37 ms).",
+        },
+      ],
+      pros: [
+        "구현 간결성: 10줄 내외 코드로 버그 여지가 거의 없는 표준 풀이",
+        "범용성: 몸무게가 실수이거나 치역 W가 매우 커도 그대로 동작",
+      ],
+      cons: ["정렬·변형 비용: O(N log N) 정렬로 계수 방식 대비 Java 59.05x 느림"],
       snippetLang: "java",
       snippetCode: `Arrays.sort(people);
 int left = 0, right = people.length - 1, boats = 0;
@@ -149,11 +300,25 @@ while (left <= right) {
         "몸무게가 40..240 정수로 제한된다는 점을 이용해 크기 `limit + 1`의 빈도 배열에 카운트한 뒤, 값 도메인(40..limit)에서 양끝 투 포인터로 한 번에 `min(freq[left], freq[right])` 쌍씩 묶어 처리합니다.",
       interviewScript:
         "몸무게가 40부터 240까지만 주어진다는 제약에 주목하면 비교 기반 정렬 O(N log N)을 생략할 수 있습니다. 크기 241의 빈도 배열에 카운트를 누적한 뒤 40..limit 구간에서 투 포인터로 같은 무게 묶음을 한꺼번에 페어링하면 O(N + W) 시간·O(1) 고정 공간으로 동작하며 원본 배열도 건드리지 않습니다.",
-      pros: [
-        "Java 50,000건 기준 정렬 투 포인터(1.26 ms) 대비 59.05x 빠른 0.0214 ms 달성",
-        "Python에서도 6.17x 빠르며, 입력 배열을 전혀 변형하지 않는 순수 함수",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "몸무게에 소수점이 허용되거나 치역 W가 10⁹ 이상이면 적용 불가.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "크기 241 빈도 배열에 집계 후 `min(freq[l], freq[r])` 쌍 일괄 페어링.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N + W) (W≤241) · Java 0.0214 ms(59.05x↑), Python 0.8712 ms(6.17x↑).",
+        },
       ],
-      cons: ["몸무게에 소수점이 허용되거나 치역 W가 매우 커지면(예: 10⁹) 적용 불가 → 접근법 2 사용"],
+      pros: [
+        "비교 정렬 제거: Java 0.0214 ms (59.05x↑), Python 0.8712 ms (6.17x↑) 달성",
+        "원본 배열 보존: 입력 people 배열을 전혀 변형하지 않는 순수 함수",
+      ],
+      cons: ["치역 제약 의존: 실수 몸무게 또는 대규모 치역 W에서는 정렬 투 포인터 필요"],
       snippetLang: "java",
       snippetCode: `int[] freq = new int[limit + 1];
 for (int w : people) freq[w]++;
@@ -416,8 +581,8 @@ public class Solution {
         "오히려 [40, 50, 60, 70], limit=100이면 70은 30 이하가 없어 단독, 60은 40과 묶이고 50 단독 → 두 전략 모두 같음. 단, 최경량(L)을 쓰는 쪽이 L+R ≤ limit 여부만 보면 되어 O(1)에 결정 가능!",
       ],
       answerScript:
-        "정원이 최대 2명이기 때문에 보트 한 대에서 절약할 수 있는 인원은 정확히 1명입니다. R이 L과도 탈 수 있으면, R을 더 무거운 X와 짝짓는 대신 L과 짝지어 주면 남은 풀에 X가 아니라 L보다 큰 X가 남는데? 잠깐만요: 남은 쪽에 더 '작은' L이 남아야 다음 무거운 사람이 탈 확률이 올라가지 않나요? 맞습니다! 만약 [40, 50, 55, 60] limit=100이라면 60+40=100, 남은 50+55=105(2대, 총 3대) vs 60은 X=50과 못 타고 40과만 탑니다. 반대로 [30, 50, 50, 70] limit=100이라면 70+30=100, 50+50=100(2대)! 만약 60과 40, 50이 모두 탈 수 있는 [40, 50, 55, 59] limit=100이라면 59+40=99, 50+55=105(3대) vs 59+40 외에 59는 50과 못 탐. 그렇다면 [40, 45, 55, 60] limit=100에서는 60+40=100, 45+55=100(2대)! 60이 45와 못 타니 유일하고, 55와 짝지을 수 있는 [40, 45, 55, 55] limit=100에서는 55+45=100, 40+55=95(2대) 및 55+40=95, 45+55=100(2대)로 결국 보트 수는 항상 같습니다! 따라서 항상 left(최경량)를 매칭하는 투 포인터가 구현도 O(1)이면서 최적을 보장합니다.",
-      tradeoffNote: "Exchange Argument: R이 L과 탈 수 있을 때, 최적해에서 R이 X(≥ L)와 탔고 L이 Y와 탔다면 (R, L)과 (X, Y)로 바꿀 때 L+R ≤ limit이고 X+Y가 100 초과일 위험이? 아니, X ≥ L이고 R ≥ Y이므로 L+Y ≤ X+Y ≤ limit입니다! 따라서 교환해도 항상 성립합니다.",
+        "보트 정원이 최대 2명이므로 한 대에서 절약할 수 있는 인원은 항상 1명뿐입니다. 만약 최적해에서 R이 L보다 무거운 X(≥ L)와 탔고 L이 Y와 탔다면, `L + R ≤ limit`이고 `L + Y ≤ X + Y ≤ limit`이므로 `(R, L)`과 `(X, Y)`로 교환해도 유효성이 깨지지 않아 항상 최경량 L과 매칭해도 최적입니다.",
+      tradeoffNote: "따라서 매번 `limit - R` 이하 최댓값을 이진 탐색할 필요 없이 `left` 포인터만 O(1)로 확인하면 됩니다.",
     },
     {
       id: "fu-2-unlimited-capacity",
@@ -431,8 +596,8 @@ public class Solution {
         "N이 작으면 비트마스크 DP(O(N · 2^N)) 또는 백트래킹 + First-Fit Decreasing(FFD) 휴리스틱 적용",
       ],
       answerScript:
-        "정원 제한이 사라지면 단순 투 포인터는 실패하고 유명한 NP-hard 문제인 Bin Packing이 됩니다. 예를 들어 limit=120에 [40, 40, 40, 60, 60]이 있으면 40 세 개를 한 배에, 60 두 개를 한 배에 태워 2대면 되지만, 양끝(40+60)을 먼저 짝지으면 보트가 3대로 늘어납니다. 따라서 N≤20 수준의 소규모라면 비트마스크 DP O(N·2^N)로 정확한 해를 구하고, 대규모라면 내림차순 최초 적합(First-Fit Decreasing) 같은 근사 알고리즘을 선택해야 합니다.",
-      tradeoffNote: "면접에서 탐욕 문제의 조건('최대 2명')을 짚고 넘어가는 것만으로도 문제 구조 파악 능력을 높게 평가받습니다.",
+        "정원 제한이 사라지면 단순 투 포인터는 실패하고 NP-hard 문제인 Bin Packing이 됩니다. 예컨대 `limit=120`에서 `[40, 40, 40, 60, 60]`은 2대면 충분하지만 양끝(40+60)을 먼저 묶으면 3대가 됩니다. 소규모 N≤20은 비트마스크 DP `O(N·2^N)`, 대규모는 First-Fit Decreasing 휴리스틱으로 접근해야 합니다.",
+      tradeoffNote: "면접에서 탐욕 정당성의 핵심 전제('최대 2명 정원')가 깨질 때 Bin Packing으로 전환됨을 짚는 것이 중요합니다.",
     },
     {
       id: "fu-3-counting-sort-o-n",
@@ -446,8 +611,8 @@ public class Solution {
         "`l < r`일 때는 `min(counts[l], counts[r])` 쌍을 한 번에 처리할 수도 있어 실제 투 포인터 루프가 최대 W = 200회만 회전",
       ],
       answerScript:
-        "몸무게 범위가 40~240의 201개 정수뿐이므로 크기 241의 `counts` 배열에 빈도를 세면 입력 크기와 무관하게 정렬이 O(N)으로 끝납니다. 이후 `l = 40`, `r = 240` 두 포인터로 짝을 지을 때 `l + r <= limit`이면 `pair = min(counts[l], counts[r])`명씩 한 번에 보트에 태워 차감하고, `l == r`에 도달하면 `2 * l <= limit`인지에 따라 `(counts[l] + 1) / 2` 또는 `counts[l]`을 더해 종료하면 루프가 최대 201번만 도는 엄밀한 `O(N + W)`가 됩니다.",
-      tradeoffNote: "이 최적화는 '원본 배열 수정 금지' 조건이 있을 때도 크기 241의 고정 배열(`~1 KB`)만 추가로 사용하므로 메모리 효율도 뛰어납니다.",
+        "몸무게 치역이 40~240의 201개 정수뿐이므로 크기 241의 `freq` 배열에 빈도를 세면 O(N)에 정렬 효과가 끝납니다. 이후 40..limit 범위에서 `min(freq[l], freq[r])` 쌍씩 일괄 처리하고 `l == r`일 때 `(freq[l] + 1) / 2`로 정산하면 루프가 최대 201회만 도는 엄밀한 `O(N + W)`가 됩니다.",
+      tradeoffNote: "크기 241 고정 배열(~1KB)만 추가로 사용하므로 원본 배열 보존이 필요할 때도 메모리·속도 모두 최적입니다.",
     },
   ],
 };

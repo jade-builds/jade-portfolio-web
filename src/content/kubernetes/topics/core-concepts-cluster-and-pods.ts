@@ -10,6 +10,20 @@ export const CORE_CONCEPTS_CLUSTER_AND_PODS: K8sTopicDetail = {
   estimatedMinutes: 10,
   preWatchSummary:
     "Kubernetes 컴포넌트들은 서로 직접 대화하지 않습니다. 오직 `kube-apiserver` 창구만 거쳐 `etcd`의 상태를 읽고 바꿉니다. 사용자가 `Pod`를 요청하면 스케줄러가 노드를 고르고 `kubelet`이 실제 컨테이너를 띄웁니다. `Pod`는 네트워크 IP와 볼륨을 공유하며 언제든 교체되는 최소 실행 단위입니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "모든 컴포넌트는 `kube-apiserver`만 거쳐 `etcd` 상태를 읽고 씁니다. `Pod`는 IP와 볼륨을 공유하는 최소 실행 단위입니다.",
+    },
+    {
+      label: "트래픽 흐름",
+      text: "`etcd` 저장 후 `kube-scheduler`가 노드를 고르고 `kubelet`+`CRI`가 컨테이너를 띄웁니다. `kube-proxy`는 `Service` 라우팅을 갱신합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "YAML은 `--dry-run=client -o yaml`로 뽑고, 기동 전 실패는 `describe`, 실행 후 종료는 `logs --previous`부터 확인합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "control-plane-list-watch",
@@ -18,12 +32,12 @@ export const CORE_CONCEPTS_CLUSTER_AND_PODS: K8sTopicDetail = {
       oneLineDef:
         "모든 컴포넌트는 `kube-apiserver`의 `List-Watch` 알림만 보고 각자 할 일을 처리해 `etcd`에 기록된 목표 상태를 맞춥니다.",
       whyItExists:
-        "컴포넌트끼리 직접 통신하면 한 노드의 장애나 네트워크 단절이 전체로 번지고 클러스터 상태가 쉽게 어긋납니다. 단일 API 창구와 분산 저장소를 거치지 않으면 재시작 후 작업을 안전하게 이어갈 수 없습니다.",
+        "직접 통신하면 장애가 전체로 번지고 상태가 쉽게 어긋납니다. 단일 API 창구와 저장소 없이는 재시작 후 안전하게 이어갈 수 없습니다.",
       howItWorks: [
-        "1단계 — 요청 검증 및 저장: `kubectl` 요청이 `kube-apiserver`의 인증·검증을 통과하면 `resourceVersion` 번호와 함께 `etcd`에 기록됩니다.",
-        "2단계 — 초기 목록 적재 (`LIST`): 스케줄러·컨트롤러·`kubelet`은 기동 시 필요한 리소스 전체를 한 번 조회하고 마지막 `resourceVersion`을 저장합니다.",
-        "3단계 — 변경 스트림 구독 (`WATCH`): 이후 HTTP 연결을 유지한 채 추가·수정·삭제 이벤트만 실시간으로 전달받아 전체 재조회 부하를 없앱니다.",
-        "4단계 — 상태 보정 및 배치: 어긋난 개수는 컨트롤러가 복구하고, 미배정 `Pod`는 스케줄러가 노드를 골라 `spec.nodeName`을 채웁니다.",
+        "1단계 — 요청 검증 및 저장 (kube-apiserver): 인증·검증을 통과한 요청을 `resourceVersion`과 함께 `etcd`에 기록합니다.",
+        "2단계 — 초기 목록 적재 (LIST): 스케줄러·컨트롤러·`kubelet`이 전체 목록과 최신 `resourceVersion`을 1회 조회합니다.",
+        "3단계 — 변경 스트림 구독 (WATCH): HTTP 연결을 유지한 채 변경 이벤트만 받아 재조회 부하를 없앱니다.",
+        "4단계 — 상태 보정 및 배치 (Scheduler · Controller): 개수 차이는 컨트롤러가 복구하고, 미배정 `Pod`는 스케줄러가 `spec.nodeName`을 채웁니다.",
       ],
       comparison: {
         title: "`Control Plane` 4대 컴포넌트 책임과 연동 기준",
@@ -61,12 +75,12 @@ export const CORE_CONCEPTS_CLUSTER_AND_PODS: K8sTopicDetail = {
       oneLineDef:
         "배정된 `Pod`를 받아 실제 컨테이너를 띄우는 일은 `kubelet`과 `CRI`가 맡고, `Service` 트래픽을 살아 있는 `Pod` IP로 연결하는 일은 `kube-proxy`가 맡습니다.",
       whyItExists:
-        "실행 계층이 특정 컨테이너 엔진이나 네트워크 장비에 묶이면 런타임 교체나 트래픽 분산 시 노드 전체가 병목에 빠집니다. 표준 실행 인터페이스와 분산 라우팅 규칙이 없으면 클러스터 확장이 어렵습니다.",
+        "특정 엔진이나 네트워크 장비에 묶이면 런타임 교체·확장 시 병목이 생깁니다. 표준 인터페이스와 분산 라우팅이 필요합니다.",
       howItWorks: [
-        "1단계 — `PodSpec` 수신: 각 노드의 `kubelet`이 자기 노드 이름과 일치하는 `Pod`나 `/etc/kubernetes/manifests/`의 `Static Pod`를 읽습니다.",
-        "2단계 — 컨테이너·네트워크 기동: `kubelet`이 `CRI` 런타임에 이미지 다운로드와 실행을 지시하고 `CNI`가 `Pod` IP를 할당합니다.",
-        "3단계 — 헬스체크 및 보고: `kubelet`이 `Probe` 상태와 자원을 주기적으로 보고하고 프로세스 종료 시 `restartPolicy`에 따라 복구합니다.",
-        "4단계 — 라우팅 규칙 갱신: `kube-proxy`가 `EndpointSlice` 변화를 감지해 노드 커널의 `iptables` 또는 `IPVS` 규칙을 업데이트합니다.",
+        "1단계 — PodSpec 수신 (kubelet): 배정된 `Pod`와 `/etc/kubernetes/manifests/`의 `Static Pod`를 읽습니다.",
+        "2단계 — 컨테이너·IP 기동 (CRI · CNI): `CRI`가 이미지 풀·실행을, `CNI`가 `Pod` IP 할당을 맡습니다.",
+        "3단계 — 헬스체크 및 복구 (kubelet): `Probe` 상태와 자원을 보고하고 종료 시 `restartPolicy`대로 복구합니다.",
+        "4단계 — 라우팅 규칙 갱신 (kube-proxy): `EndpointSlice` 변화를 감지해 커널 `iptables`/`IPVS` 규칙을 갱신합니다.",
       ],
       comparison: {
         title: "`Worker Node` 실행 계층 3요소 비교",
@@ -99,12 +113,12 @@ export const CORE_CONCEPTS_CLUSTER_AND_PODS: K8sTopicDetail = {
       oneLineDef:
         "`Pod`는 숨겨진 `pause` 컨테이너가 확보한 네트워크와 볼륨을 여러 앱 컨테이너가 함께 나눠 쓰는 최소 논리 호스트입니다.",
       whyItExists:
-        "로그 수집기나 설정 동기화 도구를 앱 이미지 하나에 우겨 넣으면 빌드와 장애 복구가 뒤엉킵니다. 별도 컨테이너를 같은 `Pod`에 묶지 못하면 `localhost` 통신과 파일 공유 없이 무거운 네트워크 호출을 감수해야 합니다.",
+        "보조 도구를 앱 이미지에 합치면 빌드와 복구가 뒤엉킵니다. 같은 `Pod`로 묶으면 `localhost`와 볼륨을 가볍게 공유합니다.",
       howItWorks: [
-        "1단계 — `pause` 선행 기동: 런타임이 앱보다 먼저 `pause` 컨테이너를 띄워 네트워크·IPC 공간을 잡으므로 앱이 재시작해도 `Pod` IP가 유지됩니다.",
-        "2단계 — 단일 IP 및 `localhost` 공유: `CNI`가 `pause`에 IP를 붙이면 같은 `Pod` 컨테이너들이 공유하며, 동일 포트를 둘 이상 열면 충돌합니다.",
-        "3단계 — 볼륨 연결: 기본 격리된 컨테이너 파일시스템에 공용 `Volume`을 마운트해 로그나 설정 파일을 주고받습니다.",
-        "4단계 — `Init`·`Sidecar` 기동: `initContainers`가 순차 완료(`exit 0`)되면 메인 앱이 뜨며, 상주 옵션 시 함께 돕니다.",
+        "1단계 — 샌드박스 선행 기동 (pause): 네트워크·IPC 공간을 먼저 잡아 앱 재시작에도 `Pod` IP를 지킵니다.",
+        "2단계 — 단일 IP 공유 (CNI): 같은 `Pod` 컨테이너는 `localhost`로 통신하며 동일 포트는 충돌합니다.",
+        "3단계 — 공용 볼륨 연결 (Volume): 격리된 파일시스템에 볼륨을 마운트해 로그·설정을 주고받습니다.",
+        "4단계 — 초기화·사이드카 (initContainers): `exit 0`까지 순차 실행되며 `restartPolicy: Always` 시 함께 돕니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -143,12 +157,12 @@ export const CORE_CONCEPTS_CLUSTER_AND_PODS: K8sTopicDetail = {
       oneLineDef:
         "`Pod` 전체 상태(`status.phase`)와 개별 컨테이너 상태(`Waiting`·`Running`·`Terminated`)를 구분해야 `describe`를 볼지 `logs --previous`를 볼지 바로 정할 수 있습니다.",
       whyItExists:
-        "`kubectl get pod`의 `STATUS` 열은 여러 실패 원인을 한 단어로 줄여 보여줍니다. 컨테이너 생성 전 실패인지 실행 직후 종료인지 구분하지 못하면 비어 있는 `logs`만 뒤지다 대응 골든타임을 놓칩니다.",
+        "`STATUS` 열은 여러 원인을 한 단어로 요약합니다. 기동 전 실패인지 실행 후 종료인지 갈라야 헛도는 점검을 줄입니다.",
       howItWorks: [
-        "1단계 — `Pending` 대기: API 서버에 등록된 뒤 노드 배정 전이나 이미지 다운로드가 끝날 때까지 머무는 초기 상태입니다.",
-        "2단계 — `Waiting` → `Running`: 노드에 배치된 컨테이너가 이미지 풀·재시작 대기를 거쳐 프로세스 실행(`Running`) 상태로 진입합니다.",
-        "3단계 — `Terminated` 코드 기록: 프로세스가 종료되면 `0`(정상), `1`(앱 오류), `127`(명령 없음), `137`(OOM), `143`(SIGTERM)이 남습니다.",
-        "4단계 — 최종 `Phase` 수렴: 일회성 작업이 모두 성공하면 `Succeeded`, 하나라도 실패하면 `Failed`, 노드 통신 두절 시 `Unknown`이 됩니다.",
+        "1단계 — Pending 대기 (Scheduler): API 등록 후 노드 배정 전이나 이미지 풀 완료 전 상태입니다.",
+        "2단계 — Waiting → Running (kubelet · CRI): 이미지 풀·재시작 대기를 지나 프로세스가 실행됩니다.",
+        "3단계 — Terminated 기록 (Exit Code): `0`(정상), `1`(앱 오류), `127`(명령 없음), `137`(OOM), `143`(SIGTERM)을 남깁니다.",
+        "4단계 — 최종 Phase 수렴 (Pod Phase): 성공 시 `Succeeded`, 실패 시 `Failed`, 통신 두절 시 `Unknown`이 됩니다.",
       ],
       comparison: {
         title: "대표 `Pod` 장애 상태별 발생 시점과 1순위 진단 명령",
@@ -200,41 +214,67 @@ export const CORE_CONCEPTS_CLUSTER_AND_PODS: K8sTopicDetail = {
   class Fail warn`,
   diagramCaption:
     "모든 요청은 kube-apiserver를 거쳐 etcd에 기록되며, 각 컴포넌트는 Watch 알림을 받아 Pod를 배치하고 실행합니다.",
+  triageTable: [
+    {
+      symptom: "`Pending`",
+      stage: "노드 배정 전",
+      command: "kubectl describe pod <name>",
+      cause: "CPU·메모리 부족, `Taint` 미허용, 미연결 `PVC` — `Events` 확인",
+    },
+    {
+      symptom: "`ImagePullBackOff`",
+      stage: "Waiting · 이미지 풀",
+      command: "kubectl describe pod <name>",
+      cause: "태그 오타, `imagePullSecrets` 누락 (`logs`는 비어 있음)",
+    },
+    {
+      symptom: "`CrashLoopBackOff`",
+      stage: "Running → 종료 반복",
+      command: "kubectl logs <name> --previous",
+      cause: "앱 오류, 잘못된 `command`/`args`, `OOMKilled`(`137`) 여부 확인",
+    },
+    {
+      symptom: "`CreateContainerConfigError`",
+      stage: "Waiting · 설정 주입 전",
+      command: "kubectl describe pod <name>",
+      cause: "참조한 `ConfigMap`·`Secret` 또는 필수 키 누락",
+    },
+  ],
   coreConcepts: [
     {
-      title: "1. 컨트롤 플레인 단일 창구 체크포인트",
-      summary: "모든 제어 흐름이 `kube-apiserver`와 `etcd`를 거치는지 점검합니다.",
+      title: "1. 컨트롤 플레인 단일 창구",
+      summary: "모든 제어 흐름이 `kube-apiserver`와 `etcd`를 거치는지 확인합니다.",
       bullets: [
-        "직접 통신 없이 `kube-apiserver`의 `List-Watch` 이벤트만 구독",
-        "`etcd`는 `kube-apiserver`만 접근하며 정기 스냅샷 백업 필수",
-        "신규 `Pod` 배정은 `kube-scheduler`, 개수 유지는 컨트롤러가 담당",
+        "`List-Watch`: 직접 통신 없이 `kube-apiserver` 이벤트만 구독",
+        "`etcd` 접근: `kube-apiserver`만 허용하며 정기 스냅샷 필수",
+        "역할 분리: 배정은 `kube-scheduler`, 복구는 컨트롤러 담당",
       ],
     },
     {
-      title: "2. `Worker Node` 실행 계층 체크포인트",
-      summary: "노드 내부에서 `Pod`와 `Service` 트래픽이 동작하는 핵심 기준입니다.",
+      title: "2. `Worker Node` 실행 계층",
+      summary: "노드 내부에서 `Pod`와 `Service` 트래픽이 동작하는 기준입니다.",
       bullets: [
-        "`kubelet`이 `CRI`로 컨테이너를 띄우고 `Static Pod` 경로도 직접 감시",
-        "`Pod` 내 컨테이너는 `Pod` IP·`Volume`을 공유하나 동일 포트 중복 불가",
-        "`kube-proxy`가 `EndpointSlice`를 감시해 `ClusterIP` 라우팅 규칙 갱신",
+        "`kubelet`: `CRI`로 컨테이너를 띄우고 `Static Pod` 경로도 감시",
+        "`Pod` 공유: IP·`Volume`은 공유하나 동일 포트 중복 불가",
+        "`kube-proxy`: `EndpointSlice` 변화로 `ClusterIP` 규칙 갱신",
       ],
     },
     {
-      title: "3. 명령형 초안 생성 고속 루틴",
-      summary: "빈 파일에 YAML을 처음부터 쓰지 않고 CLI 뼈대로 속도를 높입니다.",
+      title: "3. 명령형 YAML 고속 루틴",
+      summary: "빈 YAML을 직접 쓰지 않고 CLI 뼈대로 작성 속도를 높입니다.",
       bullets: [
-        "모든 매니페스트는 `apiVersion`·`kind`·`metadata`·`spec` 4대 키로 시작",
-        "`kubectl run --dry-run=client -o yaml > pod.yaml`로 초안 생성 후 `apply`",
-        "스펙이 헷갈리면 `kubectl explain pod.spec.containers --recursive` 조회",
+        "4대 필수 키: `apiVersion`·`kind`·`metadata`·`spec` 구조 고정",
+        "초안 생성: `--dry-run=client -o yaml > pod.yaml` 후 `apply`",
+        "스키마 조회: `kubectl explain pod.spec.containers --recursive`",
       ],
     },
     {
-      title: "4. `Pod` 장애 10초 트리아지 체크포인트",
-      summary: "컨테이너 생성 전인지 실행 후 종료인지에 따라 명령을 바로 고릅니다.",
+      title: "4. 불변 필드 수정 & 종료 코드",
+      summary: "장애 진단 표 외에 실행 중 `Pod`를 수정할 때 꼭 챙길 규칙입니다.",
       bullets: [
-        "`Pending`·`ImagePullBackOff`·`CreateContainerConfigError`: `describe` `Events`",
-        "`CrashLoopBackOff`·`OOMKilled`: `logs --previous` 및 `Exit Code`(`137`/`127`)",
-        "불변 필드 수정은 `get -o yaml` 편집 후 `kubectl replace --force -f` 실행",
+        "불변 스펙: `image` 외 변경은 `get -o yaml` 후 `replace --force -f`",
+        "`Exit 137 / 127`: 메모리 상한 초과(OOM) / 실행 명령 미존재",
+        "네임스페이스: 생성·조회 명령마다 `-n <ns>` 지정 여부 점검",
       ],
     },
   ],
@@ -243,8 +283,22 @@ export const CORE_CONCEPTS_CLUSTER_AND_PODS: K8sTopicDetail = {
       id: "cluster-inspect-commands",
       title: "클러스터 구성요소 및 스펙 즉시 파악",
       description:
-        "새 클러스터에 접속했을 때 노드 상태, `kube-system` 파드, 리소스 필드 구조를 5초 만에 확인하는 명령입니다.",
+        "새 클러스터 접속 시 노드 상태, `kube-system` 파드, 필드 구조를 5초 안에 확인합니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl cluster-info",
+          note: "API 서버 엔드포인트와 `CoreDNS` 정상 동작 확인",
+        },
+        {
+          token: "get nodes -o wide",
+          note: "노드 상태·내부 IP·OS·컨테이너 런타임 버전 조회",
+        },
+        {
+          token: "kubectl explain --recursive",
+          note: "웹 문서 없이 API 스키마 필드 계층 즉시 출력",
+        },
+      ],
       code: `# 클러스터 API 엔드포인트 및 CoreDNS 확인
 kubectl cluster-info
 
@@ -261,8 +315,22 @@ kubectl explain pod.spec.containers --recursive | head -n 40`,
       id: "pod-dry-run-generate",
       title: "명령형 + --dry-run=client 로 Pod YAML 빠르게 생성",
       description:
-        "이미지, 포트, 환경변수, 실행 커맨드를 CLI 옵션으로 넘겨 YAML 뼈대를 만든 뒤 `kubectl apply` 하는 흐름입니다.",
+        "CLI 옵션으로 YAML 뼈대를 뽑아 수정한 뒤 `kubectl apply` 하는 고속 루틴입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--dry-run=client -o yaml",
+          note: "클러스터에 생성하지 않고 YAML 초안만 표준 출력",
+        },
+        {
+          token: "--restart=Never",
+          note: "단발성 `Pod` 매니페스트로 고정 생성",
+        },
+        {
+          token: '-- /bin/sh -c "..."',
+          note: "옵션 종료 후 컨테이너 실행 커맨드 전달",
+        },
+      ],
       code: `# 기본 Pod YAML 뼈대 생성 (클러스터에 실제 생성되지 않음)
 kubectl run web --image=nginx:1.27 --port=80 \\
   --env="ENV=dev" --labels="app=web,tier=frontend" \\
@@ -280,8 +348,22 @@ kubectl get pod web -o wide`,
       id: "pod-minimal-manifest",
       title: "CKAD 실전 기준 최소 Pod 매니페스트",
       description:
-        "`apiVersion: v1` 기반 단일 컨테이너 `Pod` 표준 골격입니다. `resources`와 `restartPolicy` 위치를 확인해 두세요.",
+        "`apiVersion: v1` 단일 컨테이너 `Pod` 표준 골격입니다. `resources`·`restartPolicy` 위치를 익혀 두세요.",
       language: "yaml",
+      highlights: [
+        {
+          token: "apiVersion: v1",
+          note: "`Pod`는 코어 API 그룹(`v1`)에 속하는 기본 리소스",
+        },
+        {
+          token: "imagePullPolicy: IfNotPresent",
+          note: "노드 캐시에 이미지가 있으면 재다운로드 생략",
+        },
+        {
+          token: "requests / limits",
+          note: "스케줄링 최소 보장량과 실행 상한선 분리 정의",
+        },
+      ],
       code: `apiVersion: v1
 kind: Pod
 metadata:
@@ -312,8 +394,22 @@ spec:
       id: "pod-debug-triage",
       title: "Pod 장애(CrashLoopBackOff / ImagePullBackOff) 10초 진단",
       description:
-        "증상에 따라 `describe` → `events` → `logs --previous` 순으로 확인하고, 필요 시 임시 `Pod`로 통신을 점검합니다.",
+        "증상별로 `describe` → `events` → `logs --previous` 순으로 점검하고 필요 시 임시 `Pod`를 띄웁니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl describe pod",
+          note: "`Pending`·이미지 풀·설정 오류의 `Events` 확인",
+        },
+        {
+          token: "kubectl logs --previous",
+          note: "`CrashLoopBackOff` 직전 종료 컨테이너 로그 조회",
+        },
+        {
+          token: "--rm -it --restart=Never",
+          note: "종료 즉시 자동 삭제되는 일회성 진단 `Pod` 실행",
+        },
+      ],
       code: `# 1. 전체 상태·재시작 횟수·배치 노드 확인
 kubectl get pods -A -o wide
 
@@ -333,28 +429,24 @@ kubectl run tmp-check --image=busybox:1.36 --rm -it --restart=Never \\
   ],
   examTraps: [
     {
-      trap: "`kubectl run ... -- /bin/sh -c \"sleep 3600\"`에서 `--` 구분자를 빼먹거나 플래그 순서를 뒤집음",
-      reason:
-        "`--` 앞에 적은 `-c` 등은 컨테이너 인자가 아니라 `kubectl run` 옵션으로 해석되어 에러가 납니다.",
-      fix: "모든 `kubectl` 옵션(`--image`, `--restart`, `--dry-run`, `-o yaml`)을 먼저 쓰고 맨 끝에 `--`와 실행 커맨드를 붙이세요.",
+      trap: "`kubectl run` 명령에서 `--` 구분자를 빼먹거나 플래그 순서를 뒤집음",
+      reason: "`--` 앞의 `-c` 등이 컨테이너 인자가 아니라 `kubectl` 옵션으로 해석됩니다.",
+      fix: "`kubectl` 옵션을 먼저 적고 맨 끝에 `-- /bin/sh -c \"...\"`를 붙이세요.",
     },
     {
-      trap: "실행 중인 `Pod`의 `ports`·`env`·`command` 같은 불변 필드를 `kubectl edit`으로 고치려다 실패함",
-      reason:
-        "`Pod`는 `spec.containers[*].image` 등 극히 일부만 수정할 수 있고, 나머지 스펙은 생성 후 변경이 막혀 있습니다.",
-      fix: "`kubectl get pod <name> -o yaml > pod.yaml`로 뽑아 고친 뒤 `kubectl replace --force -f pod.yaml`로 삭제 후 재생성하세요.",
+      trap: "실행 중인 `Pod`의 `ports`·`env`·`command`를 `kubectl edit`으로 수정 시도",
+      reason: "`Pod`는 `image` 등 일부 필드만 수정 가능하며 나머지 스펙은 불변입니다.",
+      fix: "`get -o yaml > pod.yaml` 수정 후 `kubectl replace --force -f pod.yaml`로 재생성하세요.",
     },
     {
-      trap: "`ImagePullBackOff`가 뜬 `Pod`에서 `kubectl logs <pod>`만 반복 실행하며 원인을 못 찾음",
-      reason:
-        "이미지를 받기 전이라 컨테이너가 한 번도 실행되지 않았습니다. 출력 로그 자체가 비어 있습니다.",
-      fix: "`Pending`, `ImagePullBackOff`, `CreateContainerConfigError` 상태에서는 무조건 `kubectl describe pod <name>`의 `Events`부터 읽으세요.",
+      trap: "`ImagePullBackOff` 상태에서 `kubectl logs`만 반복 조회",
+      reason: "이미지 다운로드 전이라 컨테이너가 실행되지 않아 로그가 비어 있습니다.",
+      fix: "`Pending`·`ImagePullBackOff`·`CreateContainerConfigError`는 `describe`의 `Events`부터 읽으세요.",
     },
     {
-      trap: "`-n <namespace>` 없이 `kubectl run`을 실행해 `default` 네임스페이스에 `Pod`를 만듦",
-      reason:
-        "기본 네임스페이스를 따로 바꾸지 않았다면 모든 명령이 `default`로 들어갑니다. 채점은 지정된 네임스페이스만 확인합니다.",
-      fix: "생성 시 `-n <ns>`를 꼭 붙이거나 `metadata.namespace`를 확인한 뒤 `kubectl get pod -n <ns>`로 재검증하세요.",
+      trap: "`-n <namespace>` 없이 `kubectl run`을 실행해 `default`에 생성",
+      reason: "기본 컨텍스트를 바꾸지 않으면 지정 네임스페이스 밖으로 배포됩니다.",
+      fix: "생성 시 `-n <ns>`를 명시하고 `kubectl get pod -n <ns>`로 다시 확인하세요.",
     },
   ],
   watchChecklist: [

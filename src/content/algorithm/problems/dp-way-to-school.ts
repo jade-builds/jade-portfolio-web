@@ -43,6 +43,148 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "m×n 격자에서 물웅덩이를 피해 우·하 이동으로 도달하는 최단 경로 수를 구하며 [x, y]↔[row, col] 좌표 반전과 모듈러가 핵심인 DP 문제입니다.",
+    specSummary: {
+      goal: "집 (1, 1)에서 학교 (m, n)까지 웅덩이를 피해 가는 최단 경로 수 % MOD 반환",
+      input: "가로 m, 세로 n (1 ≤ m, n ≤ 100), 웅덩이 puddles[x, y]",
+      output: "우·하 이동 최단 경로 개수를 1,000,000,007로 나눈 나머지",
+      keyConstraints: [
+        "1 ≤ m, n ≤ 100",
+        "puddles = [열 x, 행 y]",
+        "MOD = 1,000,000,007",
+        "웅덩이 최대 10개",
+      ],
+    },
+    deductionFormula: {
+      constraint: "M, N ≤ 100 (최대 10,000셀)",
+      budget: "10⁴ 연산 수준 · 1ms 미만",
+      targetComplexity: "O(M · N) 시간 · O(M) 공간",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "비대칭 좌표 반전",
+        sampleInput: "m=5, n=2, puddles=[[3,1]]",
+        handling: "p[1]=row(1), p[0]=col(3) 매핑으로 IndexError 방지",
+      },
+      {
+        caseName: "첫 행/첫 열 웅덩이",
+        sampleInput: "puddles=[[1, 2]]",
+        handling: "웅덩이 칸 dp[c]=0 명시로 뒤쪽 경로 수 0 전파",
+      },
+      {
+        caseName: "출발지 완전 차단",
+        sampleInput: "m=3, n=3, [[2,1],[1,2]]",
+        handling: "우·하 인접 2칸이 모두 0으로 막혀 최종 0 반환",
+      },
+      {
+        caseName: "최소 격자 1×1",
+        sampleInput: "m=1, n=1, puddles=[]",
+        handling: "dp[1]=1 기저 조건 유지로 즉시 1 반환",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "초기화 · dp[1] = 1",
+        arrayTitle: "dp[1..4] (1D 롤링 배열)",
+        items: [
+          { value: "1", state: "active" },
+          { value: "0", state: "idle" },
+          { value: "0", state: "idle" },
+          { value: "0", state: "idle" },
+        ],
+        mapState: [
+          { key: "row", count: 1 },
+          { key: "puddles", count: 1 },
+          { key: "dp[4]", count: 0, delta: "zero" },
+        ],
+        note: "1-indexed 패딩 배열 생성 후 시작점 dp[1]=1 설정",
+      },
+      {
+        step: 2,
+        label: "r=1 행 순회 · c=1..4",
+        arrayTitle: "dp[1..4] (1D 롤링 배열)",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "active" },
+        ],
+        mapState: [
+          { key: "row", count: 1, delta: "remain" },
+          { key: "dp[2]", count: 1, delta: "inc" },
+          { key: "dp[4]", count: 1, delta: "inc" },
+        ],
+        note: "1행에는 웅덩이가 없어 오른쪽으로 경로 수 1씩 전파",
+      },
+      {
+        step: 3,
+        label: "r=2, c=2 · 웅덩이 [2, 2] 차단",
+        arrayTitle: "dp[1..4] (1D 롤링 배열)",
+        items: [
+          { value: "1", state: "done" },
+          { value: "0", state: "missing" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "row", count: 2, delta: "inc" },
+          { key: "dp[2]", count: 0, delta: "zero" },
+          { key: "dp[4]", count: 1 },
+        ],
+        note: "blocked[2][2] 감지 → 기존 dp[2]=1을 0으로 덮어써 차단",
+      },
+      {
+        step: 4,
+        label: "r=2, c=3..4 · 우회 전파",
+        arrayTitle: "dp[1..4] (1D 롤링 배열)",
+        items: [
+          { value: "1", state: "done" },
+          { value: "0", state: "missing" },
+          { value: "1", state: "done" },
+          { value: "2", state: "active" },
+        ],
+        mapState: [
+          { key: "row", count: 2 },
+          { key: "dp[3]", count: 1, delta: "remain" },
+          { key: "dp[4]", count: 2, delta: "inc" },
+        ],
+        note: "c=3: 1+0=1, c=4: 1(위)+1(왼)=2 갱신",
+      },
+      {
+        step: 5,
+        label: "r=3, c=1..3 · 3행 누적",
+        arrayTitle: "dp[1..4] (1D 롤링 배열)",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "2", state: "active" },
+          { value: "2", state: "idle" },
+        ],
+        mapState: [
+          { key: "row", count: 3, delta: "inc" },
+          { key: "dp[2]", count: 1, delta: "inc" },
+          { key: "dp[3]", count: 2, delta: "inc" },
+        ],
+        note: "c=2: 0(위)+1(왼)=1, c=3: 1(위)+1(왼)=2 누적",
+      },
+      {
+        step: 6,
+        label: "r=3, c=4 · 학교 (4, 3) 도착",
+        arrayTitle: "dp[1..4] (최종 결과)",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "2", state: "done" },
+          { value: "4", state: "active" },
+        ],
+        mapState: [
+          { key: "row", count: 3 },
+          { key: "dp[4]", count: 4, delta: "inc" },
+          { key: "answer", count: 4, delta: "remain" },
+        ],
+        note: "dp[4] = (2 + 2) % MOD = 4 → 총 4가지 경로 반환",
+      },
+    ],
     signature: {
       java: "int solve(int m, int n, int[][] puddles)",
       python: "def solve(m: int, n: int, puddles: list[list[int]]) -> int:",
@@ -112,8 +254,22 @@ export const problem: AlgorithmProblemDetail = {
         "`(r, c)`에서 학교 `(n, m)`까지 가는 경로 수를 재귀적으로 `dfs(r+1, c) + dfs(r, c+1)`로 구하고 `memo[r][c]`에 캐싱합니다.",
       interviewScript:
         "재귀 함수로 웅덩이·경계 밖이면 0, 도착점이면 1을 반환하고 메모이제이션하면 O(M·N)에 풀 수 있습니다. 하지만 M, N이 커지면 재귀 깊이가 M+N까지 늘어나므로 반복문 2D 또는 1D DP로 바꾸는 것이 실전에서 더 안전합니다.",
-      pros: ["기저 조건(웅덩이=0, 목적지=1)을 직관적으로 표현"],
-      cons: ["재귀 호출 오버헤드 및 O(M·N) 메모 테이블 필요"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "재귀 깊이 M+N 증가 및 Top-Down 호출 스택·메모 테이블 오버헤드 존재.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "좌→우, 위→아래 DAG 순서가 고정이므로 반복문 Bottom-Up DP로 전환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(M·N) 시간·공간 · 기저 조건 직관적 확인용 Baseline.",
+        },
+      ],
+      pros: ["기저 조건 직관성: 웅덩이=0, 목적지=1 조건을 재귀 식으로 단순 표현"],
+      cons: ["호출 스택 부하: 재귀 호출 오버헤드 및 O(M·N) 메모 테이블 할당 필요"],
       snippetLang: "python",
       snippetCode: `def dfs(r, c):
     if r > n or c > m or (r, c) in puddle_set: return 0
@@ -133,8 +289,25 @@ export const problem: AlgorithmProblemDetail = {
         "`dp[n+1][m+1]`을 0으로 초기화하고 `dp[1][1] = 1`을 둔 뒤, 웅덩이가 아닌 모든 `(r, c)`에 대해 `dp[r][c] = (dp[r-1][c] + dp[r][c-1]) % MOD`를 채웁니다.",
       interviewScript:
         "0번 행과 0번 열을 패딩으로 비워 두면 r=1이나 c=1 경계에서도 예외 분기 없이 `dp[r-1][c] + dp[r][c-1]`가 그대로 동작합니다. 웅덩이 칸은 아예 0으로 건너뛰므로 첫 행이나 첫 열 웅덩이 뒤쪽의 전파도 자동으로 0으로 막힙니다.",
-      pros: ["0번 행/열 패딩으로 경계 분기 제거", "좌표 디버깅이 쉬움"],
-      cons: ["O(M·N) 2차원 테이블 할당 필요"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "직전 행만 참조함에도 O(M·N) 전체 2차원 배열 메모리를 할당.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "0번 행·열 패딩으로 경계 분기를 없앤 뒤 1D 롤링 배열로 축소.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(M·N) 시간·공간 · 100×100 기준 Java 0.0991 ms, Python 0.8977 ms.",
+        },
+      ],
+      pros: [
+        "경계 분기 제거: 0번 행·열 패딩으로 r=1, c=1 예외 처리 생략",
+        "디버깅 용이성: 전체 2D 격자 경로 수 상태 검증이 직관적",
+      ],
+      cons: ["불필요한 공간: O(M·N) 2차원 테이블 할당으로 1D 대비 1.08~1.33x 느림"],
       snippetLang: "java",
       snippetCode: `dp[1][1] = 1;
 for (int r = 1; r <= n; r++) {
@@ -155,11 +328,25 @@ for (int r = 1; r <= n; r++) {
         "길이 `m + 1`의 1차원 배열 `dp`를 두고 `dp[1] = 1`로 시작한 뒤, 행 `r = 1..n`, 열 `c = 1..m`을 순회하며 웅덩이면 `dp[c] = 0`, 아니면 `dp[c] = (dp[c] + dp[c-1]) % MOD`로 갱신합니다.",
       interviewScript:
         "2D 테이블에서 `dp[r][c]`를 계산할 때 직전 행의 같은 열(`dp[c]`의 기존 값)과 현재 행의 왼쪽 열(`dp[c-1]`의 갱신된 값)만 필요합니다. 따라서 `dp[m+1]` 1차원 배열 하나로 줄이면 Java와 Python 모두 메모리 할당이 줄고 실측 실행 시간도 빨라집니다.",
-      pros: [
-        "공간복잡도 O(M·N) → O(M)으로 축소 (Java 1.33x, Python 1.08x 빠름)",
-        "1차원 배열 내 캐시 지역성 향상",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "1D 덮어쓰기 시 웅덩이 칸을 `dp[c] = 0`으로 초기화하지 않으면 이전 행 잔존값 오답.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "`dp[c]`(위 칸)와 `dp[c-1]`(왼쪽 칸)만 유지하는 길이 M+1 1D 롤링 배열 적용.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(M·N) 시간 · O(M) 공간으로 Java 1.33x(0.0746 ms), Python 1.08x(0.8325 ms) 가속.",
+        },
       ],
-      cons: ["웅덩이 칸에서 반드시 `dp[c] = 0`으로 명시적 초기화를 잊지 말아야 함(이전 행 값이 남아있을 수 있음)"],
+      pros: [
+        "공간 압축: O(M·N) → O(M) 축소 및 Java 1.33x, Python 1.08x 속도 향상",
+        "캐시 지역성: 단일 1차원 배열 순회로 메모리 접근 효율 극대화",
+      ],
+      cons: ["잔존값 주의: 웅덩이 셀에서 `dp[c] = 0` 명시 초기화 누락 시 오답"],
       snippetLang: "java",
       snippetCode: `int[] dp = new int[m + 1];
 dp[1] = 1;
@@ -375,8 +562,8 @@ for (int r = 1; r <= n; r++) {
         "웅덩이 K개(≤10)와 도착점을 좌표순 정렬한 뒤, `ways[i] = C(p_i) - Σ_{j < i} ways[j] * C(p_j → p_i)`로 O(K²) 만에 계산!",
       ],
       answerScript:
-        "격자가 10만×10만이면 10¹⁰ 셀을 순회할 수 없지만, 웅덩이 수 K가 작다면 조합론 DP로 O(M + N + K²)에 풀 수 있습니다. 먼저 20만까지 팩토리얼과 페르마 소정리 역원을 전처리해 두면 장애물 없는 경로 수를 O(1)에 구합니다. 그다음 웅덩이들과 도착점을 `(x+y)` 순으로 정렬하고, '다른 웅덩이를 전혀 밟지 않고 i번째 웅덩이에 처음 도달하는 경로 수'를 `전체 경로(시작→i) - Σ(이전 웅덩이 j를 처음 밟고 i로 가는 경로)`로 빼주면 K²=100번의 계산만으로 정답을 구합니다.",
-      tradeoffNote: "이것이 백준/AtCoder의 초대형 격자 장애물 경로(Grid 2)의 정석 풀이입니다.",
+        "20만까지 팩토리얼과 페르마 소정리 역원을 전처리해 장애물 없는 구간 경로 수를 이항계수로 O(1)에 구합니다. 이후 웅덩이 K개와 도착점을 `(x+y)` 순으로 정렬해 '이전 웅덩이를 처음 밟고 온 경로'를 포함-배제 DP로 빼면 `O(M + N + K²)`에 해결됩니다.",
+      tradeoffNote: "K=10 이하의 초대형 격자(Grid 2) 문제에서는 셀 단위 O(M·N) DP 대신 조합론 DP가 정석입니다.",
     },
     {
       id: "fu-2-four-directions",
@@ -389,8 +576,8 @@ for (int r = 1; r <= n; r++) {
         "가중치 1 격자이므로 BFS로 최단 거리 `dist[r][c]`를 구하면서, `dist[nr][nc] == dist[r][c] + 1`일 때 `ways[nr][nc] = (ways[nr][nc] + ways[r][c]) % MOD`로 누적",
       ],
       answerScript:
-        "4방향 이동이 허용되면 격자에 사이클이 생겨 위상 정렬 순서(행/열 순회)가 성립하지 않으므로 단순 DP를 쓸 수 없습니다. 대신 최단 경로의 길이가 고정이 아니므로 BFS를 돌리면서 각 셀의 최단 거리 `dist`와 경로 수 `ways`를 함께 관리합니다. 다음 칸을 처음 방문할 때는 `dist`를 갱신하고 `ways`를 그대로 복사하며, 이미 같은 최단 거리(`dist[nr][nc] == dist[r][c] + 1`)로 재도달한 경우에는 큐에 다시 넣지 않고 `ways`만 모듈러 덧셈으로 누적하면 O(M·N)에 풀 수 있습니다.",
-      tradeoffNote: "가중치가 서로 다른 간선이라면 BFS 대신 Dijkstra 최단거리 DAG 위에서 동일하게 `ways`를 누적합니다.",
+        "4방향 이동은 사이클이 발생해 단순 행·열 DP가 불가하므로, BFS로 최단 거리 `dist`와 경로 수 `ways`를 함께 관리합니다. 미방문 칸은 `dist` 갱신 후 `ways`를 복사하고, `dist[nr][nc] == dist[r][c] + 1`로 재도달하면 큐 삽입 없이 `ways`만 모듈러 누적해 O(M·N)에 구합니다.",
+      tradeoffNote: "가중치가 서로 다른 격자라면 BFS 대신 Dijkstra 최단거리 DAG 위에서 동일하게 `ways`를 누적합니다.",
     },
     {
       id: "fu-3-coordinate-swap-and-mod",
@@ -404,8 +591,8 @@ for (int r = 1; r <= n; r++) {
         "두 값 `a, b < MOD`를 더할 때 `a + b`는 최대 `2 * MOD - 2 < 2^31`이므로 `int`로도 오버플로 없이 `(a + b) % MOD` 안전",
       ],
       answerScript:
-        "첫째로 문제의 `m`이 가로(열), `n`이 세로(행)이고 `puddles`도 `[열, 행]`으로 주어지므로 코드 최상단에서 `blocked[y][x] = true`처럼 행·열을 명시적으로 주석과 함께 정규화해야 합니다. 둘째로 격자 경로 수는 `C(200, 100) ≈ 9 × 10^58`에 달해 마지막에 한 번만 나누면 `long`도 오버플로되므로 반드시 매 덧셈마다 `% 1_000_000_007`을 적용해야 합니다.",
-      tradeoffNote: "Java에서 `%` 연산을 피하고 싶다면 `int sum = left + up; if (sum >= MOD) sum -= MOD;` 분기로 대체해 나눗셈 명령어를 줄일 수 있습니다.",
+        "`m`이 열, `n`이 행이고 `puddles`도 `[x, y]` 순서이므로 `blocked[p[1]][p[0]] = true`로 정규화하지 않으면 비대칭 격자에서 `IndexOutOfBounds`나 오답이 납니다. 또한 격자 경로 수는 `long`마저 넘으므로 반드시 매 덧셈마다 `% 1_000_000_007`을 취해야 합니다.",
+      tradeoffNote: "Java에서는 `%` 연산 대신 `int sum = left + up; if (sum >= MOD) sum -= MOD;` 분기로 나눗셈 명령을 줄일 수 있습니다.",
     },
   ],
 };

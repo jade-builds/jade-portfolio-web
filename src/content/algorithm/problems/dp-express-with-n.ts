@@ -43,6 +43,144 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "N을 k번(1≤k≤8) 사용해 만들 수 있는 결과 집합을 dp[k]로 두고 dp[i] × dp[k-i] 사칙연산 분할로 최소 횟수를 찾는 DP 문제입니다.",
+    specSummary: {
+      goal: "숫자 N과 사칙연산·이어붙이기만으로 number를 표현하는 N의 최소 사용 횟수 반환",
+      input: "한 자리 자연수 N (1~9), 목표 정수 number (1~32,000)",
+      output: "최소 사용 횟수 int (8 초과 또는 표현 불가 시 -1)",
+      keyConstraints: [
+        "최대 8회 (초과 시 -1)",
+        "음수·32,000 초과 중간값 허용",
+        "정수 나눗셈 (0 제외)",
+        "dp[i] × dp[k-i] 괄호 분할",
+      ],
+    },
+    deductionFormula: {
+      constraint: "k ≤ 8, N ∈ [1, 9], number ≤ 32,000",
+      budget: "8개 집합 분할 결합 (seen 중복 제거)",
+      targetComplexity: "O(중복 제거 집합 곱) · ≤ 4 ms",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "N == number (1회 완성)",
+        sampleInput: "N=7, number=7",
+        handling: "k=1에서 dp[1]={N} 검사로 즉시 1 반환",
+      },
+      {
+        caseName: "균형 괄호 dp[2]×dp[2]",
+        sampleInput: "N=5, number=100",
+        handling: "(5+5)*(5+5)=100 생성을 위해 모든 i ≤ k/2 분할 순회",
+      },
+      {
+        caseName: "8회 초과 불가 (-1)",
+        sampleInput: "N=5, number=31168",
+        handling: "k=8까지 미발견 시 루프 종료 후 -1 반환",
+      },
+      {
+        caseName: "0 나눗셈 & 음수 절삭",
+        sampleInput: "5 - 5 = 0, -5 / 2",
+        handling: "제수 != 0 가드 및 Python int(a / b) 0 방향 절삭 적용",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "k = 1 · 이어붙이기 {5}",
+        arrayTitle: "사용 횟수 k별 집합 dp[1..4] (N=5, target=12)",
+        items: [
+          { value: "k=1", state: "active" },
+          { value: "k=2", state: "idle" },
+          { value: "k=3", state: "idle" },
+          { value: "k=4", state: "idle" },
+        ],
+        mapState: [
+          { key: "dp[1]_size", count: 1, delta: "inc" },
+          { key: "seen_total", count: 1 },
+          { key: "has_12", count: 0 },
+        ],
+        note: "5 != 12 → dp[1] = {5}, seen = {5} 기록",
+      },
+      {
+        step: 2,
+        label: "k = 2 · 55 및 dp[1] × dp[1]",
+        arrayTitle: "사용 횟수 k별 집합 dp[1..4] (N=5, target=12)",
+        items: [
+          { value: "k=1", state: "done" },
+          { value: "k=2", state: "active" },
+          { value: "k=3", state: "idle" },
+          { value: "k=4", state: "idle" },
+        ],
+        mapState: [
+          { key: "concat", count: 55 },
+          { key: "dp[2]_size", count: 5, delta: "inc" },
+          { key: "seen_total", count: 6 },
+        ],
+        note: "dp[2] = {55, 10, 0, 25, 1} 생성, 12 미포함",
+      },
+      {
+        step: 3,
+        label: "k = 3 · 555 및 dp[1] × dp[2]",
+        arrayTitle: "사용 횟수 k별 집합 dp[1..4] (N=5, target=12)",
+        items: [
+          { value: "k=1", state: "done" },
+          { value: "k=2", state: "done" },
+          { value: "k=3", state: "active" },
+          { value: "k=4", state: "idle" },
+        ],
+        mapState: [
+          { key: "55+5", count: 60, delta: "inc" },
+          { key: "55-5", count: 50, delta: "inc" },
+          { key: "dp[3]_new", count: 17 },
+          { key: "seen_total", count: 23 },
+        ],
+        note: "555 및 60, 50, 275, 11 등 신규 값만 seen 차집합으로 dp[3] 적재",
+      },
+      {
+        step: 4,
+        label: "k = 4 · 분할 i=1 (dp[1] × dp[3]) 탐색",
+        arrayTitle: "사용 횟수 k별 집합 dp[1..4] (N=5, target=12)",
+        items: [
+          { value: "k=1", state: "done" },
+          { value: "k=2", state: "done" },
+          { value: "k=3", state: "done" },
+          { value: "k=4", state: "active" },
+        ],
+        mapState: [
+          { key: "60/5", count: 12, delta: "inc" },
+          { key: "target", count: 12 },
+          { key: "k", count: 4 },
+        ],
+        note: "dp[1]={5}와 dp[3]의 60 조합 중 60 / 5 = 12 발견 → (55 + 5) / 5",
+      },
+      {
+        step: 5,
+        label: "조기 종료 · number(12) 일치 확인",
+        arrayTitle: "사용 횟수 k별 집합 dp[1..4] (N=5, target=12)",
+        items: [
+          { value: "k=1", state: "done" },
+          { value: "k=2", state: "done" },
+          { value: "k=3", state: "done" },
+          { value: "k=4", state: "missing" },
+        ],
+        mapState: [
+          { key: "dp[2]x[2]_skip", count: 0, delta: "zero" },
+          { key: "found_k", count: 4, delta: "remain" },
+        ],
+        note: "12 == number 확인 순간 dp[2]×dp[2] 및 k=5..8 탐색 없이 즉시 종료",
+      },
+      {
+        step: 6,
+        label: "결과 반환 · 최소 횟수 4 확정",
+        arrayTitle: "최소 사용 횟수 k = 4 확정",
+        items: [
+          { value: "k=1", state: "done" },
+          { value: "k=2", state: "done" },
+          { value: "k=3", state: "done" },
+          { value: "k=4", state: "done" },
+        ],
+        mapState: [{ key: "answer", count: 4, delta: "remain" }],
+        note: "5를 최소 4번 사용해 12 표현 완료 → 4 반환",
+      },
+    ],
     signature: {
       java: "int solve(int N, int number)",
       python: "def solve(N: int, number: int) -> int:",
@@ -111,8 +249,22 @@ export const problem: AlgorithmProblemDetail = {
         "현재 누적 값과 남은 횟수를 인자로 넘기며 `N`, `NN`, `NNN` 등을 사칙연산으로 이어 붙이는 DFS를 돌립니다.",
       interviewScript:
         "단순하게 현재 값에서 `N`, `NN` 등을 더하고 빼고 곱하고 나누는 DFS를 짜면 구현은 쉬워 보이지만, `dp[2] * dp[2]`처럼 양쪽 모두 괄호로 묶인 부분식을 표현하려면 트리 분할 DFS가 필요하고 동일 값이 중복 탐색되어 지수적으로 느려집니다.",
-      pros: ["최소 횟수 갱신 로직이 직관적임"],
-      cons: ["선형 DFS는 `(5+5)*(5+5)` 괄호 구조를 누락하며, 트리 DFS는 중복 부분 문제가 심함"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "선형 DFS는 (5+5)*(5+5) 괄호 결합을 누락하고 트리 DFS는 중복 부분식이 폭발.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "사용 횟수 k(1~8)를 상태로 잡아 집합 dp[k]에 dp[i] × dp[k-i] 결과를 메모.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "지수 백트래킹이라 제출 부적합 · 집합 분할 DP의 필요성을 도출하는 기준선.",
+        },
+      ],
+      pros: ["직관적 최소 횟수: 깊이 k 자체를 재귀 인자로 두고 최솟값을 갱신하기 쉬움"],
+      cons: ["괄호 누락·중복: 선형 DFS는 균형 괄호 누락, 트리 DFS는 지수 시간 초과"],
       snippetLang: "python",
       snippetCode: `# 단순 선형 DFS는 (a op b) * (c op d) 형태를 놓치므로 집합 DP로 전환 필요`,
     },
@@ -127,8 +279,25 @@ export const problem: AlgorithmProblemDetail = {
         "k=1부터 8까지 각 `dp[k]`에 N을 k번 이어붙인 수를 넣고, `i=1..k-1`에 대해 `dp[i] × dp[k-i]`의 4칙연산 결과를 모두 삽입합니다.",
       interviewScript:
         "사용 횟수 k를 1부터 8까지 올리면서, k번 사용해 만들 수 있는 모든 숫자를 Set에 담겠습니다. k를 i와 k-i로 쪼개면 두 부분 트리의 모든 사칙연산 조합이 커버됩니다. 다만 교환법칙이 성립하는 `+`, `*` 때문에 `(i, k-i)`와 `(k-i, i)`를 두 번 돌고, 이미 k-1 이하에서 최소 횟수로 만들 수 있던 값까지 `dp[k]`에 다시 쌓여 k=7,8에서 집합 크기가 커집니다.",
-      pros: ["모든 괄호 조합을 누락 없이 생성", "코드가 간결하고 명확함"],
-      cons: ["대칭 쌍 중복 연산 및 이전 단계 값 재삽입으로 k=8에서 불필요한 연산 증가"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "대칭 쌍 (i, k-i)/(k-i, i) 중복 순회와 이전 단계 값 재삽입으로 k=7,8 집합 비대화.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "k=1..8 집합 dp[k]에 이어붙이기 수와 dp[i] × dp[k-i] 4칙연산 결과를 누적.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "최악 불가(31168) 기준 Java 8.93 ms, Python 5.29 ms로 통과 가능.",
+        },
+      ],
+      pros: [
+        "완전 괄호 커버: (5+5)*(5+5) 등 모든 이진 수식 트리를 누락 없이 생성",
+        "간결한 구현: Set 배열 9개와 중첩 루프만으로 직관적 구현",
+      ],
+      cons: ["중복 연산 비대: 대칭 쌍 재계산 및 기출현 값 재삽입으로 k=8 연산량 증가"],
       snippetLang: "java",
       snippetCode: `for (int k = 1; k <= 8; k++) {
     concat = concat * 10 + N;
@@ -153,11 +322,25 @@ export const problem: AlgorithmProblemDetail = {
         "1) `i`를 `1..k/2`까지만 순회하고 `-`, `/`만 양방향(`a-b, b-a, a/b, b/a`)을 계산하며, 2) 이미 더 작은 횟수 `1..k-1`에서 등장한 값은 전역 `seen` 집합으로 걸러내 `dp[k]`에는 '최소 횟수가 정확히 k인 새 값'만 남깁니다.",
       interviewScript:
         "어떤 값 x가 이미 `dp[2]`에서 만들어졌다면, 굳이 `dp[5]`에 x를 또 넣어 `dp[5] × dp[3]`을 계산할 필요가 없습니다. 왜냐하면 그 결과는 어차피 `dp[2] × dp[3]`에서 5회 이내로 이미 만들어지기 때문입니다! 따라서 전역 `seen` 집합으로 중복을 제거하고 `i <= k/2` 대칭 최적화까지 적용하면 Java 실측 기준 8.93 ms에서 1.61 ms로 약 5.53배 빨라집니다.",
-      pros: [
-        "Java 실측 5.53x, Python 1.50x 성능 향상 (불가능한 31,168 탐색 기준)",
-        "정답이 나오자마자 즉시 `return k`로 k=8까지 가지 않고 조기 종료",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "전역 seen 집합 하나를 추가 유지해야 하나 전체 저장 원소 수는 오히려 감소.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "i ≤ k/2 대칭 축소(-, /만 양방향) + 전역 seen 필터로 최소 횟수 신규 값만 적재.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "Java 5.53x(1.61 ms), Python 1.50x(3.53 ms) 가속 · 정답 일치 즉시 조기 반환.",
+        },
       ],
-      cons: ["전역 seen 집합 하나가 추가로 필요하지만 오히려 전체 메모리 합은 줄어듦"],
+      pros: [
+        "중복 폭발 억제: Java 5.53x(1.61 ms), Python 1.50x(3.53 ms) 실측 가속",
+        "즉시 조기 종료: 목표값 number 생성 순간 k=8까지 가지 않고 바로 return k",
+      ],
+      cons: ["전역 집합 추가: seen Set 1개가 필요하나 전체 메모리 사용량은 오히려 감소"],
       snippetLang: "java",
       snippetCode: `for (int i = 1; i <= k / 2; i++) {
     int j = k - i;
@@ -432,8 +615,8 @@ public class Solution {
         "결국 더 큰 k에 같은 값 x를 넣는 것은 항상 엄격히 비최적(횟수만 +2 증가)이므로 제거해도 100% 안전",
       ],
       answerScript:
-        "전혀 누락되지 않습니다. 어떤 값 x가 `dp[2]`에 이미 등장했다면, 이후 `dp[4]`에서 x를 다시 넣어 `dp[6] = dp[4] op dp[2]`를 만드는 조합은 사실 `dp[2] op dp[2]`로 `dp[4]`에서 이미 더 적은 횟수(4회)로 만들어진 값입니다. 우리가 구하는 것은 '최소 사용 횟수'이므로 모든 값은 가장 처음 등장한 최소 횟수 `dp[k]`에만 남겨두면 충분합니다.",
-      tradeoffNote: "이는 BFS에서 처음 방문한 최단 거리의 노드만 큐에 넣고 재방문을 막는 것과 정확히 같은 원리입니다.",
+        "전혀 누락되지 않습니다. x가 이미 `dp[2]`에 있다면 이후 `dp[4]`의 x와 `dp[2]`를 합친 `x op y`는 이미 `dp[2] op dp[2]`로 `dp[4]`에서 더 적은 횟수로 만들어진 값이므로, 최소 횟수 탐색에선 최초 등장 `dp[k]`에만 남기면 충분합니다.",
+      tradeoffNote: "BFS에서 처음 방문한 최단 거리 노드만 큐에 넣고 재방문을 차단하는 것과 동일한 원리입니다.",
     },
     {
       id: "fu-2-limit-increased",
@@ -446,8 +629,8 @@ public class Solution {
         "특히 k=12일 때 dp[6]과 dp[6]의 모든 곱을 Set에 다 저장하지 않고 `a + b == number` 등을 즉석 확인하면 `dp[7..12]` Set 할당 자체를 없앨 수 있음",
       ],
       answerScript:
-        "상한이 12라면 `dp[1..6]`까지만 실제로 집합에 저장하고, 7부터 12까지는 결과를 새 집합에 적재하는 대신 Meet-in-the-Middle처럼 `dp[i]`의 원소 a에 대해 `number`를 만들 수 있는 상대 원소 b가 `dp[k-i]`에 있는지 역산(`number - a`, `a - number`, `number / a` 등)으로 O(1) 해시 조회만 수행해 메모리 폭발을 막겠습니다.",
-      tradeoffNote: "실제로 본 문제에서도 k=8은 새로 Set을 만들지 않고 목표값 `number`와 일치하는지만 체크해도 충분합니다.",
+        "상한이 12라면 `dp[1..6]`까지만 집합에 저장하고, k=7..12는 새 Set을 할당하지 않은 채 `dp[i]`(i≤6)의 원소 a에서 `number`를 만드는 상대 b(`number - a`, `number / a` 등)가 `dp[k-i]`에 있는지 O(1) 해시 조회만 수행해 메모리 폭발을 막습니다.",
+      tradeoffNote: "본 문제의 마지막 단계 k=8 역시 새 Set에 저장하지 않고 `number` 일치 여부만 즉석 판별할 수 있습니다.",
     },
     {
       id: "fu-3-bfs-shortest-path-alternative",
@@ -461,8 +644,8 @@ public class Solution {
         "따라서 '사용 횟수 k'를 기준으로 모든 가능한 분할 `(i, k - i)`를 합쳐야 괄호 연산 순서를 빠짐없이 포괄",
       ],
       answerScript:
-        "선형 BFS는 이전 값 `x`에 `N` 하나만 연산하는 꼴이라 `(5 + 5) * (5 + 5)`처럼 양쪽 괄호에서 만든 두 중간 결과를 결합하는 경우를 놓칩니다. 따라서 이 문제의 상태는 숫자 자체가 아니라 'N을 정확히 k번 써서 만들 수 있는 값들의 집합 `dp[k]`'로 정의하고, `dp[i]`와 `dp[k-i]`의 카테시안 곱으로 합쳐야 모든 괄호 트리를 누락 없이 탐색할 수 있습니다.",
-      tradeoffNote: "또한 `dp[i]`와 `dp[k-i]`를 조합할 때 `i <= k / 2`까지만 돌리고 비대칭 연산(`a - b`, `b - a`, `a / b`, `b / a`)만 양방향 계산하면 중복 조합을 절반으로 줄일 수 있습니다.",
+        "선형 BFS는 이전 값에 N 하나만 연산하는 꼴이라 `(5+5)*(5+5)`처럼 두 괄호 부분식의 결과를 결합하는 경우를 놓칩니다. 따라서 상태를 'k번 사용해 만든 값의 집합 `dp[k]`'로 두고 `dp[i] × dp[k-i]`를 모두 결합해야 모든 괄호 트리를 포괄합니다.",
+      tradeoffNote: "대칭 구간 `i <= k / 2`까지만 순회하고 `-`, `/`만 양방향 계산하면 중복 조합을 절반으로 줄입니다.",
     },
   ],
 };

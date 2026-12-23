@@ -51,6 +51,142 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "요청 시각이 주어지는 비선점 작업들을 우선순위(소요 시간 → 요청 시각 → 작업 번호)에 따라 처리할 때, 평균 반환 시간(종료 시각 - 요청 시각)의 최솟값(정수부)을 구하는 힙 스케줄링 문제입니다.",
+    specSummary: {
+      goal: "비선점 SJF 3단 우선순위로 처리 시 평균 반환 시간(종료 − 요청) 최솟값의 정수부 반환",
+      input: "[요청 시각 s, 소요 시간 l] 배열 jobs (1 ≤ N ≤ 500, 0 ≤ s ≤ 1000, 1 ≤ l ≤ 1000)",
+      output: "전체 작업 평균 반환 시간의 버림 정수 (int)",
+      keyConstraints: [
+        "1 ≤ N ≤ 500",
+        "소요 → 요청 → 번호 순",
+        "입력 미정렬 가능",
+        "유휴 구간 시간 점프",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 500 (확장 N = 50,000 대비)",
+      budget: "약 10⁴ 연산 이내",
+      targetComplexity: "O(N log N)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "요청 시각 미정렬 입력",
+        sampleInput: "[[3, 5], [0, 3], [1, 9]]",
+        handling: "원래 인덱스(작업 번호)를 함께 저장한 뒤 요청 시각 기준 선행 정렬",
+      },
+      {
+        caseName: "소요·요청 동시 동점",
+        sampleInput: "[[2, 4], [2, 4], [0, 2]]",
+        handling: "(소요시간, 요청시각, 작업번호) 3단 비교자로 결정론적 순서 보장",
+      },
+      {
+        caseName: "유휴(Idle) 공백 구간",
+        sampleInput: "[[0, 3], [10, 4], [12, 2]]",
+        handling: "힙이 비면 1초 증가 대신 다음 미투입 요청 시각(10)으로 즉시 점프",
+      },
+      {
+        caseName: "완료 시각 동시 도착",
+        sampleInput: "[[0, 3], [1, 9], [3, 5]]",
+        handling: "now += dur 직후 다음 루프 선두에서 req <= now인 작업 전부 힙 투입",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "초기화 · 요청 시각 정렬",
+        arrayTitle: "jobs (req, dur, id) 정렬",
+        items: [
+          { value: "0:(0,3)", state: "idle" },
+          { value: "1:(1,9)", state: "idle" },
+          { value: "2:(3,5)", state: "idle" },
+        ],
+        mapState: [
+          { key: "now", count: 0, delta: "zero" },
+          { key: "heap size", count: 0, delta: "zero" },
+          { key: "total", count: 0, delta: "zero" },
+        ],
+        note: "원래 작업 번호를 보존해 (req, dur, id) 오름차순 정렬 완료",
+      },
+      {
+        step: 2,
+        label: "t=0 투입 · 0번(0,3) push",
+        arrayTitle: "대기 힙 상태 (t = 0)",
+        items: [
+          { value: "0:(0,3)", state: "active" },
+          { value: "1:(1,9)", state: "idle" },
+          { value: "2:(3,5)", state: "idle" },
+        ],
+        mapState: [
+          { key: "now", count: 0 },
+          { key: "heap size", count: 1, delta: "inc" },
+          { key: "total", count: 0 },
+        ],
+        note: "req ≤ 0 조건을 만족하는 0번 작업만 최소 힙에 투입",
+      },
+      {
+        step: 3,
+        label: "0번 실행 완료 · 0~3 (반환 3)",
+        arrayTitle: "0번 처리 완료 (t = 3)",
+        items: [
+          { value: "0:(0,3)", state: "done" },
+          { value: "1:(1,9)", state: "idle" },
+          { value: "2:(3,5)", state: "idle" },
+        ],
+        mapState: [
+          { key: "now", count: 3, delta: "inc" },
+          { key: "heap size", count: 0, delta: "zero" },
+          { key: "total", count: 3, delta: "inc" },
+        ],
+        note: "0번 pop → now = 3, 반환 시간 (3 − 0) = 3 누적",
+      },
+      {
+        step: 4,
+        label: "t=3 투입 · 1번(1,9), 2번(3,5) push",
+        arrayTitle: "대기 힙 우선순위 비교 (t = 3)",
+        items: [
+          { value: "0:(0,3)", state: "done" },
+          { value: "1:(1,9)", state: "active" },
+          { value: "2:(3,5)", state: "active" },
+        ],
+        mapState: [
+          { key: "now", count: 3 },
+          { key: "heap size", count: 2, delta: "inc" },
+          { key: "루트 소요(2번)", count: 5, delta: "remain" },
+        ],
+        note: "소요시간 5인 2번이 9인 1번보다 힙 루트로 상승",
+      },
+      {
+        step: 5,
+        label: "2번 실행 완료 · 3~8 (반환 5)",
+        arrayTitle: "2번 처리 완료 (t = 8)",
+        items: [
+          { value: "0:(0,3)", state: "done" },
+          { value: "1:(1,9)", state: "idle" },
+          { value: "2:(3,5)", state: "done" },
+        ],
+        mapState: [
+          { key: "now", count: 8, delta: "inc" },
+          { key: "heap size", count: 1, delta: "dec" },
+          { key: "total", count: 8, delta: "inc" },
+        ],
+        note: "2번 pop → now = 8, 반환 시간 (8 − 3) = 5 누적 (total = 8)",
+      },
+      {
+        step: 6,
+        label: "1번 완료 · 8~17 (반환 16) → 평균 8",
+        arrayTitle: "전체 완료 (24 / 3 = 8)",
+        items: [
+          { value: "0:(0,3)", state: "done" },
+          { value: "1:(1,9)", state: "done" },
+          { value: "2:(3,5)", state: "done" },
+        ],
+        mapState: [
+          { key: "now", count: 17, delta: "inc" },
+          { key: "total", count: 24, delta: "inc" },
+          { key: "평균 반환", count: 8, delta: "remain" },
+        ],
+        note: "1번 pop → 반환 16 누적(total = 24), 정수 나눗셈 24 / 3 = 8 반환",
+      },
+    ],
     signature: {
       java: "int solve(int[][] jobs)",
       python: "def solve(jobs: list[list[int]]) -> int:",
@@ -130,11 +266,27 @@ export const problem: AlgorithmProblemDetail = {
         "t = 0부터 1씩 증가시키며 현재 실행 중인 작업이 끝날 때까지 기다리고 대기열을 선형 탐색하는 방식입니다.",
       interviewScript:
         "가장 naive하게는 시간 t를 1씩 증가시키며 시뮬레이션할 수 있지만, 요청 시각이 10⁹처럼 커지면 유휴 구간에서 불필요한 틱 루프를 수억 번 돌게 됩니다. 이벤트 기반 시뮬레이션으로 바꿔 작업 완료 시점과 다음 요청 시각으로만 점프하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "1ms 틱 루프는 유휴 구간이 크면 시간축 T에 비례해 O(T·N) 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "틱 단위 증가를 버리고 완료 시점과 다음 요청 시각으로만 점프하는 이벤트 방식 채택.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(T·N)으로 좌표 범위 확대 시 즉시 시간 초과 위험.",
+        },
+      ],
       pros: [
-        "현실 시간 흐름을 그대로 모사해 개념 검증용으로 직관적",
+        "직관적 모사: 물리적 시간 흐름을 그대로 따라가 개념 검증에 쉬움",
+        "구현 단순: 힙이나 정렬 없이 단일 시간 루프로 작성 가능",
       ],
       cons: [
-        "유휴 구간이 길거나 시간 단위가 커지면 즉시 시간 초과",
+        "시간축 의존: 요청 시각 T가 커지면 유휴 구간 틱 순회로 시간 초과",
+        "불필요 반복: 작업 중 변화가 없는 구간까지 매 1ms 검사",
       ],
       snippetLang: "python",
       snippetCode: `# 이벤트 점프 없이 매 완료마다 전체 선형 스캔 O(N^2)
@@ -156,11 +308,27 @@ while completed < n:
         "시간을 작업 완료 시점이나 다음 요청 시각으로 점프하되, 대기 중인 작업 중 최고 우선순위를 매번 전체 배열 스캔으로 찾습니다.",
       interviewScript:
         "이벤트 점프를 도입하면 시간축 크기 T에 무관하게 N번의 선택으로 끝납니다. 다만 매 선택마다 전체 jobs를 훑어 O(N²)이 되므로, N이 커지는 상황에 대비해 대기 큐를 최소 힙으로 관리하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "매 완료 시점마다 전체 배열을 스캔해 Python N=500에서도 힙 대비 52.91배 느림.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "대기 작업 선형 스캔을 요청 시각 정렬 + 최소 힙 추출로 대체.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²)라 N=500은 통과하나 N=10,000 확장 시 시간 초과 확정.",
+        },
+      ],
       pros: [
-        "정렬이나 힙 없이 구현 가능하며 N ≤ 500 스펙에서는 매우 빠름",
+        "자료구조 불필요: 정렬·힙 없이 boolean[] 완료 배열만으로 동작",
+        "시간축 독립: 유휴 점프 도입으로 요청 시각 크기 T의 영향 제거",
       ],
       cons: [
-        "Python N=500에서도 힙(0.33 ms) 대비 52.91배 느리며(17.57 ms), N=10,000 이상에서 시간 초과",
+        "실측 52.91x 열세: Python N=500에서 17.57ms로 힙(0.33ms) 대비 현저히 느림",
+        "확장성 한계: O(N²) 복잡도로 N이 수천 이상 커지면 시간 초과",
       ],
       snippetLang: "java",
       snippetCode: `// 완료마다 O(N) 스캔 → 총 O(N^2)
@@ -179,12 +347,27 @@ for (int i = 0; i < n; i++) {
         "작업을 (요청시각, 소요시간, 작업번호)로 만들어 요청 시각 오름차순으로 정렬한 뒤, 현재 시각 이하의 작업을 모두 (소요시간, 요청시각, 작업번호) 최소 힙에 넣고 하나씩 꺼내 실행합니다.",
       interviewScript:
         "원래 인덱스인 작업 번호까지 포함해 요청 시각 기준으로 1회 정렬하고, 포인터 ptr을 전진시키며 now 이하로 도착한 작업을 최소 힙에 넣겠습니다. 힙 비교자는 최신 스펙대로 소요 시간 오름차순 → 요청 시각 오름차순 → 작업 번호 오름차순으로 정의하고, 힙이 비어 있으면 now를 indexed[ptr].req로 바로 점프하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "입력 미정렬 시 원래 작업 번호(인덱스)를 보존하지 않으면 3차 타이브레이커 오류.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "(req, dur, idx) 선행 정렬 + 포인터 투입 + (dur, req, idx) 최소 힙으로 3단 우선순위 구현.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N) 시간 · O(N) 공간으로 Python 0.33 ms(52.91x 가속), Java 0.40 ms.",
+        },
+      ],
       pros: [
-        "O(N log N)으로 N이 수십만으로 늘어나도 즉시 통과 (Python N=500 기준 52.91배 빠름)",
-        "유휴 시간 점프와 동시 도착 처리(req <= now)가 깔끔한 단일 while 루프로 정리됨",
+        "압도적 확장성: O(N log N)으로 Python N=500 52.91x 가속 및 대규모 입력 대응",
+        "유휴·동시도착 일원화: 단일 while 루프로 req ≤ now 일괄 투입과 유휴 점프 처리",
       ],
       cons: [
-        "원래 작업 번호 보존을 위해 인덱스 매핑 배열/튜플 O(N) 추가 필요",
+        "인덱스 매핑 비용: 작업 번호 보존을 위해 N개 3튜플/배열 O(N) 추가 할당",
+        "구현 주의점: 유휴 점프 시 continue 후 새 now 기준 도착 작업 재투입 필수",
       ],
       snippetLang: "java",
       snippetCode: `Arrays.sort(indexed, Comparator.comparingInt(a -> a[0]));
@@ -530,8 +713,8 @@ def solve_heap(jobs: list[list[int]]) -> int:
         "해결책 2 — 멀티 레벨 피드백 큐(MLFQ) 또는 가중 공정 큐(WFQ)로 긴 작업 전용 타임슬롯/워커 풀 분리",
       ],
       answerScript:
-        "SJF는 평균 반환 시간을 수학적으로 최소화하지만, 짧은 작업이 계속 들어오면 긴 작업이 무한 대기하는 기아 현상이 생깁니다. 실무 스케줄러에서는 대기 시간에 비례해 우선순위를 높이는 에이징(Aging)을 적용하거나, 짧은 요청 풀과 무거운 배치 워커 풀을 분리해 공정성과 지연 시간 상한(p99 latency)을 함께 보장합니다.",
-      tradeoffNote: "Aging을 넣으면 동적으로 대기열 우선순위가 변하므로 단순 정적 힙 대신 주기적 재평가 또는 시간 버킷 큐가 필요해집니다.",
+        "SJF는 평균 반환 시간을 최소화하지만 짧은 작업이 계속 유입되면 긴 작업이 무한 대기하는 기아(Starvation) 현상이 발생합니다. 실무에서는 대기 시간에 비례해 우선순위를 높이는 에이징(Aging)을 도입하거나, 경량/배치 워커 풀을 분리해 p99 지연 상한을 보장합니다.",
+      tradeoffNote: "Aging을 적용하면 대기열 우선순위가 시간에 따라 변하므로 정적 힙 대신 주기적 재평가나 시간 버킷 큐가 필요합니다.",
     },
     {
       id: "fu-2-preemptive",
@@ -545,8 +728,8 @@ def solve_heap(jobs: list[list[int]]) -> int:
         "주의: 실제 시스템에서는 컨텍스트 스위칭 비용 때문에 잦은 선점이 오히려 처리량(throughput)을 떨어뜨릴 수 있음",
       ],
       answerScript:
-        "선점이 허용되면 남은 시간이 더 짧은 새 작업 도착 시 즉시 교체하는 SRTF로 평균 반환 시간을 더 낮출 수 있습니다. 구현은 다음 요청 시각과 현재 작업 완료 시각 중 작은 값만큼만 시간을 전진시키고, 중단 시 남은 소요 시간을 갱신해 힙에 재삽입하면 됩니다. 다만 실제 서버에서는 컨텍스트 스위칭 오버헤드가 커서 타임 퀀텀이나 최소 실행 보장 시간을 둡니다.",
-      tradeoffNote: "SRTF에서도 작업 번호나 요청 시각이 이벤트 수를 늘리지 않으므로 여전히 O(N log N)으로 동작합니다.",
+        "선점형 SRTF로 전환하면 남은 시간이 더 짧은 작업이 도착할 때 즉시 교체해 평균 반환 시간을 더 줄일 수 있습니다. 다음 요청 시각과 현재 완료 시각 중 빠른 시점까지만 진행한 뒤 남은 소요 시간을 갱신해 힙에 재삽입하면 O(N log N)에 구현됩니다.",
+      tradeoffNote: "실제 시스템에서는 잦은 선점이 컨텍스트 스위칭 오버헤드를 키우므로 최소 타임 퀀텀을 두어 처리량을 방어합니다.",
     },
     {
       id: "fu-3-tie-breaker",
@@ -560,8 +743,8 @@ def solve_heap(jobs: list[list[int]]) -> int:
         "단, 요청 시각·작업 번호 타이브레이커는 개별 작업의 최대 대기 시간(Tail Latency) 및 문제 명세 일치성 측면에서 중요",
       ],
       answerScript:
-        "소요 시간이 같으면 두 작업의 종료 시각 집합 {t+d, t+2d}와 요청 시각 집합 {r_A, r_B}가 변하지 않아 합이 동일하므로 평균 반환 시간은 달라지지 않습니다. 하지만 개별 작업의 최대 지연 시간(p99)을 줄이려면 먼저 요청한 작업을 우선하는 것이 합리적이고, 문제의 명시된 우선순위 규약을 엄밀히 따르기 위해 3단 비교자를 모두 구현했습니다.",
-      tradeoffNote: "만약 소요 시간 동점 시 특정 작업의 SLA 마감 시한(Deadline)이 다르면 EDF(Earliest Deadline First) 타이브레이커가 유효해집니다.",
+        "소요 시간이 같으면 두 작업의 종료 시각 집합과 요청 시각 집합이 불변이므로 처리 순서를 바꿔도 평균 반환 시간은 동일합니다. 다만 개별 작업의 최대 대기 시간(p99)을 줄이고 문제 규약을 엄밀히 지키기 위해 요청 시각·작업 번호 3단 비교자를 유지했습니다.",
+      tradeoffNote: "소요 시간 동점 시 마감 시한(SLA)이 다르면 EDF(Earliest Deadline First) 타이브레이커를 적용하는 것이 실무적으로 유효합니다.",
     },
   ],
 };

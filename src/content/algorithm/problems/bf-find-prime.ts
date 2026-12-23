@@ -45,6 +45,121 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "숫자 조각 문자열 numbers에서 1개 이상을 골라 순열로 조합할 수 있는 서로 다른 소수의 개수를 반환하세요.",
+    specSummary: {
+      goal: "숫자 문자열의 부분 순열로 만들 수 있는 서로 다른 소수 개수 반환",
+      input: "길이 1~7의 숫자('0'~'9') 문자열 numbers",
+      output: "고유한 소수 개수 (int)",
+      keyConstraints: [
+        "1 ≤ N ≤ 7",
+        "총 부분 순열 ≤ 13,699",
+        "앞자리 0 정수 동일시",
+        "0과 1은 소수 아님",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 7 (∑P(7,k) = 13,699, √M ≤ 3,162)",
+      budget: "약 10⁶~10⁷ 연산 이내",
+      targetComplexity: "O(P_unique · √M)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "단일 비소수 (0 또는 1)",
+        sampleInput: '"0", "1"',
+        handling: "isPrime(n < 2) == false로 0 반환",
+      },
+      {
+        caseName: "전원 0 입력",
+        sampleInput: '"0000000"',
+        handling: "정렬 + prev 스킵 가지치기로 5,040+ 중복 분기 차단",
+      },
+      {
+        caseName: "선행 0 중복 ('011' == 11)",
+        sampleInput: '"011"',
+        handling: "정수 누적 cur*10+d 및 Set<Integer>로 11 중복 제거",
+      },
+      {
+        caseName: "중복 숫자 다수 N=7",
+        sampleInput: '"1122337"',
+        handling: "동일 깊이 prev 스킵으로 탐색량 2~4.8배 축소",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: '정렬 초기화 · digits = [1, 7]',
+        arrayTitle: 'numbers = "17" 정렬 결과',
+        items: [
+          { value: "1", state: "idle" },
+          { value: "7", state: "idle" },
+        ],
+        mapState: [
+          { key: "candidates", count: 0, delta: "zero" },
+          { key: "primes", count: 0, delta: "zero" },
+        ],
+        note: "문자열 파싱 및 오름차순 정렬 완료",
+      },
+      {
+        step: 2,
+        label: "depth=0 · '1' 선택 → 1, 17 생성",
+        arrayTitle: "정수 누적 DFS (1 → 17)",
+        items: [
+          { value: "1", state: "active" },
+          { value: "7", state: "active" },
+        ],
+        mapState: [
+          { key: "cur=1", count: 1, delta: "inc" },
+          { key: "cur=17", count: 17, delta: "inc" },
+          { key: "candidates", count: 2, delta: "inc" },
+        ],
+        note: "Set에 {1, 17} 삽입 후 백트래킹",
+      },
+      {
+        step: 3,
+        label: "depth=0 · '7' 선택 → 7, 71 생성",
+        arrayTitle: "정수 누적 DFS (7 → 71)",
+        items: [
+          { value: "1", state: "active" },
+          { value: "7", state: "done" },
+        ],
+        mapState: [
+          { key: "cur=7", count: 7, delta: "inc" },
+          { key: "cur=71", count: 71, delta: "inc" },
+          { key: "candidates", count: 4, delta: "inc" },
+        ],
+        note: "Set에 {7, 71} 추가 → 후보 4개 완성",
+      },
+      {
+        step: 4,
+        label: "6k±1 소수 판별 · 1(X), 7·17·71(O)",
+        arrayTitle: "후보 집합 소수 검증",
+        items: [
+          { value: "1", state: "missing" },
+          { value: "7", state: "done" },
+          { value: "17", state: "done" },
+          { value: "71", state: "done" },
+        ],
+        mapState: [
+          { key: "비소수(1)", count: 1, delta: "zero" },
+          { key: "소수(7,17,71)", count: 3, delta: "inc" },
+        ],
+        note: "1 < 2 제외, 7·17·71은 √M 이하 약수 없음 확인",
+      },
+      {
+        step: 5,
+        label: "결과 반환 · 소수 3개",
+        arrayTitle: "최종 소수 집합",
+        items: [
+          { value: "7", state: "done" },
+          { value: "17", state: "done" },
+          { value: "71", state: "done" },
+        ],
+        mapState: [
+          { key: "candidates", count: 4 },
+          { key: "primes", count: 3, delta: "remain" },
+        ],
+        note: "고유 소수 개수 3 반환",
+      },
+    ],
     signature: {
       java: "int solve(String numbers)",
       python: "def solve(numbers: str) -> int:",
@@ -111,13 +226,27 @@ export const problem: AlgorithmProblemDetail = {
         "visited 배열로 모든 위치의 문자를 순열로 이어 붙이며 매번 문자열 연결 및 Integer.parseInt를 수행하고, Set에 담은 뒤 √M 나눗셈으로 소수를 셉니다.",
       interviewScript:
         "N이 최대 7이므로 모든 부분 순열을 만들어도 13,699개 이하입니다. 먼저 직관적으로 문자열을 이어 붙여 Set<Integer>에 넣고 √M으로 소수를 세겠습니다. 다만 매 재귀마다 String 객체가 생성되고 같은 숫자가 반복될 때 중복 분기를 그대로 타는 비효율이 있어 정수 누적과 정렬 가지치기로 개선하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "재귀마다 String 객체 생성·파싱이 발생하고 중복 숫자 트리를 수천 번 재방문.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "N ≤ 7 상한(13,699건)을 근거로 부분 순열을 Set에 모은 뒤 √M 소수 판별.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N!·√(10^N)) · 정수 누적과 정렬 가지치기로 중복 탐색 및 GC 제거.",
+        },
+      ],
       pros: [
-        "구현이 단순하고 이해하기 쉬움",
-        "N ≤ 7에서는 문자열 방식도 수십 ms 내 통과",
+        "직관적 구현: 문자열 결합과 Set으로 순열 로직을 단순화",
+        "충분한 통과: N ≤ 7 제약에서는 수십 ms 내 동작",
       ],
       cons: [
-        "재귀 깊이마다 새 String 할당 및 int 파싱 오버헤드 발생",
-        "\"0000000\"처럼 중복 숫자가 많을 때 동일 재귀 트리를 수천 번 중복 방문",
+        "객체 할당 오버헤드: 매 재귀마다 String 생성 및 parseInt 비용 발생",
+        "중복 분기 낭비: '0000000' 같은 중복 입력에서 동일 트리를 수천 번 탐색",
       ],
       snippetLang: "java",
       snippetCode: `void dfs(String numbers, String cur, boolean[] used, Set<Integer> cands) {
@@ -142,13 +271,27 @@ export const problem: AlgorithmProblemDetail = {
         "숫자 배열을 정렬한 뒤 동일 재귀 깊이에서 직전에 사용한 숫자와 같으면 건너뛰어 중복 순열 트리를 원천 차단하고, 문자열 대신 `cur * 10 + d` 정수 연산으로 후보를 생성합니다.",
       interviewScript:
         "두 가지를 최적화하겠습니다. 첫째, 문자열 연결 대신 `cur * 10 + digit` 정수 누적과 `depth == 0 && digit == 0`을 자연스럽게 처리해 객체 할당을 없앱니다. 둘째, 입력 숫자를 미리 정렬하고 같은 depth에서 직전 선택 값 `prev`와 같은 숫자를 스킵하면 중복 문자가 많을 때 탐색 횟수를 극적으로 줄일 수 있습니다. 소수 판별은 6k±1 패턴으로 √M까지만 확인합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "정렬과 동일 깊이 prev 불변식을 정확히 제어해야 선행 0 누락이 없음.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "정수 누적(cur*10+d) + 정렬 후 동일 깊이 중복 스킵 + 6k±1 √M 판별 결합.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(P_unique·√M) · 중복 입력('1122337') 기준 Java 4.80배, Python 2.02배 가속.",
+        },
+      ],
       pros: [
-        "중복 숫자 입력(\"1122337\")에서 실측 Java 4.80배, Python 2.02배 빠른 탐색",
-        "문자열 생성·파싱 GC 오버헤드 제로",
-        "10⁷ 크기 에라토스테네스의 체 메모리 할당 없이 O(1) 작업 메모리로 소수 판별",
+        "중복 가지치기: '1122337'에서 Java 4.80배, Python 2.02배 빠른 탐색",
+        "제로 GC 오버헤드: 문자열 생성·파싱 없이 정수 산술만 수행",
+        "낮은 메모리: 10⁷ 에라토스테네스 체 할당 없이 O(1) 작업 메모리로 판별",
       ],
       cons: [
-        "정렬 및 동일 depth `prev` 체크 불변식을 정확히 작성해야 함",
+        "구현 정밀도: 정렬 및 동일 depth prev 체크 불변식 관리 필요",
       ],
       snippetLang: "java",
       snippetCode: `void dfs(int[] digits, int cur, int depth, boolean[] used, Set<Integer> cands) {
@@ -469,8 +612,8 @@ def solve(numbers: str) -> int:
         "따라서 단발성 호출·후보 수 ≪ M인 경우는 √M 판별이, 수십만~수백만 번 쿼리하거나 M ≤ 10^6일 때는 체가 유리",
       ],
       answerScript:
-        "이 문제는 최대 숫자가 9,999,999(10^7)에 달하는 반면, 실제 생성되는 고유 후보 수는 많아야 13,699개입니다. 10^7 크기 체를 한 번 구축하면 ~10 MB 메모리와 수천만 번의 배열 마킹이 필요하지만, √M 판별은 짝수·3의 배수를 즉시 거른 뒤 남은 수천 개만 최대 ~500회 루프를 돌므로 단발성 실행에서 메모리와 시간 모두 압도적으로 유리합니다. 반대로 동일 프로세스에서 요청이 수만 번 반복된다면 체를 1회 정적 캐싱해 O(1) 조회로 바꾸겠습니다.",
-      tradeoffNote: "참고로 2, 5를 제외한 2자리 이상 숫자는 일의 자리가 짝수/5이면 소수가 될 수 없으므로 DFS 단말 가지치기도 가능합니다.",
+        "최대 숫자는 10⁷이지만 실제 판별할 고유 후보는 최대 13,699개뿐이고, 짝수와 3의 배수를 O(1)에 거르면 √M 루프 총량이 훨씬 작습니다. 단발성 호출과 메모리 절약 면에서는 √M 판별이 압도적이며, 동일 프로세스에서 수만 번 반복 질의된다면 10⁷ 체를 정적 캐싱해 O(1) 조회로 전환하겠습니다.",
+      tradeoffNote: "2, 5를 제외한 2자리 이상 수는 끝자리가 짝수·5일 때 단말 가지치기로 추가 단축이 가능합니다.",
     },
     {
       id: "fu-2-duplicate-pruning",
@@ -483,8 +626,8 @@ def solve(numbers: str) -> int:
         "Set 없이 카운트하려면 `depth == 0 && digits[i] == 0`을 반드시 금지해야 함(0 자체가 소수가 아니므로 앞자리 0 분기를 완전히 끊어도 무방!)",
       ],
       answerScript:
-        "좋은 지적입니다. 정렬과 동일 깊이 스킵만으로는 `0→1→1` 경로와 `1→1` 경로가 둘 다 정수 11을 만들어 냅니다. 만약 Set을 완전히 제거하고 싶다면 0은 소수가 아니므로 `depth == 0 && digits[i] == 0`일 때 아예 시작 자체를 금지하면 됩니다. 그러면 모든 생성 정수가 선행 0 없는 정규 표현이 되어 정렬 가지치기와 결합 시 Set 없이도 100% 중복 없는 카운트가 가능합니다.",
-      tradeoffNote: "Set을 제거하면 메모리 사용량까지 O(N)으로 줄일 수 있는 아주 깔끔한 개선 포인트입니다.",
+        "정렬과 prev 스킵만으로는 0→1→1 경로와 1→1 경로가 길이가 달라 모두 정수 11을 만들어 냅니다. 0은 소수가 아니므로 depth == 0 && digits[i] == 0일 때 시작 자체를 금지하면 모든 수가 선행 0 없는 정규 형태가 되어 Set 없이도 중복 카운트를 완벽히 방지할 수 있습니다.",
+      tradeoffNote: "선행 0 차단을 결합하면 Set 메모리까지 제거해 공간복잡도를 O(N)으로 낮출 수 있습니다.",
     },
     {
       id: "fu-3-larger-n-digits",
@@ -498,8 +641,8 @@ def solve(numbers: str) -> int:
         "N=12에서는 10^12 - 1까지 √M 판별도 부담되므로 결정론적 Miller-Rabin 소수 판별(64비트 정수 기준 base 7개)로 O(k log³ M)에 처리",
       ],
       answerScript:
-        "N=12에서는 모든 순열이 `12! × e`에 달하므로 두 가지를 결합하겠습니다. 첫째, 2 이상 길이의 수는 끝자리가 `{1, 3, 7, 9}`일 때만 소수 후보이므로 마지막 자리가 짝수나 5이면 소수 판별을 즉시 생략하고, 남은 숫자들의 자릿수 합이 3의 배수인 조합(단 3 자체 제외)은 아예 순열을 생성하지 않습니다. 둘째, 수가 10^12까지 커지므로 √M 나눗셈 대신 64비트 결정론적 Miller-Rabin 소수 판별로 판정 속도를 크게 높이겠습니다.",
-      tradeoffNote: "자릿수 합이 3의 배수인지 여부는 순서와 무관하므로 DFS 진입 전 조합 단계에서 미리 가지치기할 수 있습니다.",
+        "N=12에서는 2자리 이상 소수의 끝자리가 {1, 3, 7, 9}뿐이고 자릿수 합이 3의 배수(3 제외)인 조합은 소수가 될 수 없다는 점으로 조합·말단 가지치기를 적용합니다. 또한 최대 값이 10¹²에 달하므로 √M 대신 64비트 결정론적 Miller-Rabin 소수 판별로 속도를 확보하겠습니다.",
+      tradeoffNote: "자릿수 합 3의 배수 여부는 순서와 무관하므로 순열 진입 전 조합 단계에서 미리 거를 수 있습니다.",
     },
   ],
 };

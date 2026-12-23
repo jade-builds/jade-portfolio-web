@@ -43,6 +43,148 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "원형 배치로 첫 집과 끝 집이 인접한 House Robber 문제를 2회의 선형 DP와 O(1) 롤링 변수로 푸는 문제입니다.",
+    specSummary: {
+      goal: "원형 배치 집들 중 인접 제약 없이 털 수 있는 최대 금액 반환",
+      input: "각 집의 금액 정수 배열 money (3 ≤ N ≤ 1,000,000)",
+      output: "0번·N-1번 동시 선택 없이 얻는 최대 합계 int",
+      keyConstraints: [
+        "3 ≤ N ≤ 1,000,000",
+        "0 ≤ money[i] ≤ 1,000",
+        "0번과 N-1번 인접",
+        "반복문 O(1) 공간 권장",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 1,000,000",
+      budget: "재귀 스택 초과 · 약 10⁷ 연산 이내",
+      targetComplexity: "O(N) 시간 · O(1) 공간",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "N=3 최소 경계",
+        sampleInput: "[10, 20, 15]",
+        handling: "세 집 모두 인접하므로 1채 최댓값 20만 선택",
+      },
+      {
+        caseName: "2칸 건너뛰기 반례",
+        sampleInput: "[10, 1, 1, 10, 1]",
+        handling: "홀짝 합(12 vs 11) 오답 · DP로 0번+3번=20 도출",
+      },
+      {
+        caseName: "전원 0원 경계",
+        sampleInput: "[0, 0, 0, 0]",
+        handling: "prev1, prev2 초기 0 유지로 안전하게 0 반환",
+      },
+      {
+        caseName: "최대 합계 int 범위",
+        sampleInput: "N=10⁶, money[i]=1,000",
+        handling: "최대 합 5×10⁸ ≤ 2.14×10⁹로 32-bit int 안전",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "Case A [0..2] · i=0 (1)",
+        arrayTitle: "money = [1, 2, 3, 1] · 0..N-2 구간",
+        items: [
+          { value: "1", state: "active" },
+          { value: "2", state: "idle" },
+          { value: "3", state: "idle" },
+          { value: "1", state: "missing" },
+        ],
+        mapState: [
+          { key: "prev2", count: 0, delta: "zero" },
+          { key: "prev1", count: 1, delta: "inc" },
+          { key: "caseA", count: 1, delta: "inc" },
+        ],
+        note: "마지막 집 제외 · 0번 집(1) 선택 → cur = max(0, 0+1) = 1",
+      },
+      {
+        step: 2,
+        label: "Case A [0..2] · i=1 (2)",
+        arrayTitle: "money = [1, 2, 3, 1] · 0..N-2 구간",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "active" },
+          { value: "3", state: "idle" },
+          { value: "1", state: "missing" },
+        ],
+        mapState: [
+          { key: "prev2", count: 1 },
+          { key: "prev1", count: 2, delta: "inc" },
+          { key: "caseA", count: 2, delta: "inc" },
+        ],
+        note: "1번 집(2) 선택 우세 → cur = max(1, 0+2) = 2",
+      },
+      {
+        step: 3,
+        label: "Case A [0..2] · i=2 (3)",
+        arrayTitle: "money = [1, 2, 3, 1] · 0..N-2 구간",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "done" },
+          { value: "3", state: "active" },
+          { value: "1", state: "missing" },
+        ],
+        mapState: [
+          { key: "prev2", count: 2 },
+          { key: "prev1", count: 4, delta: "inc" },
+          { key: "caseA", count: 4, delta: "inc" },
+        ],
+        note: "0번(1)+2번(3)=4 vs 1번(2) → Case A 최댓값 4 확정",
+      },
+      {
+        step: 4,
+        label: "Case B [1..3] · i=1 (2)",
+        arrayTitle: "money = [1, 2, 3, 1] · 1..N-1 구간",
+        items: [
+          { value: "1", state: "missing" },
+          { value: "2", state: "active" },
+          { value: "3", state: "idle" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "prev2", count: 0, delta: "zero" },
+          { key: "prev1", count: 2, delta: "inc" },
+          { key: "caseA", count: 4, delta: "remain" },
+        ],
+        note: "0번 집 제외 · 1번 집(2) 선택으로 두 번째 패스 시작",
+      },
+      {
+        step: 5,
+        label: "Case B [1..3] · i=2 (3)",
+        arrayTitle: "money = [1, 2, 3, 1] · 1..N-1 구간",
+        items: [
+          { value: "1", state: "missing" },
+          { value: "2", state: "done" },
+          { value: "3", state: "active" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "prev2", count: 2 },
+          { key: "prev1", count: 3, delta: "inc" },
+          { key: "caseA", count: 4, delta: "remain" },
+        ],
+        note: "2번 집(3) vs 1번 집(2) → cur = 3 갱신",
+      },
+      {
+        step: 6,
+        label: "Case B [1..3] · i=3 (1) 및 최종 비교",
+        arrayTitle: "최종 선택 결과 (max(Case A, Case B))",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "idle" },
+          { value: "3", state: "done" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "caseA", count: 4, delta: "remain" },
+          { key: "caseB", count: 3 },
+          { key: "max", count: 4, delta: "remain" },
+        ],
+        note: "Case B cur = max(3, 2+1) = 3 → max(4, 3) = 4 반환",
+      },
+    ],
     signature: {
       java: "int solve(int[] money)",
       python: "def solve(money: list[int]) -> int:",
@@ -108,8 +250,22 @@ export const problem: AlgorithmProblemDetail = {
         "첫 집 선택 여부를 상태 플래그로 들고 `i`번째 집을 터는 경우와 건너뛰는 경우를 분기 탐색합니다.",
       interviewScript:
         "원형 제약 때문에 단순히 짝수/홀수 인덱스 합을 구하면 `[10, 1, 1, 10, 1]`처럼 2칸을 건너뛰어야 하는 반례에서 틀립니다. 첫 집 선택 여부를 상태로 재귀를 돌리면 O(2^N)이고, 메모이제이션을 붙이더라도 N=1,000,000에서는 호출 스택이 넘치므로 선형 구간 2개에 대한 반복문 DP로 전환해야 합니다.",
-      pros: ["첫 집 선택 여부가 원형 제약을 깨는 핵심임을 직관적으로 보여줌"],
-      cons: ["N=1,000,000에서 재귀는 스택 오버플로 발생"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "재귀 탐색 O(2^N) 및 메모이제이션도 N=10⁶에서 스택 오버플로 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "0번 집 포함 여부를 두 번의 선형 반복 DP로 분리해 원형 의존성 제거.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "홀짝 단순 합 반례([10,1,1,10,1]) 검증용 개념 모델 · 제출 불가.",
+        },
+      ],
+      pros: ["원형 분리 직관: 첫 집 선택 상태가 순환 제약을 끊는 핵심임을 명확히 표현"],
+      cons: ["스택 오버플로: N=1,000,000에서 재귀 깊이 초과 및 O(2^N) 시간 폭발"],
       snippetLang: "python",
       snippetCode: `# 반례: money = [10, 1, 1, 10, 1] → 홀짝 인덱스 합(12, 11)은 오답, 정답은 20!`,
     },
@@ -124,8 +280,22 @@ export const problem: AlgorithmProblemDetail = {
         "길이 N 배열 `dp1`(0번 포함 가능, N-1 제외)과 `dp2`(0번 제외, N-1 포함 가능)를 각각 채운 뒤 `max(dp1[N-2], dp2[N-1])`을 반환합니다.",
       interviewScript:
         "원형을 풀기 위해 0번 집을 고려하는 `dp1`과 0번 집을 포기하는 `dp2` 두 개의 1차원 배열을 채우겠습니다. 시간복잡도는 O(N)이지만 N=1,000,000에서 길이 100만 배열을 두 번 할당하므로 불필요한 메모리와 GC 비용이 큽니다.",
-      pros: ["점화식 인덱스 대응이 명확하고 디버깅이 쉬움"],
-      cons: ["N=1,000,000 기준 Java ~8MB, Python ~16MB 이상 배열 할당으로 O(1) 공간 대비 1.8~3.6배 느림"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N=10⁶ 배열 2회 할당(~8MB)으로 힙 메모리·GC·캐시 미스 부담 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "직전 2개 상태(dp[i-1], dp[i-2])만 참조하므로 롤링 변수 2개로 축소.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "시간 O(N) 달성 · 공간 O(N)이라 O(1) 대비 Java 3.57x 느림.",
+        },
+      ],
+      pros: ["점화식 명시성: dp[i] 인덱스 대응과 경로 복원 확장이 쉬움"],
+      cons: ["대용량 배열 할당: N=10⁶ 기준 O(N) 힙 메모리 사용으로 O(1) 대비 1.86~3.57x 느림"],
       snippetLang: "java",
       snippetCode: `int[] dp1 = new int[n];
 dp1[0] = money[0];
@@ -146,12 +316,26 @@ for (int i = 2; i < n; i++) dp2[i] = Math.max(dp2[i - 1], dp2[i - 2] + money[i])
         "선형 구간 `[start, end)`의 최대 도둑질 금액을 구하는 헬퍼 `robLinear`를 `prev2, prev1` 두 변수만으로 구현해 `(0, N-1)`과 `(1, N)` 두 구간을 각각 계산합니다.",
       interviewScript:
         "점화식에서 `dp[i]`는 오직 `dp[i-1]`과 `dp[i-2]`만 필요하므로 배열을 아예 없애고 `prev2`, `prev1` 두 개의 지역 변수로만 돌리겠습니다. 헬퍼 함수 `robLinear(start, end)`를 재사용하면 코드 중복도 없고, N=1,000,000에서 힙 할당 0바이트로 Java 기준 1.30 ms(배열 버전 대비 3.57x 빠름)에 끝납니다.",
-      pros: [
-        "추가 메모리 O(1) (힙 할당 0바이트)",
-        "Java 실측 3.57x (4.64 ms → 1.30 ms), Python 1.86x (193.03 ms → 103.82 ms) 속도 향상",
-        "공통 선형 DP 헬퍼로 두 케이스를 중복 없이 처리",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "O(1) 공간에서는 어떤 집을 선택했는지 역추적 경로 복원은 불가.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "robLinear(start, end) 헬퍼와 prev2/prev1 두 변수로 두 구간 중복 제거.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N) 시간 · O(1) 공간(0-byte 힙 할당)으로 Java 3.57x, Python 1.86x 가속.",
+        },
       ],
-      cons: ["어떤 집들을 선택했는지 경로 복원이 필요하면 O(N) 배열을 다시 유지해야 함"],
+      pros: [
+        "0-byte 힙 할당: 추가 메모리 O(1)로 GC 오버헤드 완전 제거",
+        "캐시 친화 가속: Java 3.57x (4.64→1.30 ms), Python 1.86x (193.03→103.82 ms) 향상",
+        "헬퍼 재사용: robLinear(0, N-1)과 (1, N)을 단일 함수로 처리",
+      ],
+      cons: ["경로 복원 불가: 선택된 집 인덱스 목록이 필요하면 O(N) 배열 유지 필요"],
       snippetLang: "java",
       snippetCode: `private int robLinear(int[] money, int start, int end) {
     int prev2 = 0, prev1 = 0;
@@ -361,8 +545,8 @@ for (int i = 2; i < n; i++) dp2[i] = Math.max(dp2[i - 1], dp2[i - 2] + money[i])
         "두 집합이 '둘 다 안 고르는 해'를 중복 포함하더라도 최댓값(max) 연산은 멱등(idempotent)이므로 중복이 정답에 아무런 영향을 주지 않음",
       ],
       answerScript:
-        "네, 오히려 `robLinear(0, N-1)`가 0번을 강제하지 않는 편이 구현도 간단하고 수학적으로도 완벽합니다. 원형에서 금지되는 것은 오직 '0번과 N-1번의 동시 선택'뿐이므로, 모든 합법적 선택은 'N-1번을 제외한 `[0..N-2]`의 부분해'이거나 '0번을 제외한 `[1..N-1]`의 부분해'에 반드시 속합니다. 두 범위가 모두 안 고르는 경우를 겹쳐 세더라도 최댓값에는 영향이 없으므로 `max(robLinear(0, n-1), robLinear(1, n))`이 항상 정확한 해입니다.",
-      tradeoffNote: "만약 '최댓값'이 아니라 '방법의 수'를 세는 문제였다면 겹치는 구간(`[1..N-2]`)을 한 번 빼주는 포함-배제 처리가 필요합니다.",
+        "원형에서 금지되는 것은 오직 '0번과 N-1번의 동시 선택'뿐입니다. 모든 합법적 해는 N-1번을 제외한 `[0..N-2]` 또는 0번을 제외한 `[1..N-1]` 중 최소 하나에 속하므로, 둘 다 안 고르는 경우가 겹쳐도 멱등한 `max` 연산에는 영향이 없습니다.",
+      tradeoffNote: "최댓값이 아닌 '경우의 수'를 세는 문제라면 겹치는 구간 `[1..N-2]`를 한 번 빼는 포함-배제가 필요합니다.",
     },
     {
       id: "fu-2-house-robber-iii",
@@ -376,8 +560,8 @@ for (int i = 2; i < n; i++) dp2[i] = Math.max(dp2[i - 1], dp2[i - 2] + money[i])
         "시간복잡도 O(N), 공간복잡도 O(트리 높이)",
       ],
       answerScript:
-        "트리 구조에서는 각 노드 u가 반환하는 상태를 `[u를 털었을 때 서브트리 최대, u를 안 털었을 때 서브트리 최대]` 2원소 쌍으로 정의하고 후위 순회 DFS를 수행합니다. u를 털면 모든 직계 자식은 털 수 없으므로 자식의 `skip`만 합산하고, u를 털지 않으면 자식은 털든 안 털든 더 큰 값을 고르면 되어 `O(V)` 시간으로 해결됩니다.",
-      tradeoffNote: "일반 임의 그래프라면 Maximum Independent Set(NP-hard)이 되며, 트리·원형·선형처럼 특수 구조일 때만 다항 시간 DP가 가능합니다.",
+        "각 노드 u가 `[u 선택 시 최대, u 미선택 시 최대]` 2원소 상태를 반환하도록 후위 순회(Tree DP)를 수행합니다. u를 털면 자식의 skip만 합산하고, u를 안 털면 자식의 `max(take, skip)`을 합산해 `O(V)` 시간으로 해결합니다.",
+      tradeoffNote: "임의 일반 그래프에서는 NP-hard(Maximum Independent Set)이지만, 트리·원형·선형 구조는 다항 시간 DP가 가능합니다.",
     },
     {
       id: "fu-3-cooldown-or-k-apart",
@@ -391,8 +575,8 @@ for (int i = 2; i < n; i++) dp2[i] = Math.max(dp2[i - 1], dp2[i - 2] + money[i])
         "각 선형 DP도 최근 K+1개 상태만 유지하는 슬라이딩 버퍼로 `O(K)` 공간 구현 가능",
       ],
       answerScript:
-        "먼저 선형 DP 점화식에서 `i - 2` 대신 `i - K - 1`을 참조하도록 바꾸고, 최근 K+1개의 값만 순환 배열로 유지해 공간을 `O(K)`로 낮춥니다. 원형 처리는 '처음 K개 집(`0..K-1`)을 모두 건너뛴 `[K..N-1]` 구간'과, '집 `s` (`0 ≤ s < K`)를 첫 번째로 털어 `s`의 앞뒤 K칸(원형으로 `N - (K - s)` 이후)을 제외한 구간' 등 최대 `K + 1`개의 선형 문제로 쪼개 최댓값을 취하면 `O(K · N)`에 정확히 해결됩니다.",
-      tradeoffNote: "K가 N에 가까워지면 `K + 1`번 반복이 부담되지만 `K`가 작은 상수(2~3)일 때는 가장 깔끔한 일반화입니다.",
+        "선형 점화식에서 `i - 2` 대신 `i - K - 1`을 참조하고 최근 K+1개만 순환 버퍼로 유지해 `O(K)` 공간으로 낮춥니다. 원형은 `[K..N-1]` 구간과 첫 K개 중 `s`를 선택해 양옆 K칸을 제외한 구간 등 `K + 1`개 선형 DP의 최댓값으로 `O(K·N)`에 해결합니다.",
+      tradeoffNote: "K가 작은 상수(2~3)일 때 가장 깔끔한 일반화이며, K가 N에 가까워지면 선형 구간 분할 반복 비용이 커집니다.",
     },
   ],
 };

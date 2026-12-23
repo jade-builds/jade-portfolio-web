@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 11,
   preWatchSummary:
     "Kubernetes의 기본 접근 제어인 RBAC는 **'누구에게(`subjects`)'**, **'어떤 리소스 권한을(`Role`/`ClusterRole`)'**, **'어느 범위까지(`RoleBinding`/`ClusterRoleBinding`)'** 줄지 연결합니다. 기본은 모두 거부(Default Deny)이며, 허용한 규칙만 쌓입니다. 시험에서 가장 많이 헷갈리는 점은 두 가지입니다. 첫째, `Role`은 네임스페이스 안에만, `ClusterRole`은 클러스터 전체 자원(`nodes`, `pv`)이나 공통 규칙에 씁니다. 둘째, **`RoleBinding`이 `ClusterRole`을 연결하면**, 그 `ClusterRole`의 권한이 **`RoleBinding`이 속한 네임스페이스 안으로만 좁혀져** 적용됩니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "RBAC는 `apiGroups`·`resources`·`verbs` 규칙(`Role`/`ClusterRole`)을 주체에 바인딩합니다. 기본은 전면 거부(Default Deny)입니다.",
+    },
+    {
+      label: "범위 규칙",
+      text: "실제 권한 범위는 바인딩이 정합니다. `RoleBinding`이 `ClusterRole`을 참조하면 해당 네임스페이스 안으로만 권한이 좁혀집니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "`kubectl create role/rolebinding`으로 그룹 오타를 막고, `kubectl auth can-i --as=...`로 허용·차단을 양방향 확인합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "rbac-policy-rules-anatomy",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "API 그룹이나 `pods/log` 같은 서브리소스를 정확히 나누지 못하면 '조회만 허용'하려다 삭제·쉘 접속까지 열리거나 반대로 `403 Forbidden`이 납니다.",
       howItWorks: [
-        "요청이 `kube-apiserver`에 들어오면 RBAC 인가기가 API 그룹·리소스·동작을 추출합니다.",
-        "주체에게 연결된 `rules`를 대조해 `apiGroups`, `resources`, `verbs`가 모두 맞는지 검사합니다.",
-        "일치하는 허용 규칙이 하나도 없으면 기본 거부 원칙에 따라 `403 Forbidden`을 반환합니다.",
+        "1단계 — 요청 요소 추출 (kube-apiserver): API 요청에서 API 그룹·리소스·동작(`verb`)을 추출합니다.",
+        "2단계 — 규칙 대조 (RBAC Authorizer): 주체에게 연결된 `rules`의 `apiGroups`, `resources`, `verbs`가 모두 맞는지 검사합니다.",
+        "3단계 — 기본 거부 판정 (RBAC Authorizer): 일치하는 허용 규칙이 하나도 없으면 `403 Forbidden`을 반환합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -58,9 +72,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`nodes`·`pv`처럼 네임스페이스에 속하지 않는 자원은 `Role`로 제어할 수 없고, 공통 권한을 20개 네임스페이스마다 복사하면 관리가 무너집니다.",
       howItWorks: [
-        "단일 네임스페이스 내부 리소스 권한만 필요하면 해당 네임스페이스 안에 `Role`을 만듭니다.",
-        "전역 리소스(`nodes`, `pv`), `nonResourceURLs`(`/healthz`), 공통 템플릿은 `ClusterRole`로 정의합니다.",
-        "정의된 규칙표는 바인딩 객체와 연결될 때 실제 권한 평가의 기준으로 사용됩니다.",
+        "1단계 — 네임스페이스 규칙 (Role): 단일 네임스페이스 내부 리소스 권한만 필요하면 해당 네임스페이스 안에 `Role`을 만듭니다.",
+        "2단계 — 전역·공통 규칙 (ClusterRole): 전역 리소스(`nodes`, `pv`), `/healthz` URL, 공통 템플릿은 `ClusterRole`로 정의합니다.",
+        "3단계 — 바인딩 참조 (RBAC Authorizer): 정의된 규칙표는 바인딩 객체와 연결될 때 실제 권한 평가의 기준으로 사용됩니다.",
       ],
       comparison: {
         title: "`Role` vs `ClusterRole` 적용 범위 및 용도 비교",
@@ -90,9 +104,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`ClusterRole`을 만들었다고 무작정 전역 바인딩으로 연결하면 모든 네임스페이스의 `Secret`까지 열려 과도한 권한 사고가 납니다.",
       howItWorks: [
-        "바인딩 객체가 `subjects`(사용자·SA)와 `roleRef`(`Role` 또는 `ClusterRole`)를 연결합니다.",
-        "`RoleBinding`은 `ClusterRole`을 참조하더라도 권한을 자신이 속한 네임스페이스 안으로만 좁힙니다.",
-        "`ClusterRoleBinding`은 `ClusterRole` 권한을 클러스터 전체 네임스페이스와 전역 자원에 부여합니다.",
+        "1단계 — 주체·규칙 연결 (Binding): 바인딩 객체가 `subjects`(사용자·SA)와 `roleRef`(`Role` 또는 `ClusterRole`)를 연결합니다.",
+        "2단계 — 범위 축소 (RoleBinding): `ClusterRole`을 참조하더라도 권한을 자신이 속한 네임스페이스 안으로만 좁힙니다.",
+        "3단계 — 전역 부여 (ClusterRoleBinding): `ClusterRole` 권한을 클러스터 전체 네임스페이스와 전역 자원에 부여합니다.",
       ],
       comparison: {
         title: "Role/ClusterRole × Binding 조합별 권한 범위",
@@ -132,9 +146,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`apiGroups` 오타나 바인딩 네임스페이스 실수는 실제 앱 `Pod`를 띄운 뒤에야 `403 Forbidden`으로 드러나 디버깅 시간이 길어집니다.",
       howItWorks: [
-        "`kubectl auth can-i --as=...`가 API 서버에 `SelfSubjectAccessReview` 요청을 보냅니다.",
-        "API 서버가 지정된 `ServiceAccount` 명의로 해당 동작의 RBAC 규칙을 즉시 평가합니다.",
-        "실제 리소스 변경 없이 `yes` 또는 `no`를 돌려주므로 허용·차단을 양방향으로 확인합니다.",
+        "1단계 — 권한 질의 (kubectl auth can-i): `--as=...`로 API 서버에 `SelfSubjectAccessReview` 요청을 보냅니다.",
+        "2단계 — 규칙 평가 (kube-apiserver): 지정된 `ServiceAccount` 명의로 해당 동작의 RBAC 규칙을 즉시 평가합니다.",
+        "3단계 — 양방향 확인 (운영자): 실제 리소스 변경 없이 `yes`/`no`를 돌려받으므로 허용·차단을 모두 확인합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -177,6 +191,32 @@ export const topic: K8sTopicDetail = {
   class Bad warn`,
   diagramCaption:
     "ServiceAccount의 실제 권한 범위는 Role이 아니라 연결에 쓰는 RoleBinding(네임스페이스 한정)과 ClusterRoleBinding(클러스터 전체)이 결정합니다.",
+  triageTable: [
+    {
+      symptom: "`403 Forbidden` (`deployments` 등 거부)",
+      stage: "RBAC 규칙 매칭",
+      command: "kubectl api-resources | grep <res>",
+      cause: "Core 그룹(`\"\"`)이 아닌 리소스에 `apiGroups: [\"\"]`를 적었거나 바인딩 네임스페이스가 다름",
+    },
+    {
+      symptom: "`logs` / `exec`만 `Forbidden` 거부",
+      stage: "서브리소스 인가",
+      command: "kubectl auth can-i get pods --subresource=log --as=...",
+      cause: "`pods` 권한만 주고 `pods/log`·`pods/exec` 서브리소스 규칙을 빠뜨림",
+    },
+    {
+      symptom: "`ClusterRole` 연결 후 타 NS 접근 실패",
+      stage: "바인딩 범위 결정",
+      command: "kubectl get rolebinding,clusterrolebinding -A",
+      cause: "`ClusterRole`을 `RoleBinding`으로 연결해 해당 네임스페이스 내부로만 권한이 축소됨",
+    },
+    {
+      symptom: "바인딩 수정 시 `roleRef is immutable`",
+      stage: "Binding 업데이트",
+      command: "kubectl replace --force -f binding.yaml",
+      cause: "`RoleBinding`·`ClusterRoleBinding`의 `roleRef`는 불변 필드라 삭제 후 재생성 필요",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. 명령형 생성(`kubectl create role / rolebinding`)으로 오타 없애기",
@@ -213,6 +253,20 @@ export const topic: K8sTopicDetail = {
       description:
         "실전에서 가장 빠르고 오타 없이 RBAC 리소스를 만드는 명령어 흐름입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--resource=pods,deployments.apps",
+          note: "그룹 접미사(`.apps`)를 함께 적어 `apiGroups`를 자동 추론",
+        },
+        {
+          token: "--serviceaccount=dev:dev-watcher",
+          note: "`<namespace>:<sa>` 콜론 형식으로 주체 정확히 지정",
+        },
+        {
+          token: "--clusterrole=secret-reader",
+          note: "`RoleBinding`에 `ClusterRole`을 붙여 특정 네임스페이스만 허용",
+        },
+      ],
       code: `# 1. ServiceAccount 생성
 kubectl create sa dev-watcher -n dev
 
@@ -239,6 +293,20 @@ kubectl create rolebinding dev-secret-read -n dev \\
       description:
         "Core 그룹(`\"\"`)과 `apps` 그룹을 규칙별로 나누고 `pods/log` 서브리소스를 함께 넣은 표준 YAML입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: 'resources: ["pods", "pods/log"]',
+          note: "`kubectl logs` 허용을 위해 `pods/log` 서브리소스를 별도 추가",
+        },
+        {
+          token: 'apiGroups: ["apps"]',
+          note: "`Deployment` 리소스가 속한 `apps` API 그룹을 분리 선언",
+        },
+        {
+          token: "roleRef:",
+          note: "생성 후 변경 불가(`immutable`)한 참조 `Role` 지정 블록",
+        },
+      ],
       code: `apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -272,6 +340,20 @@ roleRef:
       description:
         "설정을 마친 뒤 대상 `ServiceAccount`에 필요한 권한만 열리고 나머지는 막혔는지 5초 만에 확인합니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--as=system:serviceaccount:dev:dev-watcher",
+          note: "특정 `ServiceAccount` 명의로 RBAC 인가 시뮬레이션 실행",
+        },
+        {
+          token: "--subresource=log",
+          note: "`pods`가 아닌 `pods/log` 서브리소스 권한만 따로 검증",
+        },
+        {
+          token: "-n kube-system",
+          note: "다른 네임스페이스 권한이 `no`로 차단되는지 최소 권한 검증",
+        },
+      ],
       code: `# 허용되어야 하는 권한 (yes 기대)
 kubectl auth can-i get pods -n dev --as=system:serviceaccount:dev:dev-watcher
 kubectl auth can-i get pods --subresource=log -n dev --as=system:serviceaccount:dev:dev-watcher

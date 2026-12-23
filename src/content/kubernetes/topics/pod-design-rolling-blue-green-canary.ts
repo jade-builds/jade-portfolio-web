@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 11,
   preWatchSummary:
     "애플리케이션 버전을 올릴 때 Kubernetes는 두 가지 층위에서 배포 전략을 제공합니다. 첫 번째는 `Deployment`가 기본으로 제공하는 **RollingUpdate**(무중단 점진 교체)와 **Recreate**(전부 내린 뒤 새로 올림)입니다. 두 번째는 여러 `Deployment`와 하나의 `Service` 셀렉터를 조합하는 **Blue/Green**(트래픽 일괄 전환)과 **Canary**(소수 비율 검증)입니다. CKAD 시험에서는 `maxSurge`/`maxUnavailable` 계산과 `Service` 셀렉터 전환을 1분 안에 정확히 작성하는 능력이 중요합니다.",
+  summaryPoints: [
+    {
+      label: "내장 전략",
+      text: "`RollingUpdate`는 `maxSurge`/`maxUnavailable` 범위 내 무중단 점진 교체를, `Recreate`는 구버전 완전 종료 후 일괄 교체를 수행합니다.",
+    },
+    {
+      label: "트래픽 전환",
+      text: "`Blue/Green`은 `Service` `spec.selector` 스위치로 일괄 전환하고, `Canary`는 공통 라벨을 공유하는 두 `Deployment`의 `replicas` 비율로 분산합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "`maxSurge: 0` + `maxUnavailable: 0`은 거부되며, `Recreate` 전환 시 `rollingUpdate` 블록 제거, Canary 20%는 `4:1` 합계 분모 계산에 유의합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "rolling-update-vs-recreate",
@@ -20,10 +34,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "무상태 웹 앱은 중단 없이 버전을 바꿔야 하지만, `ReadWriteOnce` 볼륨을 독점하거나 신·구 스키마가 공존할 수 없는 앱은 두 버전이 동시에 뜨면 데이터 손상이나 마운트 충돌이 납니다.",
       howItWorks: [
-        "**RollingUpdate 점진 교체:** `maxSurge`·`maxUnavailable`(기본 25%) 범위에서 새 `ReplicaSet`을 늘리고 구버전을 줄입니다.",
-        "**정상 대기 (`minReadySeconds`):** 새 `Pod`가 `readinessProbe` 통과 후 `minReadySeconds`를 버텨야 다음 교체를 진행합니다.",
-        "**Recreate 일괄 교체:** `type: Recreate`는 기존 `ReplicaSet`을 `0`으로 완전히 비운 뒤에야 새 `Pod`를 띄웁니다.",
-        "**자원·가용성 분기:** 무중단 우선은 `maxUnavailable: 0`, 노드 여유 부족 시에는 `maxSurge: 0`으로 교체를 제어합니다.",
+        "RollingUpdate 점진 교체 (Deployment Controller): `maxSurge`·`maxUnavailable`(기본 25%) 범위에서 새 `ReplicaSet`을 늘리고 구버전을 줄입니다.",
+        "정상 대기 (kubelet · Readiness): 새 `Pod`가 `readinessProbe` 통과 후 `minReadySeconds`를 버텨야 다음 교체를 진행합니다.",
+        "Recreate 일괄 교체 (Deployment Controller): `type: Recreate`는 기존 `ReplicaSet`을 `0`으로 완전히 비운 뒤에야 새 `Pod`를 띄웁니다.",
+        "자원·가용성 분기 (Deployment Spec): 무중단 우선은 `maxUnavailable: 0`, 노드 여유 부족 시에는 `maxSurge: 0`으로 교체를 제어합니다.",
       ],
       comparison: {
         title: "4대 배포 전략 비교",
@@ -63,10 +77,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "점진 교체 중에는 신·구 버전이 동시에 트래픽을 받아 세션이나 API 호환 오류가 날 수 있습니다. 새 버전을 100% 사전 검증한 뒤 한 번에 전환하고 이상 시 즉시 되돌릴 수단이 필요합니다.",
       howItWorks: [
-        "**Blue 운영 유지:** `web-blue` `Deployment`와 `Service`(`version: blue`)가 현재 운영 트래픽을 처리합니다.",
-        "**Green 사전 검증:** `web-green`을 띄워 `Service` 연결 없이 `port-forward` 등으로 먼저 동작을 검증합니다.",
-        "**셀렉터 일괄 전환:** `Service`의 `selector`를 `version: green`으로 바꾸면 `EndpointSlice`가 즉시 교체됩니다.",
-        "**롤백 또는 정리:** 이상 시 셀렉터를 다시 `blue`로 되돌리고, 안정화되면 `web-blue`를 축소·삭제합니다.",
+        "Blue 운영 유지 (Service): `web-blue` `Deployment`와 `Service`(`version: blue`)가 현재 운영 트래픽을 처리합니다.",
+        "Green 사전 검증 (Operator): `web-green`을 띄워 `Service` 연결 없이 `port-forward` 등으로 먼저 동작을 검증합니다.",
+        "셀렉터 일괄 전환 (EndpointSlice): `Service`의 `selector`를 `version: green`으로 바꾸면 `EndpointSlice`가 즉시 교체됩니다.",
+        "롤백 또는 정리 (kubectl): 이상 시 셀렉터를 다시 `blue`로 되돌리고, 안정화되면 `web-blue`를 축소·삭제합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -92,10 +106,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "새 버전을 전체 사용자에게 한꺼번에 열면 잠재 버그 피해가 커집니다. 실제 운영 트래픽의 소수 비율(예: 10~20%)만 먼저 보내 오류율과 지연을 확인한 뒤 점진 확대할 필요가 있습니다.",
       howItWorks: [
-        "**공통 라벨 부여:** Stable과 Canary `Deployment` 템플릿에 공통 `app: web`과 구분용 `track` 라벨을 넣습니다.",
-        "**공통 셀렉터 연결:** `Service`가 `app: web`만 선택하면 두 `Deployment`의 `Pod`가 하나의 목록에 묶입니다.",
-        "**비율 기반 분산:** 총 `Pod` 수 비율(예: 4대 1 → 20%)대로 트래픽이 나뉘며 비율을 늘려 전환을 마칩니다.",
-        "**정밀 제어 한계:** 기본 `Service`는 `Pod` 수 비율만 쓰므로 정교한 `%`·헤더 분기는 `Ingress`/Gateway API를 씁니다.",
+        "공통 라벨 부여 (Deployment): Stable과 Canary `Deployment` 템플릿에 공통 `app: web`과 구분용 `track` 라벨을 넣습니다.",
+        "공통 셀렉터 연결 (Service): `Service`가 `app: web`만 선택하면 두 `Deployment`의 `Pod`가 하나의 목록에 묶입니다.",
+        "비율 기반 분산 (kube-proxy): 총 `Pod` 수 비율(예: 4대 1 → 20%)대로 트래픽이 나뉘며 비율을 늘려 전환을 마칩니다.",
+        "정밀 제어 한계 (Ingress · Gateway): 기본 `Service`는 `Pod` 수 비율만 쓰므로 정교한 `%`·헤더 분기는 `Ingress`/Gateway API를 씁니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -140,6 +154,32 @@ export const topic: K8sTopicDetail = {
   class CanWarn warn`,
   diagramCaption:
     "Blue/Green은 Service 셀렉터로 버전을 즉시 바꾸고, Canary는 공통 라벨을 통해 Deployment의 replicas 비율대로 트래픽을 나눕니다.",
+  triageTable: [
+    {
+      symptom: "`RollingUpdate` 교체 멈춤",
+      stage: "새 `Pod` 미준비",
+      command: "kubectl rollout status deploy/<name>",
+      cause: "새 `Pod`의 `readinessProbe` 실패 또는 `maxUnavailable: 0` 상태에서 자원 부족",
+    },
+    {
+      symptom: "`Invalid value` (전략 적용 거부)",
+      stage: "매니페스트 적용 시",
+      command: "kubectl explain deploy.spec.strategy",
+      cause: "`maxSurge: 0` + `maxUnavailable: 0` 동시 설정 또는 `Recreate`에 `rollingUpdate` 잔존",
+    },
+    {
+      symptom: "Blue/Green 전환 후 무응답",
+      stage: "`Service` 셀렉터 변경",
+      command: "kubectl get endpointslices -l kubernetes.io/service-name=<svc>",
+      cause: "`selector` 키 오타·기존 `app` 키 누락으로 `Endpoint`가 `0`개 또는 타 앱 혼입",
+    },
+    {
+      symptom: "Canary 비율 오차 / 충돌",
+      stage: "이중 `Deployment` 운영",
+      command: "kubectl get deploy,pods --show-labels",
+      cause: "`matchLabels`에 `track` 미분리 또는 전체 합계(`4:1`=20%) 대신 `5:1`로 계산",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. Canary 구성 시 라벨 충돌과 비율 계산 포인트",
@@ -167,6 +207,24 @@ export const topic: K8sTopicDetail = {
       description:
         "무중단 교체(`maxUnavailable: 0`)를 건 Stable `Deployment`(4개)와 Canary `Deployment`(1개), 공통 `Service` 예제입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "maxSurge: 1 / maxUnavailable: 0",
+          note: "기존 `Pod` 수를 줄이지 않고 새 `Pod`를 먼저 띄우는 무중단 설정",
+        },
+        {
+          token: "matchLabels: { app: web, track: canary }",
+          note: "두 `Deployment`가 서로의 `Pod`를 소유·삭제하지 않도록 분리",
+        },
+        {
+          token: "replicas: 4 / replicas: 1",
+          note: "전체 5개 중 1개(20%)로 Canary 트래픽 비율 설정",
+        },
+        {
+          token: "selector: { app: web }",
+          note: "Stable과 Canary를 모두 포함하는 공통 라벨만 선택",
+        },
+      ],
       code: `apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -229,6 +287,20 @@ spec:
       description:
         "`kubectl patch`나 `kubectl set selector`로 `Service`가 가리키는 버전을 바꾼 뒤 `EndpointSlice` 교체를 확인합니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl get endpointslices -l kubernetes.io/service-name=web-svc",
+          note: "전환 전후 실제 라우팅 대상 `Pod` IP 목록 즉시 검증",
+        },
+        {
+          token: "kubectl patch svc web-svc -p",
+          note: "`Service` `selector`를 `version=green`으로 무중단 스위치",
+        },
+        {
+          token: "kubectl set selector svc web-svc",
+          note: "JSON 패치 없이 한 줄 CLI로 셀렉터 전체 교체",
+        },
+      ],
       code: `# 1. 현재 Service가 가리키는 Endpoint Pod IP 확인 (blue)
 kubectl get endpointslices -l kubernetes.io/service-name=web-svc
 

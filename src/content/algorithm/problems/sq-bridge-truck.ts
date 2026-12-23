@@ -49,6 +49,148 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "길이 L, 최대 하중 W인 일차선 다리를 순서대로 모든 트럭이 건너는 최소 시간(초)을 반환합니다. (엔지니어링 스펙으로 재구성했으며 원문은 하단 프로그래머스 링크를 참고하세요.)",
+    specSummary: {
+      goal: "다리 길이 L · 하중 W를 지키며 모든 트럭이 건너는 최소 시간 계산",
+      input: "bridge_length (L ≤ 10⁴), weight (W ≤ 10⁴), truck_weights (N ≤ 10⁴)",
+      output: "마지막 트럭이 다리를 완전히 빠져나오는 종료 시각(초)",
+      keyConstraints: [
+        "1 ≤ L, N ≤ 10,000",
+        "단일 트럭 ≤ W",
+        "최대 시간 ~10⁸ + 1",
+        "퇴장 시각 즉시 진입",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 10,000, L = 10,000",
+      budget: "N × L = 10⁸ 틱 헛돎 회피",
+      targetComplexity: "O(N · L) → O(N)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "매 트럭 단독 통과",
+        sampleInput: "L=10000, W=10000, [10000]*10000",
+        handling: "빈 틱 0 삽입 금지 · front.exitTime 점프로 100,000,001초 O(N) 산출",
+      },
+      {
+        caseName: "동일 시각 연쇄 퇴장",
+        sampleInput: "exitTime ≤ timeSec 다수 존재",
+        handling: "if가 아닌 while 루프로 만료 트럭 모두 하차 후 하중 확인",
+      },
+      {
+        caseName: "최소 경계 N=1, L=1",
+        sampleInput: "L=1, W=1, [1]",
+        handling: "1초 진입 후 exitTime = 1 + 1 = 2초 즉시 반환",
+      },
+      {
+        caseName: "동시 최대 적재",
+        sampleInput: "L=100, W=100, [10]*10",
+        handling: "1~10초 연속 진입, 마지막 트럭 exitTime = 10 + 100 = 110초",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "t = 1 · 트럭 7 진입 (exit = 3)",
+        arrayTitle: "truck_weights [7, 4, 5, 6] (L=2, W=10)",
+        items: [
+          { value: "7", state: "active" },
+          { value: "4", state: "idle" },
+          { value: "5", state: "idle" },
+          { value: "6", state: "idle" },
+        ],
+        mapState: [
+          { key: "timeSec", count: 1, delta: "inc" },
+          { key: "curWeight", count: 7, delta: "inc" },
+          { key: "7 exitTime", count: 3 },
+        ],
+        note: "t=1에 트럭 7 진입 (0 + 7 ≤ 10), 3초에 퇴장 예정",
+      },
+      {
+        step: 2,
+        label: "t = 3 점프 · 7 퇴장 & 4 진입 (exit = 5)",
+        arrayTitle: "truck_weights (7+4=11 > 10 → 3초 점프)",
+        items: [
+          { value: "7", state: "done" },
+          { value: "4", state: "active" },
+          { value: "5", state: "idle" },
+          { value: "6", state: "idle" },
+        ],
+        mapState: [
+          { key: "timeSec (점프)", count: 3, delta: "inc" },
+          { key: "curWeight", count: 4, delta: "dec" },
+          { key: "4 exitTime", count: 5 },
+        ],
+        note: "t=2에 하중 초과 → 7의 exitTime=3으로 점프해 7 하차 및 4 진입",
+      },
+      {
+        step: 3,
+        label: "t = 4 · 트럭 5 동시 진입 (exit = 6)",
+        arrayTitle: "truck_weights (4+5=9 ≤ 10 동시 탑승)",
+        items: [
+          { value: "7", state: "done" },
+          { value: "4", state: "done" },
+          { value: "5", state: "active" },
+          { value: "6", state: "idle" },
+        ],
+        mapState: [
+          { key: "timeSec", count: 4, delta: "inc" },
+          { key: "curWeight", count: 9, delta: "inc" },
+          { key: "4 exitTime", count: 5 },
+          { key: "5 exitTime", count: 6 },
+        ],
+        note: "t=4에 4가 아직 다리 위(exit=5)이지만 4+5 ≤ 10이므로 5 진입",
+      },
+      {
+        step: 4,
+        label: "t = 5 · 4 퇴장 후에도 5+6=11 > 10 대기",
+        arrayTitle: "truck_weights (4 퇴장, 6 대기)",
+        items: [
+          { value: "7", state: "done" },
+          { value: "4", state: "done" },
+          { value: "5", state: "done" },
+          { value: "6", state: "active" },
+        ],
+        mapState: [
+          { key: "timeSec", count: 5, delta: "inc" },
+          { key: "curWeight (4 하차)", count: 5, delta: "dec" },
+          { key: "5 exitTime", count: 6 },
+        ],
+        note: "t=5에 4는 퇴장했으나 curW(5)+6=11 > 10이라 5의 exitTime 대기",
+      },
+      {
+        step: 5,
+        label: "t = 6 점프 · 5 퇴장 & 6 진입 (exit = 8)",
+        arrayTitle: "truck_weights (마지막 트럭 6 진입)",
+        items: [
+          { value: "7", state: "done" },
+          { value: "4", state: "done" },
+          { value: "5", state: "done" },
+          { value: "6", state: "active" },
+        ],
+        mapState: [
+          { key: "timeSec (점프)", count: 6, delta: "inc" },
+          { key: "curWeight", count: 6, delta: "inc" },
+          { key: "6 exitTime", count: 8 },
+        ],
+        note: "5의 exitTime=6으로 점프해 5 하차 후 마지막 트럭 6 진입 (exit=8)",
+      },
+      {
+        step: 6,
+        label: "종료 · 마지막 트럭 exitTime = 8 반환",
+        arrayTitle: "모든 트럭 횡단 완료 (8초)",
+        items: [
+          { value: "7 (1→3)", state: "done" },
+          { value: "4 (3→5)", state: "done" },
+          { value: "5 (4→6)", state: "done" },
+          { value: "6 (6→8)", state: "missing" },
+        ],
+        mapState: [
+          { key: "lastExit", count: 8, delta: "remain" },
+          { key: "curWeight", count: 0, delta: "zero" },
+        ],
+        note: "빈 틱 없이 N=4회 순회만으로 최종 경과 시간 8초 반환",
+      },
+    ],
     signature: {
       java: "int solution(int bridge_length, int weight, int[] truck_weights)",
       python: "def solution(bridge_length: int, weight: int, truck_weights: list[int]) -> int:",
@@ -110,11 +252,25 @@ export const problem: AlgorithmProblemDetail = {
         "길이 L인 큐를 0으로 채워 초기화한 뒤, 1초마다 poll/offer를 반복하면서 다리 위 총 무게를 매번 큐 순회로 합산합니다. 10⁸ 틱에 L까지 곱해져 즉시 시간 초과됩니다.",
       interviewScript:
         "가장 단순한 시뮬레이션은 길이 bridge_length짜리 큐를 0으로 채워두고 매 1초마다 한 칸씩 전진시키며 다리 위 트럭 무게를 합산하는 것입니다. 하지만 매 틱마다 큐 전체를 합산하면 O(N·L²)로 즉시 시간 초과가 나므로, 최소한 `curWeight` 변수로 합산을 O(1)로 줄인 1차 개선과, 나아가 빈 칸 0을 넣지 않고 퇴장 시각으로 점프하는 O(N) 풀이로 발전시키겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "10⁸ 틱마다 큐 전체 무게를 O(L)로 합산해 O(N·L²) 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "curWeight 증분 관리로 합산 병목을 먼저 O(1)로 제거.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "N=10⁴, L=10⁴에서 약 10¹² 연산 → 제출 불가 개념 기준선.",
+        },
+      ],
       pros: [
-        "다리 위 물리적 칸 상태를 가장 직관적으로 모사",
+        "물리적 모사: 다리 칸 상태를 직관적으로 그대로 표현",
       ],
       cons: [
-        "매 틱 O(L) 합산으로 O(N·L²) 시간 초과",
+        "시간 초과: 매 틱 O(L) 합산으로 O(N·L²) 연산 폭발",
       ],
       snippetLang: "java",
       snippetCode: `// Baseline (매 틱 합산 - 절대 금지)
@@ -136,11 +292,25 @@ while (idx < trucks.length) {
         "`curWeight` 변수를 유지해 poll할 때 빼고 offer할 때 더함으로써 매 틱 비용을 O(1)로 줄였습니다. 단, 여전히 무게 초과 구간마다 1초씩 0을 넣으며 N×L회 반복합니다.",
       interviewScript:
         "1차 개선은 `curWeight` 변수를 유지해 다리 무게 합산을 O(1)로 줄이는 것입니다. 코드가 깔끔하고 L이 작으면 빠르지만, 만약 N=10,000이고 L=10,000이며 모든 트럭이 최대 하중과 같아 한 번에 한 대씩만 지나간다면 1억 번이나 0을 넣고 빼야 합니다. Python 같은 인터프리터 언어에서는 1억 번 루프가 시간 초과 위험이 있으므로 이벤트 점프로 O(N)까지 줄이겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "무게 초과 구간마다 빈 칸 0을 1초씩 넣어 최악 10⁸ 틱 루프 실행.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "curWeight 증분 합산으로 매 틱 비용을 O(1)로 단축.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N·L) → 500×500에서도 점프 대비 Python 241배, Java 4.3배 느림.",
+        },
+      ],
       pros: [
-        "구현이 직관적이며 매 틱 O(1) 연산",
+        "간결한 구현: 고정 길이 큐와 curWeight 증분만으로 직관적 동작",
       ],
       cons: [
-        "무거운 트럭들이 연속되는 최악(N=10k, L=10k)에서 총 10⁸ 틱 루프를 전부 실행함(500×500 규모에서도 이미 Java 4.3x, Python 241x 느림)",
+        "최악 루프 폭발: N·L=10⁸ 틱 반복(500×500 Python 241x, Java 4.3x 느림)",
       ],
       snippetLang: "java",
       snippetCode: `Deque<Integer> bridge = new ArrayDeque<>(bridgeLength);
@@ -169,12 +339,26 @@ return timeSec + bridgeLength;`,
         "큐에 0을 채우지 않고 실제 진입한 트럭의 `(무게, exitTime)`만 저장합니다. 각 트럭을 진입시킬 때 `timeSec++` 후 `exitTime <= timeSec`인 트럭을 내보내고, 여전히 무게가 초과되면 큐의 맨 앞 트럭의 `exitTime`으로 `timeSec`을 바로 점프합니다.",
       interviewScript:
         "최적 풀이는 다리 위 빈 칸을 큐에 넣지 않고 실제 올라간 트럭의 `(무게, 퇴장시각)`만 관리하는 이벤트 기반 시뮬레이션입니다. 새 트럭이 들어가려 할 때 1초를 전진시킨 뒤 이미 퇴장할 시각이 된 트럭을 빼고, 그래도 `curWeight + w > weight`라면 기다리는 시간 동안 아무 일도 일어나지 않으므로 맨 앞 트럭의 `exitTime`으로 `timeSec`을 즉시 점프합니다. 이렇게 하면 트럭당 정확히 1회 push/pop만 일어나므로 N=10,000, L=10,000 최악 케이스에서도 Python 1.36 ms, Java 0.21 ms에 끝납니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "timeSec++와 exitTime ≤ timeSec 경계(off-by-one)를 Dry-Run 검증 필요.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "(무게, exitTime)만 큐에 담아 진입 불가 시 front.exitTime으로 즉시 점프.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "L과 무관한 순수 O(N) · 10k×10k 최악도 Java 0.21 ms, Python 1.36 ms 통과.",
+        },
+      ],
       pros: [
-        "다리 길이 L과 완전히 독립적인 순수 O(N) 시간복잡도(L=10⁹로 늘어나도 동일 속도!)",
-        "500×500 실측 기준 1초 틱 대비 Python 241.39배, Java 4.30배 고속화, 10k×10k 최악도 1ms 이내 통과",
+        "다리 길이 독립: L=10⁹로 커져도 트럭 수 N에만 비례하는 O(N)",
+        "압도적 가속: 500×500 기준 Python 241.39x, Java 4.30x 고속화",
       ],
       cons: [
-        "`timeSec++`와 `exitTime <= timeSec` 퇴장 조건의 +1/-1 오프바이원(off-by-one) 경계를 Dry-Run으로 정확히 검증해야 함",
+        "경계 주의: timeSec++와 exitTime 퇴장 조건의 +1/-1 오프바이원 검증 필수",
       ],
       snippetLang: "java",
       snippetCode: `Deque<int[]> onBridge = new ArrayDeque<>();
@@ -510,8 +694,8 @@ def solution_tick(bridge_length: int, weight: int, truck_weights: list[int]) -> 
         "최소 D칸 안전 거리(차량 간 진입 간격 ≥ D초): 직전 트럭의 진입 시각 `lastEnterTime`을 기억해 `timeSec = Math.max(timeSec + 1, lastEnterTime + D)`로 다음 시도 시각 하한을 보정",
       ],
       answerScript:
-        "이벤트 점프 구조는 두 제약 모두 매우 깔끔하게 수용합니다. 동시 탑승 최대 M대 제약은 무게 초과 `while` 루프 조건에 `onBridge.size() >= M`을 OR로 추가하면 즉시 처리됩니다. 차량 간 최소 간격 D초 제약은 직전 트럭의 진입 시각 `lastEnter`를 기록해 두고, 다음 트럭 진입 시 `timeSec + 1` 대신 `Math.max(timeSec + 1, lastEnter + D)`부터 시작하도록 1줄만 보정하면 여전히 O(N)으로 동작합니다.",
-      tradeoffNote: "1초 틱 시뮬레이션보다 오히려 이벤트 모델이 물리적 타이밍 제약을 선언적으로 추가하기 더 쉽습니다.",
+        "동시 탑승 최대 M대 제약은 무게 초과 루프 조건에 `onBridge.size() >= M`만 OR로 추가하면 됩니다. 최소 간격 D초 제약은 직전 진입 시각 `lastEnter`를 저장해 다음 진입 시도를 `Math.max(timeSec + 1, lastEnter + D)`로 보정하면 여전히 O(N)으로 처리됩니다.",
+      tradeoffNote: "1초 틱 루프보다 이벤트 점프 모델이 물리적 타이밍 제약을 선언적으로 추가하기에 훨씬 유리합니다.",
     },
     {
       id: "fu-2-reorder",
@@ -524,8 +708,8 @@ def solution_tick(bridge_length: int, weight: int, truck_weights: list[int]) -> 
         "참고: 다리 길이 L=1이면 순서 무관 항상 N+1이지만, L≥2일 때는 무거운 트럭과 가벼운 트럭을 짝지어(예: Two Pointers + Greedy) 동시에 태우는 전략이 필요하며 일반 다중 조합에서는 정확 해가 NP-hard",
       ],
       answerScript:
-        "순서 제약이 풀리면 문제는 단순히 정해진 큐를 시뮬레이션하는 것이 아니라, 다리 하중 W 안에 트럭 무게 조합을 최적으로 채워 넣는 Bin Packing 계열의 스케줄링 문제로 성격이 바뀝니다. N이 작다면 상태 압축 DP나 분기 한정으로, N이 크다면 무거운 트럭과 가벼운 트럭을 짝짓는 그리디 휴리스틱으로 접근해야 합니다.",
-      tradeoffNote: "FIFO 순서 고정이 왜 이 문제를 O(N) 다항 시간에 풀리게 만드는 핵심 조건인지 짚어주는 답변입니다.",
+        "FIFO 순서 제약이 해제되면 제한된 하중 W 안에 트럭을 최적으로 묶는 Bin Packing 계열 NP-hard 스케줄링 문제로 성격이 바뀝니다. 소규모는 비트마스크 DP나 분기 한정으로, 대규모는 무거운 트럭과 가벼운 트럭을 짝짓는 그리디 휴리스틱으로 접근합니다.",
+      tradeoffNote: "고정 대기 순서가 이 문제를 O(N) 다항 시간에 풀리게 만드는 핵심 조건임을 짚어주는 답변입니다.",
     },
     {
       id: "fu-3-multi-lane",
@@ -538,8 +722,8 @@ def solution_tick(bridge_length: int, weight: int, truck_weights: list[int]) -> 
         "시간은 두 이벤트(차선 가용 시각 vs 공유 하중 퇴장 시각) 중 필요한 시점으로 점프해 O(N log K + N log N)에 시뮬레이션 가능",
       ],
       answerScript:
-        "K개 차선이 공유 하중 W를 함께 쓰는 상황이라면, 각 차선의 다음 진입 가능 시각을 담는 차선용 최소 힙(크기 K)과 다리 위 모든 트럭을 퇴장 시각 순으로 관리하는 전역 퇴장 최소 힙을 함께 둡니다. 새 트럭이 올 때마다 가장 빨리 열리는 차선 시각과 무게 조건을 만족하는 퇴장 시각 중 최댓값으로 시간을 점프시키면 O(N log K + N log N)에 정확히 시뮬레이션할 수 있습니다.",
-      tradeoffNote: "큐(FIFO)만 쓰던 이유는 1차선이라 퇴장 시각이 단조 증가했기 때문이며, K차선이나 차량별 속도가 다르면 퇴장 순서가 역전될 수 있어 PriorityQueue가 필요하다는 점까지 설명하면 완벽합니다.",
+        "차선별 다음 진입 시각을 관리하는 크기 K 최소 힙과 공유 하중 퇴장 시각을 관리하는 전역 최소 힙을 함께 둡니다. 매 트럭마다 가장 빨리 열리는 차선 시각과 하중 조건을 만족하는 퇴장 시각 중 최댓값으로 점프하면 O(N log K + N log N)에 시뮬레이션됩니다.",
+      tradeoffNote: "1차선에서는 퇴장 순서가 단조 증가해 FIFO 큐로 충분했지만, K차선이나 속도 차이 시 역전될 수 있어 PriorityQueue가 필수입니다.",
     },
   ],
 };

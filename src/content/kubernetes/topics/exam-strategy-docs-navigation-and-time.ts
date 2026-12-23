@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 8,
   preWatchSummary:
     "CKAD는 오픈북 시험이지만 허용되는 문서는 `kubernetes.io/docs/`, `kubernetes.io/blog/`, `helm.sh/docs/` 등 공식 도메인으로 엄격히 제한됩니다. 또한 문항마다 배점이 다릅니다(예: 4% vs 8~10%). 어려운 한 문제에 20분을 쓰면 뒤쪽의 쉬운 문제 두 개를 통째로 놓치게 됩니다. 시험장에서는 **10초 안에 예제 YAML로 직행하는 검색 키워드**와 **3분 막히면 Flag 후 넘어가는 2-Pass 시간 배분**이 합격선(66%)을 안정적으로 넘는 핵심 전략입니다.",
+  summaryPoints: [
+    {
+      label: "허용 문서",
+      text: "시험 브라우저는 `kubernetes.io/docs`, `kubernetes.io/blog`, `helm.sh/docs`만 허용하며 본문의 GitHub·외부 링크 클릭은 부정행위로 간주될 수 있습니다.",
+    },
+    {
+      label: "검색·생성 분업",
+      text: "단순 리소스는 명령형 `$do`와 `kubectl explain`으로 3초 만에 만들고, `NetworkPolicy`·`PV/PVC`·`SecurityContext`만 `Tasks` 예제 YAML을 복사합니다.",
+    },
+    {
+      label: "2-Pass 시간 배분",
+      text: "120분을 Pass 1(0~85분, 3분 막힘 시 Flag) → Pass 2(85~110분, 고배점 Flag 회수) → Pass 3(110~120분, 전수 검증)로 나눠 66% 합격선을 넘깁니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "ckad-allowed-resources-and-rules",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "허용 도메인 경계를 어겨 본문의 GitHub·벤더 블로그 링크를 누르면 부정행위로 간주되어 시험이 무효 처리될 수 있습니다. 반대로 허용 범위를 모르면 검색 자체를 망설여 시간을 낭비합니다.",
       howItWorks: [
-        "먼저 터미널에서 `kubectl explain <field> --recursive`로 필드 구조를 확인합니다.",
-        "완성 YAML 예제가 필요하면 문항 링크나 `kubernetes.io/docs`·`helm.sh/docs`만 엽니다.",
-        "검색 결과나 본문 안의 GitHub·외부 사이트 링크는 절대 클릭하지 않고 닫습니다.",
+        "터미널 우선 조회 (kubectl): `kubectl explain <field> --recursive`로 브라우저 전환 없이 필드 구조를 확인합니다.",
+        "허용 도메인 열람 (브라우저): 완성 YAML 예제가 필요하면 문항 링크나 `kubernetes.io/docs`·`helm.sh/docs`만 엽니다.",
+        "외부 링크 차단 (수험자): 검색 결과나 본문 안의 GitHub·외부 사이트 링크는 클릭하지 않고 즉시 닫습니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -53,9 +67,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`pod security`처럼 모호한 단어를 치면 개념 문서만 수십 개 떠서 2~3분을 허비합니다. 명령형과 문서 검색 기준이 없으면 단순 `Pod`까지 문서를 뒤지다 시간이 부족해집니다.",
       howItWorks: [
-        "먼저 `kubectl create`/`run ... $do`로 뼈대를 만들 수 있는 리소스인지 판단합니다.",
-        "명령형으로 못 만드는 리소스만 검증된 `Tasks` 키워드로 예제 YAML을 검색해 복사합니다.",
-        "붙여넣기 직후 `apiVersion`, `name`, `namespace`, `labels`를 문제 조건에 맞게 고칩니다.",
+        "명령형 가능 여부 판단 (수험자): `kubectl create`/`run ... $do`로 뼈대를 만들 수 있는 리소스인지 먼저 구분합니다.",
+        "Tasks 키워드 직행 (브라우저): 명령형으로 못 만드는 리소스만 검증된 `Tasks` 키워드로 예제 YAML을 복사합니다.",
+        "메타데이터 치환 (수험자): 붙여넣기 직후 `apiVersion`, `name`, `namespace`, `labels`를 문제 조건에 맞게 고칩니다.",
       ],
       comparison: {
         title: "리소스 유형별 가장 빠른 확보 경로 (`kubectl` vs 공식 문서)",
@@ -95,9 +109,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "초반의 까다로운 한 문제에 20분을 쏟아부으면 뒤쪽의 쉬운 `CronJob`·`ConfigMap`·Helm 고배점 문항을 시간 부족으로 못 풀고 불합격하기 쉽습니다.",
       howItWorks: [
-        "**Pass 1 (0~85분):** 순서대로 풀되 3분 안에 진전이 없으면 즉시 Flag하고 메모 후 넘어갑니다.",
-        "**Pass 2 (85~110분):** 합격선을 확보한 뒤 Flag 문항을 배점(%) 높은 순으로 공략합니다.",
-        "**Pass 3 (110~120분):** 새 작업을 멈추고 모든 컨텍스트의 기동 상태와 출력 파일을 검증합니다.",
+        "Pass 1 빠른 점수 확보 (0~85분): 순서대로 풀되 3분 안에 진전이 없으면 즉시 Flag하고 메모 후 넘어갑니다.",
+        "Pass 2 Flag 문항 회수 (85~110분): 합격선을 확보한 뒤 Flag 문항을 배점(%) 높은 순으로 공략합니다.",
+        "Pass 3 전수 상태 검증 (110~120분): 새 작업을 멈추고 모든 컨텍스트의 기동 상태와 출력 파일을 검증합니다.",
       ],
       comparison: {
         title: "2-Pass + 최종 검증 단계별 시간 배분 및 의사결정 기준",
@@ -173,6 +187,20 @@ export const topic: K8sTopicDetail = {
       description:
         "브라우저 검색 대신 현재 클러스터 API 서버로부터 정확한 필드명과 타입을 조회하는 명령입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "livenessProbe --recursive",
+          note: "브라우저 검색 없이 `initialDelaySeconds`·`periodSeconds` 등 하위 스키마 일괄 확인",
+        },
+        {
+          token: "pod.spec.securityContext",
+          note: "`Pod` 레벨과 `containers[*].securityContext` 레벨의 허용 필드 차이 대조",
+        },
+        {
+          token: "networkpolicy.spec.ingress",
+          note: "`from`/`ports` 리스트 계층과 `podSelector`·`namespaceSelector` 구조 즉시 조회",
+        },
+      ],
       code: `# 1. Probe 필드명 확인 (initialDelaySeconds, periodSeconds 등)
 kubectl explain pod.spec.containers.livenessProbe --recursive
 
@@ -192,6 +220,20 @@ kubectl explain cronjob.spec --recursive`,
       description:
         "시험 환경 메모장에 문항별 배점·컨텍스트·Flag 사유를 한 줄씩 적어 두면 Pass 2와 최종 점검이 훨씬 빨라집니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "(4%, k8s-c1, ns:web)",
+          note: "문항별 배점·컨텍스트·네임스페이스를 한 줄에 고정해 컨텍스트 혼동 방지",
+        },
+        {
+          token: "FLAG -> ...",
+          note: "3분 막힘 시 보류 사유를 짧게 남겨 Pass 2 재진입 시간 단축",
+        },
+        {
+          token: "/opt/q3/out.txt 저장 완료",
+          note: "Pass 3 최종 감사 시 확인해야 할 출력 파일 경로까지 함께 기록",
+        },
+      ],
       code: `# [메모장 예시 - Pass 1 진행 중]
 # Q1 (4%, k8s-c1, ns:web)    : OK (deploy + svc)
 # Q2 (7%, k8s-c1, ns:dev)    : FLAG -> NetworkPolicy egress DNS 확인 필요

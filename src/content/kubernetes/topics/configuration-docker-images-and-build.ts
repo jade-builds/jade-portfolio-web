@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 9,
   preWatchSummary:
     "애플리케이션 배포에서는 YAML 작성뿐 아니라 이미지를 작게 빌드하고 `.tar` 아카이브로 내보내는(`save`/`load`) 작업도 중요합니다. 클러스터에서는 `imagePullPolicy` 기본값이 이미지 태그에 따라 `Always`와 `IfNotPresent`로 갈립니다. 비공개 레지스트리 인증(`imagePullSecrets`) 위치까지 정확히 맞추면 `ErrImagePull`을 깔끔하게 예방할 수 있습니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "`imagePullPolicy` 생략 시 `:latest`·무태그는 `Always`, 버전 태그·다이제스트는 `IfNotPresent`가 기본 적용됩니다. 비공개 레지스트리 인증은 `docker-registry` 타입 `Secret`과 `spec.imagePullSecrets`로 연결합니다.",
+    },
+    {
+      label: "동작/적용 원리",
+      text: "멀티 스테이지 Dockerfile은 빌드 도구를 `builder`에 버리고 실행 바이너리만 `runtime` 이미지로 복사합니다. 오프라인 전달은 레이어와 `ENTRYPOINT`가 보존되는 `save -o`를 씁니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "로컬 전용 이미지는 버전 태그와 `IfNotPresent` 또는 `Never`를 명시해 `ErrImagePull`을 막으세요. `imagePullSecrets`는 `containers` 안이 아니라 `spec` 바로 아래에 위치해야 합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "image-pull-policy-defaults",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "로컬에만 올려 둔 이미지에 태그를 빼거나 `:latest`를 쓰면 `kubelet`이 매번 원격 레지스트리를 찾다 `ErrImagePull`로 실패하고, 반대로 캐시만 고집하면 새 이미지 반영이 누락됩니다.",
       howItWorks: [
-        "1단계 — 기본 정책 결정: `imagePullPolicy`를 비우면 API 서버가 `:latest`·무태그에 `Always`, 버전 태그·다이제스트에 `IfNotPresent`를 자동 삽입합니다.",
-        "2단계 — `kubelet` 풀 판정: `Always`는 매번 원격 다이제스트를 검증하고, `IfNotPresent`는 노드에 이미지가 없을 때만 원격에서 내려받습니다.",
-        "3단계 — 로컬 전용 예외: `Never`는 원격 레지스트리 접속을 전면 차단해 노드 캐시에 없으면 즉시 `ErrImageNeverPull`을 반환합니다.",
+        "1단계 — 기본 정책 결정 (kube-apiserver): `imagePullPolicy`를 비우면 `:latest`·무태그에 `Always`, 버전 태그·다이제스트에 `IfNotPresent`를 자동 삽입합니다.",
+        "2단계 — 이미지 풀 판정 (kubelet): `Always`는 매번 원격 다이제스트를 검증하고, `IfNotPresent`는 노드에 이미지가 없을 때만 원격에서 내려받습니다.",
+        "3단계 — 로컬 전용 예외 (kubelet): `Never`는 원격 레지스트리 접속을 전면 차단해 노드 캐시에 없으면 즉시 `ErrImageNeverPull`을 반환합니다.",
       ],
       comparison: {
         title: "이미지 표기별 기본 `imagePullPolicy`와 로컬 이미지 동작",
@@ -62,9 +76,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "사내 레지스트리 인증 정보를 노드 전체에 전역 저장하면 보안 경계가 무너져 다른 네임스페이스 워크로드까지 비공개 이미지를 내려받을 위험이 생깁니다.",
       howItWorks: [
-        "1단계 — 인증 `Secret` 생성: `Pod`와 같은 네임스페이스에 `.dockerconfigjson`을 담은 `docker-registry` 타입 `Secret`을 만듭니다.",
-        "2단계 — 참조 연결: `Pod`의 `spec.imagePullSecrets`에 직접 적거나 `ServiceAccount`에 패치해 새 `Pod`에 자동 주입되게 합니다.",
-        "3단계 — 레지스트리 인증: `kubelet`이 풀 시 해당 `Secret` 자격증명으로 로그인하며, 네임스페이스 불일치나 오타 시 `ImagePullBackOff`가 뜹니다.",
+        "1단계 — 인증 Secret 생성 (kubectl): `Pod`와 같은 네임스페이스에 `.dockerconfigjson`을 담은 `docker-registry` 타입 `Secret`을 만듭니다.",
+        "2단계 — 참조 연결 (Pod · ServiceAccount): `Pod`의 `spec.imagePullSecrets`에 직접 적거나 `ServiceAccount`에 패치해 새 `Pod`에 자동 주입되게 합니다.",
+        "3단계 — 레지스트리 인증 (kubelet): 풀 시 해당 `Secret` 자격증명으로 로그인하며, 네임스페이스 불일치나 오타 시 `ImagePullBackOff`가 뜹니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -95,9 +109,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "컴파일러·패키지 도구·소스 코드를 최종 이미지에 그대로 남기면 이미지가 수백 MB 이상으로 비대해져 새 노드 기동이 느려지고 보안 취약점(`CVE`) 노출이 커집니다.",
       howItWorks: [
-        "1단계 — 의존성 캐시 적재: `go.mod`나 `package.json`을 먼저 복사·설치해 소스 변경 시 라이브러리 재다운로드를 피합니다.",
-        "2단계 — 컴파일 및 산출물 복사: 앞 단계에서 빌드만 마친 뒤 경량 `runtime` 이미지(`alpine`·`distroless`)로 실행 파일만 옮깁니다.",
-        "3단계 — 실행 권한 고정: 불필요한 컨텍스트 파일은 제외하고 비루트 `USER`를 지정해 보안 정책(`runAsNonRoot`)에 맞춥니다.",
+        "1단계 — 의존성 캐시 적재 (Dockerfile): `go.mod`나 `package.json`을 먼저 복사·설치해 소스 변경 시 라이브러리 재다운로드를 피합니다.",
+        "2단계 — 컴파일 및 산출물 복사 (Multi-Stage): 앞 단계에서 빌드만 마친 뒤 경량 `runtime` 이미지(`alpine`·`distroless`)로 실행 파일만 옮깁니다.",
+        "3단계 — 실행 권한 고정 (OCI Runtime): 불필요한 컨텍스트 파일은 제외하고 비루트 `USER`를 지정해 보안 정책(`runAsNonRoot`)에 맞춥니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -133,9 +147,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "폐쇄망 환경에서 `docker export`로 컨테이너를 내보내면 이미지 레이어와 `ENTRYPOINT`·`ENV` 실행 메타데이터가 통째로 날아가 Kubernetes `Pod`로 다시 띄울 수 없습니다.",
       howItWorks: [
-        "1단계 — 빌드 및 태깅: Dockerfile 지시어를 실행해 이미지를 만들고 `<repo>/<name>:<tag>` 형태로 태그를 추가합니다.",
-        "2단계 — 아카이브 내보내기: 오프라인 전달 시 `save -o` 명령으로 모든 레이어와 실행 설정을 `.tar` 파일에 보존합니다.",
-        "3단계 — 런타임 적재: 대상 노드의 도커 저장소(`load -i`) 또는 `containerd` `k8s.io` 네임스페이스(`ctr images import`)에 적재합니다.",
+        "1단계 — 빌드 및 태깅 (docker · podman): Dockerfile 지시어를 실행해 이미지를 만들고 `<repo>/<name>:<tag>` 형태로 태그를 추가합니다.",
+        "2단계 — 아카이브 내보내기 (save -o): 오프라인 전달 시 모든 레이어와 실행 설정을 `.tar` 파일에 보존합니다.",
+        "3단계 — 런타임 적재 (docker · ctr): 대상 노드의 도커 저장소(`load -i`) 또는 `containerd` `k8s.io` 네임스페이스(`ctr images import`)에 적재합니다.",
       ],
       comparison: {
         title: "`save`/`load` vs `export`/`import` 아카이브 비교",
@@ -178,6 +192,32 @@ export const topic: K8sTopicDetail = {
   class PullErr warn`,
   diagramCaption:
     "멀티 스테이지로 빌드한 이미지는 레지스트리나 tar 아카이브로 전달되며, kubelet은 태그 규칙에 따라 imagePullPolicy를 적용합니다.",
+  triageTable: [
+    {
+      symptom: "`ErrImagePull` / `ImagePullBackOff`",
+      stage: "Waiting · 이미지 풀",
+      command: "kubectl describe pod <name>",
+      cause: "로컬 `:latest`에 기본 `Always` 적용, 태그 오타, 또는 `imagePullSecrets` 누락·네임스페이스 불일치",
+    },
+    {
+      symptom: "`ErrImageNeverPull`",
+      stage: "Waiting · 로컬 전용",
+      command: "ctr -n k8s.io images ls",
+      cause: "`imagePullPolicy: Never` 설정 상태에서 해당 노드 런타임 캐시에 이미지가 없음",
+    },
+    {
+      symptom: "`unknown field \"imagePullSecrets\"`",
+      stage: "Pod YAML apply 시",
+      command: "kubectl explain pod.spec.imagePullSecrets",
+      cause: "`spec.imagePullSecrets` 대신 `spec.containers[0]` 아래에 잘못 들여씀",
+    },
+    {
+      symptom: "`ENTRYPOINT` · `ENV` 유실",
+      stage: "아카이브 로드 후 기동 시",
+      command: "docker save -o app.tar <image:tag>",
+      cause: "`docker save` 대신 컨테이너 파일시스템만 묶는 `docker export`로 `.tar`를 생성함",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. `imagePullPolicy` · 로컬 이미지 체크포인트",
@@ -214,6 +254,20 @@ export const topic: K8sTopicDetail = {
       description:
         "빌드 단계와 비루트 실행 단계를 나눈 Dockerfile과 `.tar` 아카이브 저장 예시입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "FROM ... AS builder",
+          note: "컴파일 도구와 의존성을 담는 중간 빌드 스테이지 분리",
+        },
+        {
+          token: "COPY --from=builder",
+          note: "최종 경량 이미지(`alpine`)로 실행 바이너리만 복사해 용량 축소",
+        },
+        {
+          token: "docker save -o",
+          note: "`export`와 달리 이미지 레이어·`ENTRYPOINT`·`ENV`를 유지한 `.tar` 생성",
+        },
+      ],
       code: `# Dockerfile (멀티 스테이지 + non-root 예시)
 cat << 'EOF' > Dockerfile
 FROM golang:1.23-alpine AS builder
@@ -242,6 +296,20 @@ docker save -o /tmp/web-app-1.0.0.tar myrepo/web-app:1.0.0`,
       description:
         "비공개 레지스트리 인증 `Secret`을 만들고 `Pod`의 이미지 풀 상태를 확인하는 명령입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "create secret docker-registry",
+          note: "`kubernetes.io/docker-registry` 타입의 `.dockerconfigjson` `Secret` 생성",
+        },
+        {
+          token: "--docker-server",
+          note: "비공개 레지스트리 호스트(`registry.example.com`)와 인증 정보 지정",
+        },
+        {
+          token: "kubectl describe pod",
+          note: "`Events`에서 레지스트리 로그인 성공·`ImagePullBackOff` 여부 확인",
+        },
+      ],
       code: `# 1. Private Registry 인증 Secret 생성
 kubectl create secret docker-registry regcred \\
   --docker-server=registry.example.com \\
@@ -259,6 +327,20 @@ kubectl describe pod private-app`,
       description:
         "`imagePullSecrets`가 `containers`가 아닌 `spec` 최상위 목록에 들어가는 구조를 확인하세요.",
       language: "yaml",
+      highlights: [
+        {
+          token: "spec.imagePullSecrets",
+          note: "`containers` 안이 아닌 `Pod` `spec` 바로 아래에 인증 `Secret` 연결",
+        },
+        {
+          token: "imagePullPolicy: IfNotPresent",
+          note: "노드 캐시에 해당 버전 이미지가 없을 때만 레지스트리에서 풀",
+        },
+        {
+          token: "containerPort: 8080",
+          note: "컨테이너가 수신 대기할 애플리케이션 포트 명시",
+        },
+      ],
       code: `apiVersion: v1
 kind: Pod
 metadata:

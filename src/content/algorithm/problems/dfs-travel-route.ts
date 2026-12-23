@@ -44,6 +44,142 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "ICN에서 출발해 주어진 모든 방향 간선(항공권)을 정확히 1회씩 모두 통과하는 사전순 최소 오일러 경로를 반환하세요. (원문 복제 대신 엔지니어링 스펙으로 재구성했으며, 정확한 조건은 하단 프로그래머스 원문 링크를 참고하세요.)",
+    specSummary: {
+      goal: "ICN에서 출발해 모든 항공권을 정확히 1회씩 사용하는 사전순 최소 경로 반환",
+      input: "[출발, 도착] 항공권 배열 tickets (공항 V ≤ 10,000, 대문자 3글자)",
+      output: "ICN으로 시작하는 길이 E + 1의 공항 문자열 배열",
+      keyConstraints: [
+        "항상 ICN 출발",
+        "모든 티켓 1회 소진",
+        "중복 노선 허용",
+        "사전순 최소 (막다른 길 주의)",
+      ],
+    },
+    deductionFormula: {
+      constraint: "공항 V ≤ 10,000, 티켓 E 수천+",
+      budget: "백트래킹 최악 지수·스택 오버플로 위험",
+      targetComplexity: "O(E log E) (반복 Hierholzer)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "사전순 우선 막다른 길",
+        sampleInput: '[["ICN","AAA"],["ICN","BBB"],["BBB","ICN"]]',
+        handling: "AAA 후위 pop으로 맨 끝에 배치 → ICN→BBB→ICN→AAA",
+      },
+      {
+        caseName: "동일 노선 중복 티켓",
+        sampleInput: '[["ICN","A"],["ICN","A"],["A","ICN"]]',
+        handling: "Set 사용 금지 · 리스트/PQ 카운팅으로 동일 간선 2장 모두 소비",
+      },
+      {
+        caseName: "대규모 체인 (E ≥ 5,000)",
+        sampleInput: "50개 공항 × 100회전 (E=5,001)",
+        handling: "Python 재귀 한도(1,000) 회피를 위해 명시적 스택 Hierholzer 사용",
+      },
+      {
+        caseName: "백트래킹 중복 가지치기",
+        sampleInput: "동일 목적지 다수 실패 분기",
+        handling: "직전 실패 목적지 nxt == prev 스킵으로 불필요 분기 차단",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: '초기화 · 인접 리스트 정렬 & stack=["ICN"]',
+        arrayTitle: "tickets (3장 항공권 소비 상태)",
+        items: [
+          { value: "ICN→JFK", state: "idle" },
+          { value: "HND→IAD", state: "idle" },
+          { value: "JFK→HND", state: "idle" },
+        ],
+        mapState: [
+          { key: "rem_ICN", count: 1 },
+          { key: "rem_JFK", count: 1 },
+          { key: "rem_HND", count: 1 },
+          { key: "stack_len", count: 1, delta: "inc" },
+        ],
+        note: '각 출발 공항의 도착지 정렬 완료, stack = ["ICN"]으로 시작',
+      },
+      {
+        step: 2,
+        label: "전진 1 · ICN → JFK",
+        arrayTitle: "tickets (3장 항공권 소비 상태)",
+        items: [
+          { value: "ICN→JFK", state: "active" },
+          { value: "HND→IAD", state: "idle" },
+          { value: "JFK→HND", state: "idle" },
+        ],
+        mapState: [
+          { key: "rem_ICN", count: 0, delta: "zero" },
+          { key: "rem_JFK", count: 1 },
+          { key: "rem_HND", count: 1 },
+          { key: "stack_len", count: 2, delta: "inc" },
+        ],
+        note: 'adj["ICN"]에서 "JFK" 소비 → stack = ["ICN", "JFK"]',
+      },
+      {
+        step: 3,
+        label: "전진 2 · JFK → HND",
+        arrayTitle: "tickets (3장 항공권 소비 상태)",
+        items: [
+          { value: "ICN→JFK", state: "done" },
+          { value: "HND→IAD", state: "idle" },
+          { value: "JFK→HND", state: "active" },
+        ],
+        mapState: [
+          { key: "rem_JFK", count: 0, delta: "zero" },
+          { key: "rem_HND", count: 1 },
+          { key: "stack_len", count: 3, delta: "inc" },
+        ],
+        note: 'adj["JFK"]에서 "HND" 소비 → stack = ["ICN", "JFK", "HND"]',
+      },
+      {
+        step: 4,
+        label: "전진 3 · HND → IAD (종착)",
+        arrayTitle: "tickets (3장 항공권 소비 상태)",
+        items: [
+          { value: "ICN→JFK", state: "done" },
+          { value: "HND→IAD", state: "active" },
+          { value: "JFK→HND", state: "done" },
+        ],
+        mapState: [
+          { key: "rem_HND", count: 0, delta: "zero" },
+          { key: "rem_IAD", count: 0 },
+          { key: "stack_len", count: 4, delta: "inc" },
+        ],
+        note: 'adj["HND"]에서 "IAD" 소비 → stack = ["ICN", "JFK", "HND", "IAD"]',
+      },
+      {
+        step: 5,
+        label: "후위 pop · 막다른 IAD부터 역순 기록",
+        arrayTitle: "tickets (3장 모두 소진 완료)",
+        items: [
+          { value: "ICN→JFK", state: "done" },
+          { value: "HND→IAD", state: "done" },
+          { value: "JFK→HND", state: "done" },
+        ],
+        mapState: [
+          { key: "route_len", count: 4, delta: "inc" },
+          { key: "stack_len", count: 0, delta: "zero" },
+        ],
+        note: "진출 간선 없는 IAD → HND → JFK → ICN 순으로 pop해 route 적재",
+      },
+      {
+        step: 6,
+        label: '역순 뒤집기 · ["ICN","JFK","HND","IAD"]',
+        arrayTitle: "최종 오일러 경로 완성",
+        items: [
+          { value: "ICN→JFK", state: "done" },
+          { value: "HND→IAD", state: "done" },
+          { value: "JFK→HND", state: "done" },
+        ],
+        mapState: [
+          { key: "tickets_used", count: 3, delta: "zero" },
+          { key: "path_len", count: 4, delta: "remain" },
+        ],
+        note: "route.reverse() 수행 → 길이 4의 사전순 최소 오일러 경로 반환",
+      },
+    ],
     signature: {
       java: "String[] solve(String[][] tickets)",
       python: "def solve(tickets: list[list[str]]) -> list[str]:",
@@ -118,11 +254,25 @@ export const problem: AlgorithmProblemDetail = {
         "현재 공항에서 남은 티켓 중 사전순 최소 도착지를 무조건 선택해 전진합니다. 모든 티켓이 한 사이클이 아닌 경우 막다른 길에 먼저 빠져 미사용 티켓이 남으므로 오답이 됩니다.",
       interviewScript:
         "처음 이 문제를 보면 각 공항의 도착지를 사전순 정렬해 무조건 가장 앞선 공항으로 가면 될 것 같지만, [['ICN','AAA'], ['ICN','BBB'], ['BBB','ICN']] 같은 반례에서 'AAA'로 먼저 가면 더 이상 나가는 티켓이 없어 실패합니다. 따라서 전체 E장을 모두 소진했는지 검증하며 되돌아가거나(백트래킹), 오일러 경로 후위 기록(Hierholzer)을 써야 합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "막다른 길 공항(예: AAA)을 사전순 우선으로 먼저 가면 잔여 티켓을 못 쓰고 실패.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "전체 간선 소진을 보장하는 백트래킹 DFS 또는 후위 역순 기록 Hierholzer로 전환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(E log E)로 빠르지만 정합성 결여 · 반례 설명 및 테스트 기준선으로 활용.",
+        },
+      ],
       pros: [
-        "문제의 핵심 함정(단순 그리디 불가)을 명확히 드러내는 반례 검증 기준",
+        "반례 도출 기준: 단순 사전순 그리디가 실패하는 막다른 길 조건을 명확히 시연",
       ],
       cons: [
-        "막다른 길 정점이 있을 때 미사용 항공권을 남기고 종료하여 오답 발생",
+        "오답 발생: 막다른 길 정점 존재 시 미사용 항공권을 남기고 조기 종료",
       ],
       snippetLang: "python",
       snippetCode: `# 잘못된 그리디 (반례: [["ICN","AAA"],["ICN","BBB"],["BBB","ICN"]]에서 실패)
@@ -141,13 +291,27 @@ while adj[curr]:
         "각 출발지별 도착 공항을 오름차순 정렬하고 used 플래그로 티켓 사용 여부를 관리합니다. 경로 길이가 E+1에 도달한 첫 순간이 사전순 최소 정답이므로 즉시 종료하며, 실패한 동일 도착지 중복 재시도를 건너뜁니다.",
       interviewScript:
         "1차 해결책으로 출발지별 도착 공항을 오름차순 정렬한 뒤 백트래킹 DFS를 수행하겠습니다. 정렬 덕분에 가장 먼저 길이 E+1을 완성한 경로가 사전순 최소임이 보장됩니다. 단, 같은 공항으로 가는 중복 티켓이 많을 때 직전에 실패한 목적지를 다시 밟지 않도록 `prev_dst` 가지치기를 넣겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "재귀 깊이가 E에 비례해 E ≥ 5,000에서 RecursionError 위험 · 최악 분기 폭발 가능.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "도착지 정렬 후 첫 완성 경로에서 즉시 종료하고, 직전 실패 목적지(prev)는 스킵.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(E log E + 분기) · Java E=501 단순 사이클 실측 0.113 ms (조기 종료 효과).",
+        },
+      ],
       pros: [
-        "정방향(ICN → 도착지)으로 경로가 쌓여 직관적",
-        "작은~중간 규모 입력에서 첫 유효 경로 발견 시 조기 종료 가능(Java E=501 0.113 ms)",
+        "정방향 추적: ICN에서 출발지 순서대로 path가 쌓여 동작 이해가 직관적",
+        "소규모 조기 종료: 첫 유효 경로 완성 즉시 반환 (Java E=501 실측 0.113 ms)",
       ],
       cons: [
-        "재귀 호출 깊이가 E에 비례하므로 E=5,000+에서 Python RecursionError / Java 스택 오버플로 위험",
-        "악의적 사이클+막다른 길 구조에서 백트래킹 비용이 급증할 수 있음",
+        "재귀 한도 위험: E ≥ 5,000 규모에서 Python RecursionError / 스택 오버플로 발생",
+        "최악 분기 비용: 다중 사이클·막다른 길 조합 시 백트래킹 탐색 급증 가능",
       ],
       snippetLang: "java",
       snippetCode: `boolean dfs(String cur, int totalTickets) {
@@ -177,12 +341,26 @@ while adj[curr]:
         "오일러 경로의 핵심 성질에 따라, 각 공항에서 사전순으로 간선을 소모하며 스택에 쌓다가 더 이상 나갈 간선이 없는 공항을 만났을 때 결과 리스트에 추가(후위 순회)한 뒤 최종 결과를 뒤집습니다.",
       interviewScript:
         "재귀 한도와 최악 백트래킹 분기를 모두 없애기 위해 반복형 Hierholzer 오일러 경로 알고리즘을 사용하겠습니다. 스택의 최상단 공항에 남은 티켓이 있으면 사전순 최소 공항을 꺼내 push하고, 남은 티켓이 없으면 그 공항을 스택에서 pop해 결과 리스트에 담습니다. 막다른 길 공항이 결과 리스트 맨 앞(뒤집으면 맨 끝)에 배치되므로, 백트래킹 없이도 엄격한 O(E log E) 시간에 사전순 최소 오일러 경로가 완성됩니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "모든 간선을 1회씩 소비하는 오일러 경로 존재 보장이 전제되어야 단일 패스 성립.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "명시적 스택에서 진출 간선이 없는 정점을 후위 pop해 route에 담고 마지막에 reverse.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "백트래킹 없이 최악 O(E log E) 확정 · Python E=5,001 0.99 ms 스택 안전 통과.",
+        },
+      ],
       pros: [
-        "어떤 입력 형태(중복 티켓, 깊은 막다른 길, 다중 사이클)에서도 최악 O(E log E) 보장",
-        "명시적 스택 기반 반복문으로 E = 10,000+에서도 스택 오버플로 없음 (Python E=5,001 0.99 ms)",
+        "엄격한 다항 로그: 중복 티켓·막다른 길에서도 백트래킹 없이 O(E log E) 보장",
+        "무제한 스택 안전: 반복 스택 구현으로 Python E=5,001에서도 0.99 ms 통과",
       ],
       cons: [
-        "모든 간선을 소진하는 오일러 경로가 반드시 존재한다는 전제(본 문제 보장 조건)가 필요",
+        "문제 전제 의존: 유효한 오일러 경로가 존재하지 않는 비정상 입력은 길이 검증 필요",
       ],
       snippetLang: "python",
       snippetCode: `adj = defaultdict(list)
@@ -528,8 +706,8 @@ def solution(tickets: list[list[str]]) -> list[str]:
         "실행 전에 그래프 수준에서 판별하려면: ICN에서 도달 가능한 간선 수 == E인지 확인하고, 각 정점의 `outDeg - inDeg`가 시작점(+1)과 끝점(-1)을 제외하면 모두 0인지 검사(오일러 회로라면 전부 0)",
       ],
       answerScript:
-        "Hierholzer 알고리즘은 ICN과 연결된 컴포넌트만 순회하므로, 단절된 티켓이 있다면 반환된 경로 길이가 `tickets.length + 1`보다 작아집니다. 따라서 반환 직전 길이 검증만으로 실패를 즉시 탐지할 수 있고, 사전 검증이 필요하면 방향 그래프의 오일러 경로 조건(시작점 out-in=1 또는 0, 끝점 in-out=1 또는 0, 나머지 in==out)과 연결성을 체크하겠습니다.",
-      tradeoffNote: "사전 차수 검사만 하고 연결성 검사를 빼먹으면 분리된 사이클 컴포넌트를 놓치므로 반드시 길이 검증이나 도달성 체크를 함께 써야 합니다.",
+        "Hierholzer는 ICN 연결 컴포넌트만 순회하므로 단절된 티켓이 있으면 결과 길이가 `tickets.length + 1`보다 작아져 O(1)로 실패를 탐지할 수 있습니다. 사전 검증이 필요하면 방향 그래프 차수 조건(`out-in=1` 시작점, `in-out=1` 끝점, 나머지 0)과 연결성을 함께 확인합니다.",
+      tradeoffNote: "차수 검사만 하면 분리된 사이클 컴포넌트를 놓치므로 길이 검증이나 도달성 체크를 병행해야 합니다.",
     },
     {
       id: "fu-2-duplicate-tickets-scale",
@@ -542,8 +720,8 @@ def solution(tickets: list[list[str]]) -> list[str]:
         "다만 홀수/짝수 왕복 사이클(A↔B가 수만 장)을 한 번에 2씩 건너뛰는 것은 주의가 필요하지만, 정렬/힙 크기를 `unique(dst)`로 줄이는 것만으로도 메모리와 log 인자가 O(E log U)로 축소됨",
       ],
       answerScript:
-        "동일 노선이 대량 중복된다면 목적지를 그대로 E개 저장하지 않고 `Map<String, TreeMap<String, Integer>>`로 목적지별 잔여 티켓 수만 관리하겠습니다. 그러면 정렬·힙 탐색 대상이 전체 티켓 수 E가 아니라 고유 공항 수 V 이하로 줄어 메모리와 로그 계수를 크게 아낄 수 있습니다.",
-      tradeoffNote: "Java에서는 `PriorityQueue`에 중복 문자열을 다 넣는 대신 `TreeMap`의 `firstEntry()` 카운트를 감소시키다 0이 되면 제거하는 패턴이 깔끔합니다.",
+        "동일 노선이 대량 중복되면 목적지를 E개 나열하지 않고 `Map<String, TreeMap<String, Integer>>`로 목적지별 잔여 매수만 압축 관리합니다. 정렬·힙 대상이 전체 E가 아니라 고유 공항 수 V 이하로 줄어 메모리와 로그 인자가 O(E log U)로 감소합니다.",
+      tradeoffNote: "Java에선 `PriorityQueue` 대신 `TreeMap`의 `firstEntry()` 카운트를 감소시키다 0이 되면 삭제하는 패턴이 깔끔합니다.",
     },
     {
       id: "fu-3-start-unknown",
@@ -556,8 +734,8 @@ def solution(tickets: list[list[str]]) -> list[str]:
         "모든 정점이 `outDeg == inDeg`라면 오일러 회로이므로 간선이 존재하는 공항 중 사전순으로 가장 앞선 공항이 출발점",
       ],
       answerScript:
-        "모든 정점의 진입 차수(in)와 진출 차수(out)를 집계한 뒤 `out - in == 1`인 정점이 있다면 그 공항에서 반드시 출발해야 합니다. 만약 모든 공항의 차수가 같다면 어느 곳에서 시작해도 오일러 회로가 성립하므로, 진출 간선이 있는 공항 중 알파벳 사전순 최솟값을 출발점으로 선택해 Hierholzer를 돌리겠습니다.",
-      tradeoffNote: "차수 조건을 만족하는 정점이 2개 이상이거나 `|out - in| > 1`이면 오일러 경로 자체가 존재하지 않습니다.",
+        "모든 공항의 진입 차수(in)와 진출 차수(out)를 집계해 `out - in == 1`인 정점이 있으면 그곳이 유일한 강제 출발점입니다. 모든 공항의 차수가 같으면 오일러 회로이므로 진출 간선이 있는 공항 중 사전순 최솟값을 시작점으로 Hierholzer를 수행합니다.",
+      tradeoffNote: "`out - in == 1` 정점이 2개 이상이거나 `|out - in| > 1`이면 오일러 경로 자체가 성립하지 않습니다.",
     },
   ],
 };

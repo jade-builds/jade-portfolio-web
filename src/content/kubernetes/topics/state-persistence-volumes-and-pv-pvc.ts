@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 10,
   preWatchSummary:
     "컨테이너 안의 파일은 컨테이너가 꺼지거나 `Pod`가 지워지면 바로 사라집니다. 이 문제를 풀기 위해 Kubernetes는 **저장소 공급과 요청을 분리**했습니다. 관리자가 실제 저장 공간인 `PersistentVolume`(`PV`, 클러스터 전체 자원)을 준비해 둡니다. 개발자는 필요한 용량과 접근 방식만 적은 `PersistentVolumeClaim`(`PVC`, 네임스페이스 자원)을 제출합니다. `Pod`는 `PV`를 몰라도 같은 네임스페이스의 `PVC` 이름(`claimName`)만 연결하면 됩니다. `PV`와 `PVC`가 연결(`Bound`)되려면 용량(`capacity`)뿐 아니라 `accessModes`, `volumeMode`, `storageClassName`이 모두 맞아야 합니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "`PV`는 클러스터 저장소 자원이고 `PVC`는 같은 네임스페이스 `Pod`의 요청서입니다. 두 객체가 1:1 `Bound` 되어야 마운트됩니다.",
+    },
+    {
+      label: "매칭 기준",
+      text: "용량(`capacity`)뿐 아니라 `storageClassName`, `accessModes`, `volumeMode`, `selector`까지 모두 일치해야 연결됩니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "사용 중인 `PVC`는 `pvc-protection` 때문에 `Pod`부터 지워야 삭제되며, `Released` `PV`는 `claimRef`를 비워야 재사용됩니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "ephemeral-vs-persistent-volumes",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "컨테이너 디스크는 재시작 시 초기화되고, `Pod` YAML에 NFS나 클라우드 디스크 ID를 직접 적으면 환경마다 매니페스트를 다 고쳐야 합니다.",
       howItWorks: [
-        "`emptyDir`은 `Pod`가 노드에 배치될 때 만들어지며 컨테이너 재시작엔 남지만 `Pod` 삭제 시 소멸합니다.",
-        "`hostPath`는 노드 로컬 폴더를 그대로 연결하므로 `Pod`가 다른 노드로 옮겨지면 데이터에 접근할 수 없습니다.",
-        "`PV`/`PVC`는 저장소 세부 구현을 `Pod`에서 분리해 `Pod`가 재스케줄되어도 영속 데이터를 이어서 씁니다.",
+        "1단계 — 임시 공간 생성 (emptyDir): `Pod` 배치 시 생성되며 컨테이너 재시작엔 남지만 `Pod` 삭제 시 소멸합니다.",
+        "2단계 — 노드 경로 연결 (hostPath): 노드 로컬 폴더를 그대로 연결하므로 `Pod`가 다른 노드로 옮겨지면 접근할 수 없습니다.",
+        "3단계 — 영속 계층 분리 (PV · PVC): 저장소 세부 구현을 `Pod`에서 분리해 `Pod`가 재스케줄되어도 영속 데이터를 이어서 씁니다.",
       ],
       comparison: {
         title: "주요 Kubernetes 볼륨 유형별 수명과 특징 비교",
@@ -57,10 +71,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "용량만 보고 아무 `PV`나 연결하면 읽기·쓰기 방식 충돌이나 중복 마운트로 저장된 데이터가 손상됩니다.",
       howItWorks: [
-        "컨트롤러가 새 `PVC`를 감지하고 `Available` 상태의 `PV` 후보를 탐색합니다.",
-        "`storageClassName`, `accessModes`, `volumeMode`, `selector`가 모두 맞는 `PV`만 추립니다.",
-        "요청 용량 이상인 후보 중 남는 용량이 가장 적은 `PV`를 우선 선택합니다.",
-        "`PV`의 `spec.claimRef`와 `PVC`의 `spec.volumeName`을 양방향 기록해 `Bound`로 전환합니다.",
+        "1단계 — 미연결 탐색 (PV Controller): 새 `PVC`를 감지하고 `Available` 상태의 `PV` 후보를 탐색합니다.",
+        "2단계 — 조건 필터링 (PV Controller): `storageClassName`, `accessModes`, `volumeMode`, `selector`가 모두 맞는 `PV`만 추립니다.",
+        "3단계 — 최적 용량 선택 (PV Controller): 요청 용량 이상인 후보 중 남는 용량이 가장 적은 `PV`를 우선 선택합니다.",
+        "4단계 — 양방향 바인딩 (PV Controller): `PV.spec.claimRef`와 `PVC.spec.volumeName`을 상호 기록해 `Bound`로 전환합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -96,9 +110,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "클라우드 블록 디스크를 여러 노드에 동시에 붙여 쓰면 파일 잠금 충돌로 파일시스템이 망가지므로 접근 범위를 강제해야 합니다.",
       howItWorks: [
-        "`PVC`에 필요한 `accessModes`를 적으면 컨트롤러가 동일 모드를 지원하는 `PV`와 짝짓습니다.",
-        "`Pod`가 노드에 배치되면 `kubelet`이 스토리지 드라이버를 통해 노드와 컨테이너에 마운트합니다.",
-        "이미 다른 노드가 `RWO` 볼륨을 선점 중이면 새 노드의 `Pod`는 `Multi-Attach error`로 대기합니다.",
+        "1단계 — 접근 모드 매칭 (PV Controller): `PVC`에 적은 `accessModes`를 지원하는 `PV`와 1:1로 짝짓습니다.",
+        "2단계 — 볼륨 마운트 (kubelet): `Pod`가 노드에 배치되면 스토리지 드라이버를 통해 노드와 컨테이너에 마운트합니다.",
+        "3단계 — 배타 잠금 충돌 (Attach Controller): 타 노드가 `RWO` 볼륨을 선점 중이면 새 노드의 `Pod`는 `Multi-Attach error`로 대기합니다.",
       ],
       comparison: {
         title: "`AccessModes` 4종 동시 접근 범위 비교",
@@ -138,10 +152,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "사용 중인 볼륨을 실수로 지워 데이터가 소실되거나, 이전 데이터가 남은 `PV`가 다른 네임스페이스에 재할당되어 유출될 위험이 있습니다.",
       howItWorks: [
-        "새 `PV`는 `Available`로 대기하다가 `PVC`와 짝이 맞으면 `Bound` 상태로 전환됩니다.",
-        "`Pod`가 마운트 중일 때는 `pvc-protection` 잠금 때문에 `PVC` 삭제가 `Terminating`에 머뭅니다.",
-        "`Pod` 제거 후 `PVC`가 지워지면 `Retain` 정책의 `PV`는 이전 `claimRef`를 남긴 채 `Released`가 됩니다.",
-        "관리자가 데이터를 확인한 뒤 `spec.claimRef`를 비워야 `PV`가 다시 `Available`로 돌아옵니다.",
+        "1단계 — 생성 및 바인딩 (PV Controller): `Available`로 대기하던 `PV`가 `PVC`와 짝이 맞으면 `Bound` 상태로 전환됩니다.",
+        "2단계 — 삭제 보호 (Finalizer): `Pod`가 마운트 중일 때는 `pvc-protection` 잠금 때문에 `PVC` 삭제가 `Terminating`에 머뭅니다.",
+        "3단계 — 회수 전환 (Retain Policy): `Pod` 제거 후 `PVC`가 지워지면 `Retain` 정책의 `PV`는 이전 `claimRef`를 남긴 채 `Released`가 됩니다.",
+        "4단계 — 수동 초기화 (관리자): 데이터를 확인한 뒤 `spec.claimRef`를 비워야 `PV`가 다시 `Available`로 돌아옵니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -180,6 +194,32 @@ export const topic: K8sTopicDetail = {
   class Prot warn`,
   diagramCaption:
     "Pod는 같은 네임스페이스의 PVC를 마운트하고, PVC는 용량과 접근 모드·StorageClass가 맞는 클러스터 PV와 1:1로 바인딩됩니다.",
+  triageTable: [
+    {
+      symptom: "`PVC` `Pending` 지속",
+      stage: "PV-PVC 바인딩 대기",
+      command: "kubectl describe pvc <name>",
+      cause: "`storageClassName`, `accessModes`, `volumeMode` 불일치 또는 요청 용량을 채울 `PV` 없음",
+    },
+    {
+      symptom: "`PVC` `Terminating` 멈춤",
+      stage: "볼륨 삭제 보호",
+      command: "kubectl get pods -A -o wide",
+      cause: "`kubernetes.io/pvc-protection` Finalizer 작동 — 아직 이 `PVC`를 쓰는 `Pod`가 실행 중",
+    },
+    {
+      symptom: "`PV`가 `Released`라 새 `PVC` 연결 실패",
+      stage: "Retain 정책 회수 후",
+      command: "kubectl get pv <name>",
+      cause: "이전 `spec.claimRef`가 남아 재바인딩 차단됨(`claimRef` 제거 시 `Available` 전환)",
+    },
+    {
+      symptom: "`ContainerCreating` (`Multi-Attach error`)",
+      stage: "노드 볼륨 연결",
+      command: "kubectl describe pod <name>",
+      cause: "다른 노드에 살아 있는 `Pod`가 이미 `RWO` 볼륨을 선점 중",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. `PV`·`PVC` 스코프와 `Pod` 마운트 연결",
@@ -216,6 +256,20 @@ export const topic: K8sTopicDetail = {
       description:
         "같은 `storageClassName`과 `accessModes`를 맞춰 `Bound` 시킨 뒤 `Pod`의 `/usr/share/nginx/html`에 연결하는 표준 예제입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "persistentVolumeReclaimPolicy: Retain",
+          note: "`PVC` 삭제 시 데이터를 지우지 않고 `Released` 상태로 보존",
+        },
+        {
+          token: "storageClassName: manual",
+          note: "`PV`와 `PVC` 양쪽에 동일 클래스명을 맞춰 정적 바인딩 고정",
+        },
+        {
+          token: "claimName: app-pvc",
+          note: "같은 네임스페이스의 `PVC`를 `Pod` 볼륨으로 연결",
+        },
+      ],
       code: `apiVersion: v1
 kind: PersistentVolume
 metadata:
@@ -267,6 +321,20 @@ spec:
       description:
         "`PVC`가 `Pending`이나 `Terminating`에서 멈췄을 때 10초 안에 원인을 찾는 명령 묶음입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl get pv,pvc -A",
+          note: "`PV`·`PVC` 용량·접근 모드·`StorageClass`·상태를 한눈에 대조",
+        },
+        {
+          token: "kubectl describe pvc",
+          note: "`Pending` 시 매칭 실패 `Events` 사유 확인",
+        },
+        {
+          token: "df -h /usr/share/nginx/html",
+          note: "컨테이너 내부 경로에 볼륨이 실제로 마운트되었는지 검증",
+        },
+      ],
       code: `# PV와 PVC의 CAPACITY, ACCESS MODES, STATUS, STORAGECLASS 한눈에 비교
 kubectl get pv,pvc -A
 
@@ -285,6 +353,20 @@ kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"/"}{.me
       description:
         "`Retain` 정책의 `PV`에서 `PVC`를 지워 `Released`가 됐을 때, `spec.claimRef`를 지워 다시 쓸 수 있게 복구합니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--type=json",
+          note: "JSON Patch 문법으로 특정 하위 필드(`claimRef`) 제거",
+        },
+        {
+          token: '"op": "remove"',
+          note: "이전 `PVC` 참조 기록을 삭제해 `Available` 상태로 복귀",
+        },
+        {
+          token: '"/spec/claimRef"',
+          note: "`Released` 상태의 `PV`를 재사용하기 위해 비우는 대상 경로",
+        },
+      ],
       code: `# 현재 PV 상태 및 claimRef 확인
 kubectl get pv app-pv
 

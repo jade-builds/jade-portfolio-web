@@ -45,6 +45,160 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "8방위 이동 배열 arrows를 따라 선분을 그릴 때 대각선 교차를 포함해 형성되는 닫힌 방의 총 개수를 구하세요.",
+    specSummary: {
+      goal: "8방위 선분 이동으로 형성된 닫힌 평면 영역(방) 총 개수 반환",
+      input: "0~7 방향 정수 배열 arrows (1 ≤ N ≤ 100,000)",
+      output: "대각선 교차 포함 · 중복 왕복 제외한 방 개수 int",
+      keyConstraints: [
+        "1 ≤ N ≤ 100,000",
+        "2칸 스텝 확장 (2N)",
+        "X자 대각선 교차 포착",
+        "왕복 간선 정규화",
+      ],
+    },
+    deductionFormula: {
+      constraint: "2N = 200,000 스텝",
+      budget: "좌표 공간 160GB 배열 불가 · GC 억제 필수",
+      targetComplexity: "O(N) 40-bit 원시 해시셋",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "대각선 X자 교차",
+        sampleInput: "arrows = [1, 4, 7, 4]",
+        handling: "2칸 스텝으로 중앙 교차점 (1,1) 정점 승격 → 2개 반환",
+      },
+      {
+        caseName: "선분 왕복 재통과",
+        sampleInput: "[2, 6, 2, 6, 0, 4, 0, 4]",
+        handling: "방향 정규화 간선 Set 재방문 감지로 +0 처리 → 0 반환",
+      },
+      {
+        caseName: "닫힌 도형 역방향 재순회",
+        sampleInput: "[0,2,4,6, 0,2,4,6, 2,0,6,4]",
+        handling: "무방향 간선 중복 삽입 무시로 중복 카운팅 차단 → 1 반환",
+      },
+      {
+        caseName: "N=10만 박싱 스파이크",
+        sampleInput: "200,000 스텝 난수 이동",
+        handling: "음수 좌표 OFFSET+200,005 40-bit 패킹 · 원시 long[] 해시",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "외곽 3변 이동 · 서/남/동 (9회)",
+        arrayTitle: "arrows[0..18] 2배 스텝 추적",
+        items: [
+          { value: "6,6,6", state: "done" },
+          { value: "4,4,4", state: "done" },
+          { value: "2,2,2", state: "active" },
+          { value: "0,0,0", state: "idle" },
+          { value: "1,6,5", state: "idle" },
+          { value: "5,3,6,0", state: "idle" },
+        ],
+        mapState: [
+          { key: "nodes", count: 19, delta: "inc" },
+          { key: "edges", count: 18, delta: "inc" },
+          { key: "rooms", count: 0, delta: "zero" },
+        ],
+        note: "(0,0)→(-6,0)→(-6,-6)→(0,-6) 18스텝 모두 신규 정점·간선",
+      },
+      {
+        step: 2,
+        label: "북쪽 복귀 · [0, 0, 0] → (0, 0)",
+        arrayTitle: "arrows[0..18] 2배 스텝 추적",
+        items: [
+          { value: "6,6,6", state: "done" },
+          { value: "4,4,4", state: "done" },
+          { value: "2,2,2", state: "done" },
+          { value: "0,0,0", state: "active" },
+          { value: "1,6,5", state: "idle" },
+          { value: "5,3,6,0", state: "idle" },
+        ],
+        mapState: [
+          { key: "nodes", count: 24, delta: "inc" },
+          { key: "edges", count: 24, delta: "inc" },
+          { key: "rooms", count: 1, delta: "inc" },
+        ],
+        note: "원점 (0,0) 재방문 + 미방문 간선 → 첫 번째 방 +1 (3×3 사각형)",
+      },
+      {
+        step: 3,
+        label: "대각 외출 · [1, 6] → (2, 2) → (0, 2)",
+        arrayTitle: "arrows[0..18] 2배 스텝 추적",
+        items: [
+          { value: "6,6,6", state: "done" },
+          { value: "4,4,4", state: "done" },
+          { value: "2,2,2", state: "done" },
+          { value: "0,0,0", state: "done" },
+          { value: "1,6,5", state: "active" },
+          { value: "5,3,6,0", state: "idle" },
+        ],
+        mapState: [
+          { key: "nodes", count: 28, delta: "inc" },
+          { key: "edges", count: 28, delta: "inc" },
+          { key: "rooms", count: 1, delta: "remain" },
+        ],
+        note: "신규 정점 4개·간선 4개 추가 (아직 닫히지 않음)",
+      },
+      {
+        step: 4,
+        label: "사각형 관통 · [5] → (-2, 0) 합류",
+        arrayTitle: "arrows[0..18] 2배 스텝 추적",
+        items: [
+          { value: "6,6,6", state: "done" },
+          { value: "4,4,4", state: "done" },
+          { value: "2,2,2", state: "done" },
+          { value: "0,0,0", state: "done" },
+          { value: "1,6,5", state: "done" },
+          { value: "5,3,6,0", state: "idle" },
+        ],
+        mapState: [
+          { key: "nodes", count: 29, delta: "inc" },
+          { key: "edges", count: 30, delta: "inc" },
+          { key: "rooms", count: 2, delta: "inc" },
+        ],
+        note: "기존 정점 (-2,0)에 신규 간선으로 재도달 → 두 번째 방 +1",
+      },
+      {
+        step: 5,
+        label: "내부 지그재그 · [5, 3, 6] → (-4, -4)",
+        arrayTitle: "arrows[0..18] 2배 스텝 추적",
+        items: [
+          { value: "6,6,6", state: "done" },
+          { value: "4,4,4", state: "done" },
+          { value: "2,2,2", state: "done" },
+          { value: "0,0,0", state: "done" },
+          { value: "1,6,5", state: "done" },
+          { value: "5,3,6,0", state: "active" },
+        ],
+        mapState: [
+          { key: "nodes", count: 35, delta: "inc" },
+          { key: "edges", count: 36, delta: "inc" },
+          { key: "rooms", count: 2, delta: "remain" },
+        ],
+        note: "(-4,-2)→(-2,-4)→(-4,-4) 신규 정점 6개·간선 6개 진행",
+      },
+      {
+        step: 6,
+        label: "최종 폐합 · [0] → (-4, -2) 재도달",
+        arrayTitle: "최종 오일러 지표 결과 (E - V + 1 = 3)",
+        items: [
+          { value: "6,6,6", state: "done" },
+          { value: "4,4,4", state: "done" },
+          { value: "2,2,2", state: "done" },
+          { value: "0,0,0", state: "done" },
+          { value: "1,6,5", state: "done" },
+          { value: "5,3,6,0", state: "missing" },
+        ],
+        mapState: [
+          { key: "nodes", count: 36, delta: "inc" },
+          { key: "edges", count: 38, delta: "inc" },
+          { key: "rooms", count: 3, delta: "remain" },
+        ],
+        note: "(-4,-2) 재방문 + 미방문 간선 → 세 번째 방 +1 (총 3개 반환)",
+      },
+    ],
     signature: {
       java: "int solve(int[] arrows)",
       python: "def solve(arrows: list[int]) -> int:",
@@ -111,12 +265,26 @@ export const problem: AlgorithmProblemDetail = {
         "2스텝 이동을 적용해 정점과 간선을 문자열 키로 인코딩해 Set에 저장합니다. 논리는 정확하지만 N=100,000(20만 스텝)에서 문자열 40만 개 이상을 생성해 GC와 해시 비용이 매우 큽니다.",
       interviewScript:
         "먼저 핵심 아이디어는 두 가지입니다. 첫째, 대각선 교차점 누락을 막기 위해 매 화살표를 2스텝으로 쪼개어 좌표를 2배 확장합니다. 둘째, 이미 방문한 정점에 새(미방문) 무방향 간선으로 도착할 때마다 방을 +1 합니다. 직관적으로 좌표를 문자열 키로 넣어 검증할 수 있지만, 20만 스텝에서 문자열 할당 부하가 커서 정수 비트 패킹으로 최적화하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "20만 스텝에서 문자열 40만 개 이상 생성으로 GC·해시 비용 급증.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "좌표 오프셋(+200,005) 기반 40-bit 정수 패킹으로 문자열 할당 제거.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "평균 O(N) · N=10⁵ 기준 Java 38.01 ms, Python 161.07 ms Baseline.",
+        },
+      ],
       pros: [
-        "좌표 범위 오프셋 계산 없이 디버깅이 직관적",
-        "기하 교차·왕복 간선 논리를 100% 정확하게 검증하는 기준선",
+        "디버깅 직관성: 비트 오프셋 계산 없이 기하 교차·왕복 논리 즉시 검증",
+        "정확한 기준선: 2칸 스텝 + 오일러 공식 불변식을 가장 단순하게 표현",
       ],
       cons: [
-        "스텝당 문자열 2~3개 생성으로 N=100,000에서 Java 38 ms, Python 161 ms 소요",
+        "문자열 GC 폭증: N=100,000 기준 Java 38 ms, Python 161 ms 소요",
       ],
       snippetLang: "java",
       snippetCode: `String nodeKey = nx + "," + ny;
@@ -135,12 +303,26 @@ String edgeKey = (x < nx || (x == nx && y < ny))
         "좌표 범위(|x|, |y| ≤ 200,000)에 오프셋(+200,005)을 더해 19비트 양수로 만들고, 무방향 간선을 `(시작점, 정규화 방향 0..3)`의 단 40비트 정수로 압축합니다.",
       interviewScript:
         "간선 하나는 결국 정점 `(x, y)`에서 8방향 중 하나로 뻗는 선분입니다. 반대 방향 4~7은 도착점 `(nx, ny)`에서 `d - 4` 방향으로 뻗는 것과 동일하므로, 오직 4개 정규화 방향 `0..3`과 19비트 좌표 2개를 합친 40비트 정수 하나로 정점과 간선을 모두 인코딩할 수 있습니다. Python에서 문자열 대비 1.64배(161 ms → 98 ms) 빨라집니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Java `HashSet<Long>`은 20만 건 오토박싱으로 max 174 ms GC 스파이크 유발.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "Java는 `-1L` 센티넬 기반 원시 `long[]` 오픈 어드레싱 해시셋으로 전환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "Python은 C-level int 해시로 97.97 ms(1.64x↑) · 표준 HashSet은 27.63 ms.",
+        },
+      ],
       pros: [
-        "문자열 생성·파싱·비교 오버헤드 완전 제거",
-        "무방향 간선 정규화가 `d < 4 ? (x,y,d) : (nx,ny,d&3)` 삼항식으로 O(1) 처리",
+        "할당 제거: 문자열 생성·파싱 제거로 Python 1.64x 가속 (97.97 ms)",
+        "O(1) 방향 정규화: `d < 4 ? (x,y,d) : (nx,ny,d&3)` 단일 삼항식으로 간선 압축",
       ],
       cons: [
-        "Java `HashSet<Long>`은 20만 건 삽입 시 `Long` 박싱 객체 생성으로 max latency가 174 ms까지 튈 수 있음",
+        "Java 박싱 스파이크: `HashSet<Long>`은 Long 래퍼 할당으로 max 174.86 ms 지연",
       ],
       snippetLang: "python",
       snippetCode: `canon_dir = d & 3
@@ -158,12 +340,26 @@ edge_key = ((x << 21) | (y << 2) | canon_dir) if d < 4 else ((nx << 21) | (ny <<
         "Java에서 `HashSet<Long>`의 오토박싱과 GC 스파이크를 완전히 없애기 위해 고정 크기 `long[]` 선형 탐사(SplitMix64 해시 믹싱) 오픈 어드레싱 집합을 직접 사용합니다.",
       interviewScript:
         "Java에서 `HashSet<Long>`은 20만 스텝 동안 `Long` 래퍼 객체와 `HashMap$Node`를 수십만 개 생성해 GC 스파이크(max 174 ms)를 유발합니다. 40비트 패킹 키가 모두 음수가 아닌 양수이므로 `-1L`을 빈 슬롯 센티넬로 쓰는 원시 `long[]` 오픈 어드레싱 해시셋을 쓰면 오토박싱이 0건이 되어 중앙값 4.64 ms로 약 6배 빨라집니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "테이블 크기(2의 거듭제곱 ≥ 4N) 선산정과 SplitMix64 믹싱 구현 필요.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "40-bit 양수 키 + `-1L` 빈 슬롯 센티넬로 0-Boxing `long[]` 오픈 해시 구현.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "Java 4.64 ms(HashSet<Long> 5.95x↑) · max 지연 174.86→6.72 ms(26x 안정화).",
+        },
+      ],
       pros: [
-        "Java 기준 `HashSet<Long>`(27.63 ms) 대비 5.95배, `HashSet<String>`(38.01 ms) 대비 8.19배 고속",
-        "최대 지연(max)도 174.86 ms → 6.72 ms로 26배 안정화(GC 스파이크 제거)",
+        "0-Boxing 최고속: Java HashSet<Long> 대비 5.95x, String 대비 8.19x 빠름 (4.64 ms)",
+        "GC 스파이크 제거: 1회 사전 할당으로 max 지연 174.86 → 6.72 ms (26x 안정)",
       ],
       cons: [
-        "오픈 어드레싱 테이블 크기(다음 2의 거듭제곱 ≥ 4N) 산정과 비트 믹싱 코드 필요",
+        "구현 복잡도: 2의 거듭제곱 테이블 용량 산정 및 SplitMix64 비트 믹싱 코드 필요",
       ],
       snippetLang: "java",
       snippetCode: `if (nodes.contains(nodeKey)) {
@@ -524,8 +720,8 @@ def solve(arrows: list[int]) -> int:
         "오일러 공식에 의해 유한 면(방) 개수 F_bounded = E - V + 1이며, 새 간선 추가 시 ΔE=1, 정점이 이미 있으면 ΔV=0이므로 ΔF_bounded = +1이 정확히 일치",
       ],
       answerScript:
-        "네, 평면 연결 그래프의 오일러 지표 `V - E + F = 2` 때문입니다. 2칸 스텝 확장을 통해 두 선분이 교차하는 곳은 반드시 정점 V에 포함되므로 그려진 도형은 완벽한 평면 그래프가 됩니다. 여기서 바깥 무한 영역 1개를 뺀 방의 개수 `F - 1 = E - V + 1`입니다. 매 스텝마다 이미 있던 간선이면 V, E 모두 불변이고, 새로운 간선(E+1)일 때 새 정점(V+1)이면 상쇄되어 0, 이미 방문한 정점(V 불변)이면 정확히 `+1`이 되므로 어떤 중첩 분할이 일어나도 100% 정확합니다.",
-      tradeoffNote: "만약 중간에 펜을 떼고 다른 좌표로 점프하는 비연결 경로가 허용된다면 연결 요소 개수 C를 반영한 `E - V + C`를 추적해야 합니다.",
+        "2칸 스텝 확장으로 모든 선분 교차점이 정점 V에 승격되므로 한 붓 그리기 도형은 연결 평면 그래프가 됩니다. 오일러 공식 `V - E + F = 2`에서 유한한 방 개수 `F - 1 = E - V + 1`이므로, 미방문 간선(ΔE=1)으로 기방문 정점(ΔV=0)에 도달할 때마다 정확히 1개 방이 추가됩니다.",
+      tradeoffNote: "중간에 펜을 떼고 점프하는 비연결 경로가 추가되면 연결 요소 수 C를 반영한 `E - V + C`를 추적해야 합니다.",
     },
     {
       id: "fu-2-memory-grid",
@@ -538,8 +734,8 @@ def solve(arrows: list[int]) -> int:
         "실제 방문하는 정점·간선은 최대 200,001개뿐인 극희소(Sparse) 집합이므로 HashSet 또는 오픈 어드레싱 해시가 유일한 해법",
       ],
       answerScript:
-        "좌표 범위 폭이 ±200,000이므로 2차원 배열을 잡으면 `400,000 × 400,000 = 1.6 × 10¹¹`칸, 즉 1바이트 boolean으로도 160 GB 메모리가 필요해 불가능합니다. 실제 지나가는 칸은 최대 20만 개에 불과한 극희소 공간이므로 해시 기반 집합이 필수이며, Java에서 속도와 메모리를 극대화하려면 2차원 배열 대신 원시 `long[]` 오픈 어드레싱 해시셋을 쓰는 것이 정석입니다.",
-      tradeoffNote: "C++이라면 `unordered_set`에 커스텀 SplitMix64 해시를 쓰거나 정렬 후 `unique` 오프라인 처리도 가능하지만 온라인 사이클 판정에는 오픈 어드레싱 해시가 가장 빠릅니다.",
+        "좌표 범위 폭이 ±200,000이므로 2차원 배열은 `400,000² ≈ 1.6 × 10¹¹`칸(1바이트 기준 약 160GB)으로 물리 메모리를 초과합니다. 실제 방문 정점·간선은 최대 20만 개뿐인 극희소 공간이므로 해시 집합 또는 원시 `long[]` 오픈 어드레싱 해시가 유일한 해법입니다.",
+      tradeoffNote: "오프라인 일괄 처리라면 정렬+`unique`도 가능하지만, 실시간 사이클 판정에는 오픈 어드레싱 해시가 가장 빠릅니다.",
     },
     {
       id: "fu-3-long-packing-and-collision",
@@ -553,8 +749,8 @@ def solve(arrows: list[int]) -> int:
         "간선 `(u, v)`는 무방향이므로 `u < v`로 정규화해 `(u << 40)`에 합치거나 두 방향 `(u, v)`와 `(v, u)`를 모두 삽입·조회, 그리고 원시 오픈 해시 테이블에서는 SplitMix64 믹싱으로 클러스터링 방지",
       ],
       answerScript:
-        "음수 좌표를 그대로 비트 시프트·OR하면 부호 확장으로 상위 비트가 모두 `1`로 오염되므로 반드시 `OFFSET = 200_000L`을 더해 비음수 정수로 정규화한 뒤 패킹해야 합니다. 또한 간선 `(u, v)`를 64비트에 하나로 패킹할 때는 좌표 하나당 20비트씩 두 정점이 총 80비트가 되어 64비트에 다 못 들어가므로, 정점 `(x, y)` + 방향 `dir` (0..7) 형태로 표현하면 `x(19bit) + y(19bit) + dir(3bit) = 41비트`로 단일 `long`에 완벽히 패킹할 수 있고 반대 방향 `(nx, ny, dir ^ 4)`까지 함께 마킹하면 1개의 `LongHashSet`으로 깔끔히 처리됩니다.",
-      tradeoffNote: "방향 대칭(`dir ^ 4` 또는 `(dir + 4) % 8`)을 활용한 `(x, y, dir)` 41비트 패킹은 두 정점을 80비트로 잇는 것보다 훨씬 간결하고 `long` 1개에 안전하게 들어갑니다.",
+        "음수 좌표를 그대로 비트 OR하면 부호 확장으로 상위 비트가 `1`로 오염되므로 반드시 `OFFSET = 200_005L`을 더해 비음수(19비트)로 정규화해야 합니다. 무방향 간선은 `d < 4 ? (x, y, d&3) : (nx, ny, d&3)`로 정규화하면 40비트 단일 `long`에 들어가며 SplitMix64로 충돌을 막습니다.",
+      tradeoffNote: "방향 정규화(`d & 3`) 패킹은 두 정점을 80비트로 잇는 것보다 간결하며 단일 `long` 64비트에 안전하게 수용됩니다.",
     },
   ],
 };

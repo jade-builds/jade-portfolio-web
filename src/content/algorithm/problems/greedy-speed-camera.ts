@@ -43,6 +43,142 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "닫힌 구간 집합을 모두 관통하는 최소 점 개수를 진출 지점 오름차순 정렬 기반 인터벌 탐욕으로 구하는 문제입니다.",
+    specSummary: {
+      goal: "모든 차량 구간 [entry, exit]를 최소 1회 단속하는 카메라 최소 개수 반환",
+      input: "차량 이동 구간 배열 routes (1 ≤ N ≤ 10,000, 좌표 -30,000 ~ 30,000)",
+      output: "전체 구간을 관통하는 최소 단속카메라 대수 (int)",
+      keyConstraints: [
+        "1 ≤ N ≤ 10,000",
+        "좌표 -30,000 ~ 30,000",
+        "경계점 단속 포함",
+        "진출점 기준 정렬",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 10,000",
+      budget: "약 10⁵ ~ 10⁶ 연산 이내",
+      targetComplexity: "O(N log N)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "경계점 일치",
+        sampleInput: "[[-10, -5], [-5, 0]]",
+        handling: "-5에서 동시 단속 성공 → 엄격 부등호(entry > camPos)로 1대 반환",
+      },
+      {
+        caseName: "완전 중첩 구간",
+        sampleInput: "[[-20, 20], [-10, 10], [-5, -1]]",
+        handling: "진출점 오름차순 정렬 시 가장 빠른 -1에 1대 설치로 3대 모두 커버",
+      },
+      {
+        caseName: "점 구간 & 음수 최솟값",
+        sampleInput: "[[-30000, -30000]]",
+        handling: "camPos 초기값을 -30001로 설정해 -30000 진입 누락 방지",
+      },
+      {
+        caseName: "서로소 구간",
+        sampleInput: "[[1, 2], [3, 4], [5, 6]]",
+        handling: "모든 구간이 겹치지 않아 각 진출점에 1대씩 총 3대 설치",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "정렬 · 진출점(exit) 오름차순",
+        arrayTitle: "routes 정렬 결과",
+        items: [
+          { value: "[-20,-15]", state: "idle" },
+          { value: "[-18,-13]", state: "idle" },
+          { value: "[-14,-5]", state: "idle" },
+          { value: "[-5,-3]", state: "idle" },
+        ],
+        mapState: [
+          { key: "cameras", count: 0, delta: "zero" },
+          { key: "camPos", count: -30001 },
+        ],
+        note: "route[1] 기준 오름차순 정렬 후 센티넬 camPos = -30001 초기화",
+      },
+      {
+        step: 2,
+        label: "차량 1/4 · [-20, -15] (신규 설치)",
+        arrayTitle: "routes 순회",
+        items: [
+          { value: "[-20,-15]", state: "active" },
+          { value: "[-18,-13]", state: "idle" },
+          { value: "[-14,-5]", state: "idle" },
+          { value: "[-5,-3]", state: "idle" },
+        ],
+        mapState: [
+          { key: "cameras", count: 1, delta: "inc" },
+          { key: "camPos", count: -15 },
+        ],
+        note: "진입 -20 > camPos(-30001) → 진출점 -15에 1번 카메라 설치",
+      },
+      {
+        step: 3,
+        label: "차량 2/4 · [-18, -13] (기존 단속)",
+        arrayTitle: "routes 순회",
+        items: [
+          { value: "[-20,-15]", state: "done" },
+          { value: "[-18,-13]", state: "active" },
+          { value: "[-14,-5]", state: "idle" },
+          { value: "[-5,-3]", state: "idle" },
+        ],
+        mapState: [
+          { key: "cameras", count: 1 },
+          { key: "camPos", count: -15 },
+        ],
+        note: "진입 -18 <= camPos(-15)이므로 기존 카메라로 단속 완료",
+      },
+      {
+        step: 4,
+        label: "차량 3/4 · [-14, -5] (신규 설치)",
+        arrayTitle: "routes 순회",
+        items: [
+          { value: "[-20,-15]", state: "done" },
+          { value: "[-18,-13]", state: "done" },
+          { value: "[-14,-5]", state: "active" },
+          { value: "[-5,-3]", state: "idle" },
+        ],
+        mapState: [
+          { key: "cameras", count: 2, delta: "inc" },
+          { key: "camPos", count: -5 },
+        ],
+        note: "진입 -14 > camPos(-15) → 진출점 -5에 2번 카메라 설치",
+      },
+      {
+        step: 5,
+        label: "차량 4/4 · [-5, -3] (경계 포함 단속)",
+        arrayTitle: "routes 순회",
+        items: [
+          { value: "[-20,-15]", state: "done" },
+          { value: "[-18,-13]", state: "done" },
+          { value: "[-14,-5]", state: "done" },
+          { value: "[-5,-3]", state: "active" },
+        ],
+        mapState: [
+          { key: "cameras", count: 2 },
+          { key: "camPos", count: -5 },
+        ],
+        note: "진입 -5 <= camPos(-5) 경계 일치로 추가 설치 없이 단속",
+      },
+      {
+        step: 6,
+        label: "결과 확정 · 총 2대 반환",
+        arrayTitle: "단속 완료 (cameras = 2)",
+        items: [
+          { value: "[-20,-15]", state: "done" },
+          { value: "[-18,-13]", state: "done" },
+          { value: "[-14,-5]", state: "done" },
+          { value: "[-5,-3]", state: "done" },
+        ],
+        mapState: [
+          { key: "cameras", count: 2, delta: "remain" },
+          { key: "camPos", count: -5 },
+        ],
+        note: "위치 -15, -5의 카메라 2대로 전체 4대 단속 완료 → 2 반환",
+      },
+    ],
     signature: {
       java: "int solve(int[][] routes)",
       python: "def solve(routes: list[list[int]]) -> int:",
@@ -108,8 +244,28 @@ export const problem: AlgorithmProblemDetail = {
         "모든 구간의 끝점들을 후보 카메라 위치로 보고, 매 라운드 아직 찍히지 않은 차량을 가장 많이 커버하는 좌표를 선택합니다.",
       interviewScript:
         "가장 단순한 접근은 각 구간의 진출 지점을 후보 좌표로 두고, 남은 차량을 최대로 덮는 좌표를 반복 고르는 것입니다. 하지만 구간 그래프가 아닌 일반 셋 커버로 풀면 O(N²)가 걸리고 구현도 번거롭습니다. 1차원 구간은 정렬만으로 O(N log N)에 최적 지점이 바로 결정됩니다.",
-      pros: ["1차원 기하 특성을 몰라도 일반 Set Cover 관점으로 이해 가능"],
-      cons: ["O(N²) 시간초과 위험 및 최다 커버 휴리스틱은 1D 구간에선 불필요하게 무거움"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "매 라운드 모든 후보 좌표별 커버 수를 재계산해 O(N²) 연산 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "1차원 구간 특성을 활용해 끝점 기준 정렬 후 단일 스캔으로 교체.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²) (N=10,000에서 10⁸ 연산) → 불필요한 Set Cover 복잡성 제거.",
+        },
+      ],
+      pros: [
+        "일반 모델링: 1차원 기하 성질 없이도 Set Cover 관점으로 이해 가능",
+        "검증 기준선: 작은 입력에서 최적 그리디 정답 교차 확인용으로 유용",
+      ],
+      cons: [
+        "이중 반복 비용: O(N²) 시간복잡도로 입력 확장 시 시간 초과 위험",
+        "구현 과잉: 1D 구간 관통 문제에 과도한 상태 집합 관리 필요",
+      ],
       snippetLang: "python",
       snippetCode: `# 각 구간 끝점마다 미커버 차량 수를 세어 최다 커버 지점 선택 반복 (O(N^2))`,
     },
@@ -124,8 +280,28 @@ export const problem: AlgorithmProblemDetail = {
         "진입 지점 기준으로 정렬한 뒤, 현재 카메라 그룹의 유효 끝점 `curEnd`를 유지하며 다음 구간이 겹치면 `curEnd = min(curEnd, route[1])`로 좁혀 나갑니다.",
       interviewScript:
         "진입 지점 순으로 정렬하면 겹치는 구간들의 공통 교집합 끝점 `curEnd`를 계속 `min`으로 좁히며 순회할 수 있습니다. 다만 매 스텝 `min` 갱신과 다중 기준 비교가 필요하므로, 아예 진출 지점(`route[1]`)으로 정렬하면 분기가 훨씬 단순해집니다.",
-      pros: ["진입 순서대로 그룹 교집합을 좁히는 직관적인 풀이"],
-      cons: ["(entry, exit) 2중 비교자 정렬 및 분기 갱신으로 진출점 정렬 대비 실측 ~2.2배 느림"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "(entry, exit) 2중 비교자 정렬과 매 루프 min(curEnd) 갱신으로 분기 복잡.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "진출점(exit) 단일 키 정렬로 바꾸면 교집합 축소 없이 camPos만 비교.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "동일한 O(N log N)이나 다중 키 정렬 비용으로 진출점 정렬 대비 ~2.2배 느림.",
+        },
+      ],
+      pros: [
+        "직관적 교집합: 진입 순 그룹 교집합 끝점을 좁히는 흐름이 이해하기 쉬움",
+        "정답 보장: curEnd = min 갱신으로 완전 포함 구간 함정을 정확히 회피",
+      ],
+      cons: [
+        "실측 열세: 2중 비교자로 인해 진출점 정렬 대비 Java 2.24x / Python 2.15x 느림",
+        "상태 관리 실수: min(curEnd, route[1]) 갱신을 누락하면 포함 구간에서 오답",
+      ],
       snippetLang: "java",
       snippetCode: `Arrays.sort(routes, (a, b) -> a[0] != b[0] ? Integer.compare(a[0], b[0]) : Integer.compare(a[1], b[1]));
 int cameras = 1, curEnd = routes[0][1];
@@ -145,11 +321,28 @@ for (int i = 1; i < routes.length; i++) {
         "진출 지점 `route[1]` 기준으로 오름차순 정렬하고 `camPos = -30001`로 시작합니다. `route[0] > camPos`인 차량을 만날 때마다 `cameras++` 하고 `camPos = route[1]`로 갱신합니다.",
       interviewScript:
         "진출 지점 오름차순으로 정렬하면 가장 빨리 끝나는 구간의 끝점 `route[1]`에 카메라를 두는 것이 항상 최선입니다. 그 지점보다 일찍 진입한(`route[0] <= camPos`) 모든 뒤쪽 구간들은 아직 끝나지 않았으므로(정렬 순서상 `route[1] >= camPos`) 자동으로 단속됩니다. 따라서 `route[0] > camPos`일 때만 카메라를 1대 추가하면 됩니다.",
-      pros: [
-        "단 5줄의 루프로 완결되며, 진입점 정렬 방식보다 실측 Java 2.24x / Python 2.15x 빠름",
-        "Interval Scheduling / Interval Stabbing 정석 패턴",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "in-place 정렬 시 호출자 배열 변형 및 음수 좌표(-30,000) 센티넬 초기화 주의.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "exit 오름차순 정렬 후 미단속(entry > camPos) 구간만 exit에 카메라 배치.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N) 단일 정수 키 정렬 + O(N) 스캔으로 Java 1.59 ms, Python 1.39 ms.",
+        },
       ],
-      cons: ["입력 배열 in-place 정렬 시 호출자 배열 순서가 변경됨"],
+      pros: [
+        "간결한 최속 구현: 단일 키 정렬로 진입점 방식 대비 Java 2.24x / Python 2.15x 빠름",
+        "표준 패턴: Interval Stabbing / Scheduling 정석으로 K회 단속 확장에 유리",
+      ],
+      cons: [
+        "원본 배열 변형: Java Arrays.sort 사용 시 호출자 배열 순서가 변경됨",
+        "센티넬 의존: 초기 camPos를 좌표 최솟값 미만(-30001)으로 지정해야 함",
+      ],
       snippetLang: "java",
       snippetCode: `Arrays.sort(routes, Comparator.comparingInt(a -> a[1]));
 int cameras = 0, camPos = -30001;
@@ -379,8 +572,8 @@ public class Solution {
         "실수 좌표도 허용되는 열린 구간이라면 exit - ε 개념으로 `entry >= camPos` 판별",
       ],
       answerScript:
-        "양 끝점이 제외되는 열린 구간 `(entry, exit)`에서 정수 좌표에만 카메라를 설치한다면, 각 구간을 `[entry + 1, exit - 1]`의 닫힌 구간으로 변환한 뒤 동일한 코드를 그대로 적용하면 됩니다. 만약 실수 좌표 어디든 설치할 수 있다면 `camPos`를 사실상 `exit - ε`에 둔 것과 같으므로, 판별 조건만 `route[0] > camPos`에서 `route[0] >= camPos`로 바꾸면 됩니다.",
-      tradeoffNote: "길이가 1 이하인 열린 구간 `(x, x+1)`에는 정수 카메라를 둘 수 없으므로 정수 전용 조건이라면 문제 제약이 `exit - entry >= 2`여야 해가 존재합니다.",
+        "정수 좌표만 허용되는 열린 구간 `(entry, exit)`라면 각 구간을 `[entry + 1, exit - 1]` 닫힌 구간으로 변환해 동일 로직을 적용합니다. 실수 좌표가 허용된다면 `camPos`를 `exit - ε`에 둔 것과 같으므로 조건만 `route[0] >= camPos`로 바꾸면 됩니다.",
+      tradeoffNote: "길이 1 이하인 정수 열린 구간 `(x, x+1)`은 내부 정수점이 없으므로 `exit - entry >= 2` 조건이 전제되어야 해가 존재합니다.",
     },
     {
       id: "fu-2-k-hits",
@@ -394,8 +587,8 @@ public class Solution {
         "포함된 수가 0개면 `exit - 1, exit`에 2대 설치, 1개면 `exit`에 1대 추가(단 이미 `exit`에 설치돼 있으면 `exit - 1`에 설치)",
       ],
       answerScript:
-        "진출 지점 오름차순 정렬 프레임워크는 그대로 유지됩니다. 다만 단일 `camPos` 대신 지금까지 설치한 카메라 좌표를 오름차순으로 보관하고(실제론 최근 K개만 필요), 현재 구간 `[start, end]`에 이미 들어있는 카메라 수 `hit`를 확인합니다. 부족한 `K - hit`대만큼 `end`, `end - 1`, ... 순으로 아직 카메라가 없는 가장 오른쪽 정수 좌표부터 채워 넣으면 동일한 Exchange Argument로 최적해가 보장됩니다.",
-      tradeoffNote: "이것이 백준 2170/단속카메라 확장형인 'K-interval piercing' 문제의 정석 해법입니다.",
+        "진출점 오름차순 정렬은 유지한 채 설치된 카메라 좌표를 기록하고 현재 구간 `[start, end]` 내 기존 카메라 수 `hit`를 셉니다. 부족한 `K - hit`대만큼 `end`, `end - 1` 순으로 미설치된 가장 오른쪽 정수 좌표부터 채우면 최적해가 보장됩니다.",
+      tradeoffNote: "백준 2170 확장형인 K-interval piercing 패턴으로, 최근 K개 좌표만 추적하면 동일 Exchange Argument가 성립합니다.",
     },
     {
       id: "fu-3-entry-vs-exit-sort",
@@ -409,8 +602,8 @@ public class Solution {
         "또한 구간 가중치나 최소 K번 단속, 활동 선택(Activity Selection) 문제로 확장될 때도 종료점 오름차순이 표준 불변식을 그대로 유지",
       ],
       answerScript:
-        "두 방식 모두 시간복잡도는 O(N log N)이지만, 실전에서는 진출 지점(exit) 오름차순 정렬이 훨씬 간결하고 확장에 강합니다. 현재 카메라 `cam`보다 뒤에서 출발하는 구간(`start > cam`)을 만나면 무조건 새 카메라를 `end`에 두면 되므로 조건이 단 1줄이고, 설치한 카메라 좌표들도 오름차순으로 깔끔하게 기록됩니다.",
-      tradeoffNote: "Java에서 `Integer.compare(a[1], b[1])` 대신 `a[1] - b[1]` 뺄셈 비교자를 쓰면 좌표 범위가 `Integer.MIN_VALUE..MAX_VALUE`로 커졌을 때 오버플로가 발생할 수 있으므로 항상 `Integer.compare`를 사용해야 합니다.",
+        "두 방식 모두 O(N log N)이지만 실전에서는 진출점(exit) 오름차순 정렬이 훨씬 간결하고 확장에 강합니다. `start > cam`일 때만 `end`에 카메라를 두므로 분기가 단순하고, 설치 좌표들도 오름차순으로 자연스럽게 기록됩니다.",
+      tradeoffNote: "Java에서 `(a, b) -> a[1] - b[1]` 뺄셈 비교자는 큰 좌표 범위에서 오버플로 위험이 있으므로 반드시 `Integer.compare`를 써야 합니다.",
     },
   ],
 };

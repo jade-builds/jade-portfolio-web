@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 10,
   preWatchSummary:
     "Docker의 `ENTRYPOINT`/`CMD`와 Kubernetes `Pod`의 `command`/`args` 이름이 달라 헷갈리기 쉽습니다. `Pod`의 `command`가 `ENTRYPOINT`를, `args`가 `CMD`를 대신합니다. 특히 `Pod`에 `command`만 적고 `args`를 비우면 이미지에 있던 기본 `CMD`까지 함께 무시된다는 점만 꼭 기억하세요.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "`Pod`의 `command`는 Dockerfile `ENTRYPOINT`를, `args`는 `CMD`를 대체합니다. `Downward API`(`valueFrom`)는 API 조회 없이 `Pod` IP·이름·자원 한도를 주입합니다.",
+    },
+    {
+      label: "동작/적용 원리",
+      text: "`command`를 적는 순간 이미지의 기본 `CMD`도 함께 무시되며, 배열 원소는 쉘 없이 직접 `exec` 됩니다. `kubelet`은 `env`를 위에서 아래로 읽으며 `$(VAR)`를 치환합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "`&&`·`|`·`$VAR`가 필요하면 `[\"/bin/sh\", \"-c\", \"...\"]`로 원소를 분리해 감싸세요. `env[].value`의 숫자·불리언은 반드시 큰따옴표로 감싸야 스키마 오류를 피합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "entrypoint-cmd-vs-command-args",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "오버라이드 우선순위를 모른 채 `command`를 적으면 이미지에 들어 있던 기본 인자가 그대로 붙을 거라 착각해 컨테이너가 곧바로 `StartError`나 오동작을 일으킵니다.",
       howItWorks: [
-        "1단계 — 이미지 메타데이터 로드: `kubelet`이 실행 전 컨테이너 이미지에 정의된 `ENTRYPOINT`와 `CMD` 배열을 먼저 읽습니다.",
-        "2단계 — `Pod` 스펙 덮어쓰기: `args`만 있으면 `CMD`만 바꾸고, `command`를 적으면 `ENTRYPOINT`와 `CMD`를 모두 버리고 `Pod` 값으로 대체합니다.",
-        "3단계 — 배열 실행: 최종 결정된 문자열 배열(`[]string`)의 첫 원소를 실행 파일로 삼아 컨테이너 프로세스를 시작합니다.",
+        "1단계 — 이미지 메타데이터 로드 (kubelet): 실행 전 컨테이너 이미지에 정의된 `ENTRYPOINT`와 `CMD` 배열을 먼저 읽습니다.",
+        "2단계 — Pod 스펙 덮어쓰기 (kubelet): `args`만 있으면 `CMD`만 바꾸고, `command`를 적으면 `ENTRYPOINT`와 `CMD`를 모두 버리고 `Pod` 값으로 대체합니다.",
+        "3단계 — 배열 실행 (CRI): 최종 결정된 문자열 배열(`[]string`)의 첫 원소를 실행 파일로 삼아 컨테이너 프로세스를 시작합니다.",
       ],
       comparison: {
         title: "Dockerfile (`ENTRYPOINT`/`CMD`) × `Pod` (`command`/`args`) 4가지 결과",
@@ -62,9 +76,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "쉘 없이 복합 명령이나 `$VAR`를 그대로 적으면 공백까지 파일명으로 취급되거나 변수 치환이 전혀 일어나지 않아 컨테이너가 기동 직후 실패합니다.",
       howItWorks: [
-        "1단계 — `env` 위→아래 해석: 컨테이너 시작 전 `kubelet`이 `env` 목록을 순차적으로 읽으며 앞선 변수를 뒤쪽 `$(VAR)`에 대입합니다.",
-        "2단계 — `command`/`args` 치환: `kubelet`이 실행 배열 안의 `$(VAR)`를 치환하고, 리터럴 문자로 남길 `$$(VAR)`는 `$` 하나만 벗깁니다.",
-        "3단계 — 프로세스 기동: 직접 `exec`는 해당 바이너리를 바로 띄우고, `[\"/bin/sh\", \"-c\", \"...\"]` 래핑 시 `/bin/sh`가 `&&`와 `$VAR`를 처리합니다.",
+        "1단계 — env 위→아래 해석 (kubelet): 컨테이너 시작 전 `env` 목록을 순차적으로 읽으며 앞선 변수를 뒤쪽 `$(VAR)`에 대입합니다.",
+        "2단계 — command/args 치환 (kubelet): 실행 배열 안의 `$(VAR)`를 치환하고, 리터럴 문자로 남길 `$$(VAR)`는 `$` 하나만 벗깁니다.",
+        "3단계 — 프로세스 기동 (CRI · /bin/sh): 직접 `exec`는 해당 바이너리를 바로 띄우고, `[\"/bin/sh\", \"-c\", \"...\"]` 래핑 시 `/bin/sh`가 `&&`와 `$VAR`를 처리합니다.",
       ],
       comparison: {
         title: "`$VAR` vs `$(VAR)` 치환 시점과 실행 방식 비교",
@@ -99,9 +113,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "앱이 로그나 클러스터 식별을 위해 자기 `Pod` IP·노드명·메모리 한도를 조회하려고 직접 Kubernetes API를 부르면 불필요한 RBAC 권한과 클라이언트 의존성이 생깁니다.",
       howItWorks: [
-        "1단계 — 환경변수 소스 수집: `kubelet`이 컨테이너를 띄우기 전에 고정 문자열 `value`와 `valueFrom` 참조 대상 값을 모읍니다.",
-        "2단계 — 메타데이터·자원 주입: `Pod` 이름·IP·노드명과 컨테이너 CPU/메모리 할당치를 환경변수 테이블에 채워 프로세스에 전달합니다.",
-        "3단계 — 실행 중 변경 반영: `Deployment`는 `kubectl set env` 실행 시 템플릿이 바뀌며 새 `ReplicaSet` 롤아웃을 통해 변수가 교체됩니다.",
+        "1단계 — 환경변수 소스 수집 (kubelet): 컨테이너를 띄우기 전에 고정 문자열 `value`와 `valueFrom` 참조 대상 값을 모읍니다.",
+        "2단계 — 메타데이터·자원 주입 (Downward API): `Pod` 이름·IP·노드명과 컨테이너 CPU/메모리 할당치를 환경변수 테이블에 채워 프로세스에 전달합니다.",
+        "3단계 — 실행 중 변경 반영 (Deployment): `kubectl set env` 실행 시 템플릿이 바뀌며 새 `ReplicaSet` 롤아웃을 통해 변수가 교체됩니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -156,6 +170,32 @@ export const topic: K8sTopicDetail = {
   class Trap,Fail warn`,
   diagramCaption:
     "Pod의 command는 ENTRYPOINT와 CMD를 모두 덮어쓰며, kubelet은 env를 위에서 아래로 치환한 뒤 컨테이너를 실행합니다.",
+  triageTable: [
+    {
+      symptom: "`StartError` (executable not found)",
+      stage: "Waiting · 컨테이너 기동 직전",
+      command: "kubectl describe pod <name>",
+      cause: "`command: [\"/bin/sh -c echo\"]`처럼 공백 포함 명령을 1개 원소로 적어 실행 파일을 찾지 못함",
+    },
+    {
+      symptom: "YAML 스키마 타입 오류",
+      stage: "apply · create 시",
+      command: "kubectl apply -f pod.yaml --dry-run=server",
+      cause: "`env[].value`에 따옴표 없이 숫자(`8080`)나 불리언(`true`)을 적어 문자열 타입 검증 실패",
+    },
+    {
+      symptom: "`CrashLoopBackOff` (기본 인자 누락)",
+      stage: "Running → 즉시 종료",
+      command: "kubectl logs <name> --previous",
+      cause: "이미지 `ENTRYPOINT`만 유지하려다 `command`를 적어 기존 `CMD` 인자까지 모두 무시됨",
+    },
+    {
+      symptom: "`$(VAR)` 미치환 / 리터럴 출력",
+      stage: "컨테이너 실행 후 로그",
+      command: "kubectl exec <pod> -- env",
+      cause: "참조 변수를 `env` 아래쪽에 선언했거나 `sh -c` 래핑 없이 `$VAR`를 직접 `args`에 작성함",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. `command` vs `args` 작성 체크포인트",
@@ -192,6 +232,20 @@ export const topic: K8sTopicDetail = {
       description:
         "`--command` 옵션 유무에 따라 `command`와 `args` 중 어디에 생성되는지 확인하는 CLI 패턴입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--dry-run=client -o yaml --",
+          note: "`--command` 없이 `--` 뒤에 적으면 `spec.containers[0].args`로 생성",
+        },
+        {
+          token: "--command",
+          note: "`--` 뒤의 명령을 `args` 대신 `spec.containers[0].command`로 배치",
+        },
+        {
+          token: "create deployment ... --",
+          note: "`Deployment` 템플릿 안의 컨테이너 실행 인자도 `--`로 바로 지정",
+        },
+      ],
       code: `# 1. --command 없음: "--" 뒤 내용이 spec.containers[0].args 로 생성됨
 kubectl run args-demo --image=busybox:1.36 --restart=Never \\
   --dry-run=client -o yaml -- sleep 3600 > args-demo.yaml
@@ -211,6 +265,20 @@ kubectl create deployment worker --image=busybox:1.36 \\
       description:
         "쉘 실행, `$(VAR)` 치환, `Pod` IP 주입을 한 파일에서 확인하는 완성 예시입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: 'value: "8080"',
+          note: "`env[].value`의 숫자·불리언은 문자열 타입 맞추기 위해 따옴표 필수",
+        },
+        {
+          token: "valueFrom.fieldRef",
+          note: "`Downward API`로 `Pod` 이름(`metadata.name`)과 IP(`status.podIP`) 주입",
+        },
+        {
+          token: "command / args 배열 분리",
+          note: '`["/bin/sh", "-c"]`와 스크립트 인자를 분리해 `$(BANNER)` 치환 후 실행',
+        },
+      ],
       code: `apiVersion: v1
 kind: Pod
 metadata:

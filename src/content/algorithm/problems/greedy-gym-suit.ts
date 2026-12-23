@@ -48,6 +48,132 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "번호순 인접 학생에게만 체육복을 대여할 수 있을 때, 여벌+도난 중복 학생을 우선 제외한 뒤 최대로 수업을 들을 수 있는 학생 수를 구하는 문제입니다.",
+    specSummary: {
+      goal: "인접 대여(i±1) 후 체육복을 보유해 수업에 참여 가능한 최대 학생 수 반환",
+      input: "전체 수 n (2 ≤ n ≤ 30), 도난 lost[], 여벌 reserve[]",
+      output: "교집합 선제 차감 및 최적 대여 후 수업 참여 학생 수 int",
+      keyConstraints: [
+        "2 ≤ n ≤ 30",
+        "lost ∩ reserve 허용",
+        "입력 배열 비정렬 가능",
+        "i-1 또는 i+1 대여",
+      ],
+    },
+    deductionFormula: {
+      constraint: "n ≤ 30 (연속 학번 1..N)",
+      budget: "10² 연산 이내 · 선형 확장 대응",
+      targetComplexity: "O(N) 상태 배열 단일 스캔",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "여벌·도난 교집합",
+        sampleInput: "lost=[4,2,3], reserve=[3,4,5]",
+        handling: "상태 배열 -1/+1 합산으로 3,4번 자동 1벌(대여 불가) 확정",
+      },
+      {
+        caseName: "비정렬 입력 반례",
+        sampleInput: "lost=[4,2], reserve=[5,3]",
+        handling: "1..n 인덱스 순회(또는 정렬)로 2←3, 4←5 순서 보장",
+      },
+      {
+        caseName: "N=2 최소 경계",
+        sampleInput: "n=2, lost=[1,2], reserve=[2]",
+        handling: "2번만 본인 여벌 착용해 1명 참여 반환",
+      },
+      {
+        caseName: "양끝 인덱스 경계",
+        sampleInput: "1번(i-1=0), n번(i+1=n+1)",
+        handling: "크기 n+2 패딩 배열로 경계 분기 없이 안전 접근",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "초기화 · 전 학생 1벌 설정",
+        arrayTitle: "clothes[1..5] (n+2 패딩 상태 배열)",
+        items: [
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "students", count: 5 },
+          { key: "needSuit", count: 0, delta: "zero" },
+          { key: "extra", count: 0, delta: "zero" },
+        ],
+        note: "1번~5번 학생 초기 보유 벌수를 1로 초기화 (0·6번은 패딩)",
+      },
+      {
+        step: 2,
+        label: "lost(-1) · reserve(+1) 동시 반영",
+        arrayTitle: "clothes[1..5] (도난·여벌 반영 직후)",
+        items: [
+          { value: "2", state: "active" },
+          { value: "0", state: "missing" },
+          { value: "2", state: "active" },
+          { value: "0", state: "missing" },
+          { value: "2", state: "active" },
+        ],
+        mapState: [
+          { key: "needSuit", count: 2, delta: "inc" },
+          { key: "extra", count: 3, delta: "inc" },
+        ],
+        note: "lost=[2,4] 감산, reserve=[1,3,5] 가산 → 교집합 없이 [2,0,2,0,2]",
+      },
+      {
+        step: 3,
+        label: "i = 2 (0벌) · 앞번호 1번에게 대여",
+        arrayTitle: "clothes[1..5] (앞번호 우선 대여)",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "active" },
+          { value: "2", state: "idle" },
+          { value: "0", state: "missing" },
+          { value: "2", state: "idle" },
+        ],
+        mapState: [
+          { key: "needSuit", count: 1, delta: "dec" },
+          { key: "extra", count: 2, delta: "dec" },
+        ],
+        note: "clothes[1]==2 확인 → 1번에서 1벌 이동 (1→1, 2→1)",
+      },
+      {
+        step: 4,
+        label: "i = 4 (0벌) · 앞번호 3번에게 대여",
+        arrayTitle: "clothes[1..5] (앞번호 우선 대여)",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "active" },
+          { value: "2", state: "idle" },
+        ],
+        mapState: [
+          { key: "needSuit", count: 0, delta: "zero" },
+          { key: "extra", count: 1, delta: "dec" },
+        ],
+        note: "clothes[3]==2 확인 → 3번에서 1벌 이동 (3→1, 4→1)",
+      },
+      {
+        step: 5,
+        label: "집계 · clothes[i] > 0 학생 5명 확정",
+        arrayTitle: "최종 보유 벌수 [1, 1, 1, 1, 2]",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "2", state: "done" },
+        ],
+        mapState: [
+          { key: "answer", count: 5, delta: "remain" },
+          { key: "extraLeft", count: 1 },
+        ],
+        note: "1~5번 모두 1벌 이상 보유 → 총 5명 참여 반환",
+      },
+    ],
     signature: {
       java: "int solve(int n, int[] lost, int[] reserve)",
       python: "def solve(n: int, lost: list[int], reserve: list[int]) -> int:",
@@ -122,8 +248,25 @@ export const problem: AlgorithmProblemDetail = {
         "교집합을 제거한 뒤 각 도난 학생마다 '앞에서 빌림 / 뒤에서 빌림 / 못 빌림' 3가지 분기를 모두 탐색해 최댓값을 구하는 기준선입니다.",
       interviewScript:
         "가장 먼저 생각할 수 있는 기준선은 각 도난 학생에 대해 앞번호, 뒷번호, 미대여 분기를 재귀로 탐색하는 것입니다. n≤30이라 작은 입력에선 동작하지만, 학생 수가 늘어나면 지수 시간으로 폭발합니다. 왼쪽 학생부터 순서대로 앞번호 여벌을 우선 소비해도 최적해가 손상되지 않는다는 점을 이용하면 정렬 또는 상태 배열로 선형 시간까지 줄일 수 있습니다.",
-      pros: ["정답 정당성을 의심 없이 보장하는 오라클(Oracle) 역할"],
-      cons: ["N이 30만 되어도 최악 분기 시 호출 수 급증", "탐욕 선택 성질을 활용하지 못함"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "모든 대여 분기를 재귀 탐색해 O(2^K) 지수 시간으로 폭발.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "오름차순 순회 시 앞번호(i-1) 우선 소비가 항상 지배적이므로 탐욕 전환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(2^K) (K=|realLost|) · N>30 확장에 대응 불가한 검증용 Baseline.",
+        },
+      ],
+      pros: ["정당성 기준선: 모든 매칭 경우를 탐색해 엣지 검증용 Oracle로 활용"],
+      cons: [
+        "지수 시간 폭발: K 증가 시 호출 수 급증으로 대규모 N 대응 불가",
+        "탐욕 구조 미활용: 인접 구간 단조성을 쓰지 못해 중복 탐색 발생",
+      ],
       snippetLang: "python",
       snippetCode: `def solve_dfs(idx, real_lost, reserve_set):
     if idx == len(real_lost):
@@ -148,8 +291,25 @@ export const problem: AlgorithmProblemDetail = {
         "lost와 reserve의 교집합을 Set으로 먼저 소거하고, 남은 realLost를 오름차순 정렬한 뒤 s-1 → s+1 순으로 realReserve에서 제거합니다.",
       interviewScript:
         "교집합을 Set 연산으로 먼저 소거한 뒤, 남은 도난 학생을 번호 오름차순으로 정렬하고 s-1, s+1 순으로 확인하겠습니다. 번호가 작은 학생 s 입장에서 s-1은 이후 어떤 학생(≥ s+1)과도 인접할 수 없는 여벌이므로 s-1을 먼저 쓰는 것이 s+1을 남기는 지배적 선택(Exchange Argument)입니다.",
-      pros: ["교집합 제거와 대여 우선순위가 코드로 명확히 드러남", "원본 입력 배열을 변형하지 않음"],
-      cons: ["Set 박싱/해시 및 정렬 비용 O(N log N) 발생"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Java에서는 HashSet 박싱·정렬로 상태 배열 대비 5.88배 느림.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "학번이 1..N 연속 정수인 점을 활용해 크기 N+2 상태 배열로 대체.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N) · 희소 학번(ID≤10⁹)일 때 유리, Python n=30에선 0.0017 ms.",
+        },
+      ],
+      pros: [
+        "의도 명확성: 교집합 선제 제거와 앞번호 대여 우선순위가 직관적",
+        "원본 불변·범용성: 입력 배열 미변형 및 희소 학번 ID에도 그대로 적용",
+      ],
+      cons: ["Set·정렬 비용: Java에서 오토박싱과 HashSet 할당으로 배열 대비 5.88x 느림"],
       snippetLang: "java",
       snippetCode: `Set<Integer> lostSet = new HashSet<>();
 for (int l : lost) lostSet.add(l);
@@ -171,11 +331,25 @@ Collections.sort(realLost);`,
         "모든 학생을 1벌로 초기화한 뒤 lost는 -1, reserve는 +1을 누적하면 교집합 학생은 자동으로 1이 됩니다. 1번부터 n번까지 0인 학생에게 i-1 → i+1 순으로 2인 여벌을 넘겨줍니다.",
       interviewScript:
         "학생 번호가 1부터 n까지 연속 정수이므로 크기 n+2의 배열에 초기값 1을 채우고 lost는 -1, reserve는 +1을 반영하겠습니다. 그러면 여벌이 있는데 도난당한 학생은 자동으로 1이 되어 교집합 처리가 끝납니다. 이후 1..n을 한 번 스캔하며 0인 경우 i-1, i+1 순으로 2인 이웃에게 1을 빌려주면 정렬 없이 O(N)으로 해결됩니다.",
-      pros: [
-        "정렬·HashSet 없이 순수 배열 인덱싱만으로 O(N) 달성 (Java 실측 Set+정렬 대비 5.88x 빠름)",
-        "n+2 패딩으로 양 끝 경계 조건 분기 제거",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "학번 범위 N이 10⁹처럼 크고 K명만 도난·여벌이면 O(N) 배열 낭비.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "크기 N+2 배열에 -1/+1 누적으로 교집합 상쇄와 오름차순 순회를 동시 해결.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N) 시간·공간 · Java 0.0016 ms (Set+정렬 대비 5.88x 빠름).",
+        },
       ],
-      cons: ["학생 번호가 1..N 연속 정수가 아니라 희소한 ID라면 접근법 2(Set+정렬)로 돌아가야 함"],
+      pros: [
+        "정렬·해시 생략: 순수 인덱싱 O(N)으로 Java 실측 5.88x 빠름 (0.0016 ms)",
+        "패딩 안전성: n+2 크기로 1번·n번 양 끝 경계 조건 분기 제거",
+      ],
+      cons: ["연속 정수 제약: 학번이 희소하고 범위가 크면 Set+정렬(Approach 2) 필요"],
       snippetLang: "java",
       snippetCode: `int[] clothes = new int[n + 2];
 Arrays.fill(clothes, 1);
@@ -472,8 +646,8 @@ public class Solution {
         "만약 최적해가 i에게 i+1을 배정하고 i-1을 남겼다면, i+1을 i-1로 교체해도 인원수는 유지되거나 i+2까지 추가로 구제 가능",
       ],
       answerScript:
-        "오름차순으로 i번 학생을 처리하는 시점에는 1번부터 i-1번까지의 배정이 이미 끝난 상태입니다. 따라서 i-1번이 가진 여벌은 지금 i가 쓰지 않으면 영원히 버려지는 자원인 반면, i+1번의 여벌은 뒤의 i+2번도 쓸 수 있는 유연한 자원입니다. 어떤 최적해에서 i가 i+1을 빌렸고 i-1이 남아있다면 i-1로 교체해도 손해가 없고 i+2를 추가로 도울 여지만 생기므로, 앞번호 우선이 항상 최적해를 보장합니다.",
-      tradeoffNote: "반대로 내림차순(n→1)으로 순회한다면 반드시 뒷번호(i+1)를 먼저 확인해야 동일한 대칭성이 성립합니다.",
+        "오름차순으로 i번을 처리할 때 1..i-1번 배정은 이미 끝났으므로 i-1번 여벌은 i가 쓰지 않으면 영원히 버려집니다. 반면 i+1번 여벌은 i+2번도 쓸 수 있는 자원이므로, i+1 대신 i-1로 교체(Exchange Argument)해도 해의 크기는 줄지 않고 미래 선택지만 넓어집니다.",
+      tradeoffNote: "반대로 내림차순(n→1)으로 순회한다면 대칭성에 의해 반드시 뒷번호(i+1)를 먼저 확인해야 최적해가 보장됩니다.",
     },
     {
       id: "fu-2-distance-k",
@@ -486,8 +660,8 @@ public class Solution {
         "D가 크면 매 학생마다 2D 범위 스캔 시 O(N·D)가 되므로, 두 포인터(sorted lost, sorted reserve) 또는 최소 힙으로 O(N log N) 유지",
       ],
       answerScript:
-        "번호 오름차순으로 도난 학생 i를 보면서 대여 가능한 범위 [i-D, i+D] 중 '가장 번호가 작은 여벌'을 우선 배정하면 동일한 교환 논법으로 최적해가 유지됩니다. 다만 배열을 매번 ±D 탐색하면 O(N·D)가 되므로, lost와 reserve를 각각 정렬한 뒤 투 포인터로 만료된 여벌(r < i-D)을 버리고 유효 범위 첫 여벌을 매칭하면 D 크기와 무관하게 O(N log N)에 풀 수 있습니다.",
-      tradeoffNote: "각 학생이 대여할 수 있는 후보가 임의의 그래프(이분 매칭)로 바뀌면 탐욕이 깨지고 Hopcroft-Karp 등 이분 매칭 알고리즘이 필요합니다.",
+        "도난 학생 i를 오름차순으로 순회하며 `[i-D, i+D]` 범위 내 가장 번호가 작은 여벌을 배정하면 동일한 교환 논법으로 최적해가 유지됩니다. D가 클 때는 lost·reserve 정렬 후 투 포인터로 만료 여벌(`r < i-D`)을 버리고 매칭해 `O(N log N)`에 해결합니다.",
+      tradeoffNote: "대여 가능 관계가 거리 구간이 아닌 임의의 그래프로 바뀌면 탐욕이 깨져 Hopcroft-Karp 등 이분 매칭이 필요합니다.",
     },
     {
       id: "fu-3-unsorted-and-large-n",
@@ -501,8 +675,8 @@ public class Solution {
         "비정렬 입력 함정: `reserve`를 정렬하지 않고 순회하면 앞번호에게 빌려줄 여벌을 뒷번호가 가로채는 반례가 발생하므로 반드시 정렬 또는 인덱스 순서 순회 필수",
       ],
       answerScript:
-        "학생 수 N이 100,000 수준이라면 크기 `N + 2`의 `state` 배열에 도난은 `-1`, 여벌은 `+1`을 더해 두면 정렬 없이도 여벌 겸 도난(`0`)이 자동 상쇄되고 1..N을 한 번만 훑어 O(N)에 끝납니다. 반대로 전체 학번 범위가 10억인데 실제 도난·여벌 인원 K만 10만 명이라면 `O(N)` 배열은 메모리 낭비이므로 Set 차집합 후 정렬·투 포인터 `O(K log K)`로 전환하겠습니다.",
-      tradeoffNote: "두 접근 모두 '작은 번호 우선(Left-to-Right)' 불변식을 보존하며, 치역 N과 원소 수 K의 비율에 따라 배열/정렬을 선택합니다.",
+        "학번이 1..100,000 연속 정수라면 크기 `N + 2` 배열에 `-1/+1`을 누적해 정렬 없이 O(N) 단일 패스로 처리하는 것이 가장 빠릅니다. 반대로 학번 범위가 10억이고 실제 대상 인원 K만 10만 이하라면 Set 차집합 후 정렬·투 포인터 `O(K log K)`로 전환합니다.",
+      tradeoffNote: "두 방식 모두 비정렬 입력 반례를 막기 위해 '작은 번호 우선(Left-to-Right)' 처리 순서를 강제합니다.",
     },
   ],
 };

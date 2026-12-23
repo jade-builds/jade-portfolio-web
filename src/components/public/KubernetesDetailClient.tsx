@@ -109,6 +109,136 @@ function stripStepPrefix(text: string): string {
   return text.replace(/^\s*\d+단계\s*[—:-]\s*/, "");
 }
 
+function stripBackticks(text: string): string {
+  return text.replace(/`([^`\n]+)`/g, "$1");
+}
+
+function findTopLevelColon(text: string): number {
+  let inBacktick = false;
+  let parenDepth = 0;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "`") {
+      inBacktick = !inBacktick;
+      continue;
+    }
+    if (inBacktick) continue;
+    if (ch === "(") {
+      parenDepth += 1;
+      continue;
+    }
+    if (ch === ")" && parenDepth > 0) {
+      parenDepth -= 1;
+      continue;
+    }
+    if (ch === ":" && parenDepth === 0) {
+      const next = text[i + 1];
+      if (next === " " || next === "\t") {
+        return i;
+      }
+    }
+  }
+  return -1;
+}
+
+function splitSummarySentences(text: string): string[] {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+
+  const sentences: string[] = [];
+  let inBacktick = false;
+  let start = 0;
+
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (ch === "`") {
+      inBacktick = !inBacktick;
+      continue;
+    }
+    if (inBacktick) continue;
+    if (ch === "." || ch === "!" || ch === "?") {
+      const next = trimmed[i + 1];
+      if (next === " " || next === "\n") {
+        const chunk = trimmed.slice(start, i + 1).trim();
+        if (chunk.length >= 8) {
+          sentences.push(chunk);
+          start = i + 1;
+          while (start < trimmed.length && /\s/.test(trimmed[start])) {
+            start += 1;
+          }
+          i = start - 1;
+        }
+      }
+    }
+  }
+
+  const tail = trimmed.slice(start).trim();
+  if (tail) {
+    sentences.push(tail);
+  }
+
+  if (sentences.length <= 4) return sentences;
+
+  const grouped = sentences.slice(0, 3);
+  grouped.push(sentences.slice(3).join(" "));
+  return grouped;
+}
+
+function parseHowItWorksStep(raw: string): {
+  title: string | null;
+  actor: string | null;
+  body: string;
+} {
+  const cleaned = stripStepPrefix(raw).trim();
+  const colonIdx = findTopLevelColon(cleaned);
+  if (colonIdx <= 0) {
+    return { title: null, actor: null, body: cleaned };
+  }
+
+  const rawLead = cleaned.slice(0, colonIdx).trim();
+  const body = cleaned.slice(colonIdx + 1).trim();
+  if (!body || rawLead.length > 64 || /\.\s/.test(rawLead)) {
+    return { title: null, actor: null, body: cleaned };
+  }
+
+  const actorMatch = rawLead.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+  if (actorMatch) {
+    const titlePart = actorMatch[1].trim();
+    const actorPart = stripBackticks(actorMatch[2]).trim();
+    if (titlePart && actorPart) {
+      return { title: titlePart, actor: actorPart, body };
+    }
+  }
+
+  return { title: rawLead, actor: null, body };
+}
+
+function parseKeywordBullet(raw: string): {
+  keyword: string;
+  body: string;
+} | null {
+  const cleaned = raw.trim();
+  const colonIdx = findTopLevelColon(cleaned);
+  if (colonIdx <= 0) return null;
+
+  const rawKeyword = cleaned.slice(0, colonIdx).trim();
+  const body = cleaned.slice(colonIdx + 1).trim();
+  const visibleKeyword = stripBackticks(rawKeyword).trim();
+
+  if (
+    !body ||
+    !visibleKeyword ||
+    visibleKeyword.length > 38 ||
+    /https?:\/\//i.test(visibleKeyword) ||
+    /\.\s/.test(visibleKeyword)
+  ) {
+    return null;
+  }
+
+  return { keyword: visibleKeyword, body };
+}
+
 function parseSavedIndices(raw: string | null, maxLength: number): number[] {
   if (!raw) return [];
   try {
@@ -380,11 +510,56 @@ export function KubernetesDetailClient({
         <h2 className="mt-1 text-[24px] font-bold tracking-tight text-ink">
           1분 예습 요약
         </h2>
-        <div className="b-card mt-4 p-5 sm:p-6">
-          <p className="text-[15px] leading-[1.78] text-body sm:text-[15.5px]">
-            {renderRichInline(topic.preWatchSummary)}
-          </p>
-        </div>
+        {topic.summaryPoints && topic.summaryPoints.length > 0 ? (
+          <div className="mt-4 grid gap-px overflow-hidden rounded-[2px] border border-rule bg-rule sm:grid-cols-3">
+            {topic.summaryPoints.map((point, index) => (
+              <div
+                key={`${point.label}-${index}`}
+                className="flex flex-col gap-2 bg-surface p-4 sm:p-5"
+              >
+                <div className="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.08em] uppercase">
+                  <span className="text-accent tabular-nums">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="text-ink">{point.label}</span>
+                </div>
+                <p className="text-[14px] leading-[1.68] text-body">
+                  {renderRichInline(point.text)}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="b-card mt-4 overflow-hidden">
+            {(() => {
+              const sentences = splitSummarySentences(topic.preWatchSummary);
+              if (sentences.length <= 1) {
+                return (
+                  <p className="p-5 text-[15px] leading-[1.72] text-body sm:p-6">
+                    {renderRichInline(topic.preWatchSummary)}
+                  </p>
+                );
+              }
+              return (
+                <ul className="divide-y divide-rule/70">
+                  {sentences.map((sentence, index) => (
+                    <li
+                      key={index}
+                      className="flex items-baseline gap-3 px-5 py-3.5 text-[14.5px] leading-[1.68] text-body sm:px-6"
+                    >
+                      <span className="w-5 shrink-0 font-mono text-[11px] font-semibold text-accent tabular-nums">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="min-w-0">
+                        {renderRichInline(sentence)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              );
+            })()}
+          </div>
+        )}
       </section>
 
       {/* 2. Core Concept Deep Dive */}
@@ -451,10 +626,10 @@ export function KubernetesDetailClient({
                   aria-controls={`deep-dive-panel-${item.id}`}
                   className="flex w-full cursor-pointer items-start justify-between gap-4 px-5 py-4 text-left transition-colors duration-150 hover:bg-cover/50 sm:px-6 sm:py-5"
                 >
-                  <div className="min-w-0 space-y-2">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="cat-badge tabular-nums">
-                        CONCEPT {String(index + 1).padStart(2, "0")}
+                      <span className="rounded-[2px] border border-rule bg-cover/75 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink tabular-nums">
+                        [{String(index + 1).padStart(2, "0")}]
                       </span>
                       {item.englishTerm ? (
                         <span className="font-mono text-[11.5px] text-muted">
@@ -462,10 +637,10 @@ export function KubernetesDetailClient({
                         </span>
                       ) : null}
                     </div>
-                    <h3 className="text-[18px] font-bold leading-snug tracking-tight text-ink sm:text-[19px]">
+                    <h3 className="mt-2 text-[16px] font-bold leading-snug tracking-tight text-ink sm:text-[17px]">
                       {renderRichInline(item.term)}
                     </h3>
-                    <p className="text-[15px] leading-[1.7] text-body">
+                    <p className="mt-2.5 border-t border-rule/60 pt-2.5 text-[14px] leading-[1.68] text-body sm:text-[14.5px]">
                       {renderRichInline(item.oneLineDef)}
                     </p>
                   </div>
@@ -505,19 +680,40 @@ export function KubernetesDetailClient({
                       동작 순서
                     </p>
                     <ol className="divide-y divide-rule/50 border-y border-rule/70">
-                      {item.howItWorks.map((step, stepIndex) => (
-                        <li
-                          key={stepIndex}
-                          className="flex items-baseline gap-3 py-2.5 text-[14.5px] leading-[1.72] text-body sm:text-[15px]"
-                        >
-                          <span className="w-5 shrink-0 font-mono text-[11px] text-muted tabular-nums">
-                            {String(stepIndex + 1).padStart(2, "0")}
-                          </span>
-                          <span className="min-w-0">
-                            {renderRichInline(stripStepPrefix(step))}
-                          </span>
-                        </li>
-                      ))}
+                      {item.howItWorks.map((step, stepIndex) => {
+                        const parsed = parseHowItWorksStep(step);
+                        return (
+                          <li
+                            key={stepIndex}
+                            className="flex items-start gap-3 py-3 text-[14px] leading-[1.65] text-body sm:text-[14.5px]"
+                          >
+                            <span className="mt-0.5 w-5 shrink-0 font-mono text-[11px] font-medium text-muted tabular-nums">
+                              {String(stepIndex + 1).padStart(2, "0")}
+                            </span>
+                            {parsed.title ? (
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <strong className="font-semibold text-ink">
+                                    {renderInlineCode(parsed.title, `ht-${stepIndex}`)}
+                                  </strong>
+                                  {parsed.actor ? (
+                                    <span className="rounded-[2px] border border-rule bg-cover/80 px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-accent">
+                                      {parsed.actor}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <p className="text-[14px] leading-[1.65] text-body">
+                                  {renderRichInline(parsed.body)}
+                                </p>
+                              </div>
+                            ) : (
+                              <span className="min-w-0 flex-1">
+                                {renderRichInline(parsed.body)}
+                              </span>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ol>
                   </div>
 
@@ -711,6 +907,79 @@ export function KubernetesDetailClient({
           </figcaption>
         </figure>
 
+        {topic.triageTable && topic.triageTable.length > 0 ? (
+          <div className="mt-7">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="font-mono text-[11.5px] font-semibold tracking-[0.12em] text-muted uppercase">
+                장애 증상 빠른 진단 매트릭스 ({topic.triageTable.length})
+              </h3>
+              <span className="font-mono text-[10.5px] text-muted">
+                증상 → 발생 시점 → 1초 명령 → 핵심 원인
+              </span>
+            </div>
+
+            {/* Mobile Stacked Cards */}
+            <dl className="mt-3 divide-y divide-rule rounded-[2px] border border-rule bg-surface sm:hidden">
+              {topic.triageTable.map((row, idx) => (
+                <div key={`${row.symptom}-${idx}`} className="space-y-2 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <dt className="font-mono text-[12.5px] font-semibold text-warn">
+                      {stripBackticks(row.symptom)}
+                    </dt>
+                    <span className="rounded-[2px] border border-rule bg-cover/75 px-1.5 py-0.5 font-mono text-[10.5px] text-muted">
+                      {stripBackticks(row.stage)}
+                    </span>
+                  </div>
+                  <dd>
+                    <code className="inline-block max-w-full rounded-[2px] border border-rule bg-cover/75 px-2 py-1 font-mono text-[11.5px] break-all text-accent">
+                      {stripBackticks(row.command)}
+                    </code>
+                  </dd>
+                  <dd className="text-[13.5px] leading-[1.6] text-body">
+                    {renderRichInline(row.cause)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            {/* Desktop Hairline Table */}
+            <div className="mt-3 hidden overflow-x-auto rounded-[2px] border border-rule bg-surface sm:block">
+              <table className="w-full min-w-[600px] border-collapse text-left text-[13.5px]">
+                <thead>
+                  <tr className="border-b border-rule bg-cover/60 font-mono text-[10.5px] tracking-[0.06em] text-muted uppercase">
+                    <th className="w-[22%] px-4 py-2.5 font-medium">증상</th>
+                    <th className="w-[18%] px-4 py-2.5 font-medium">발생 시점</th>
+                    <th className="w-[28%] px-4 py-2.5 font-medium">
+                      1초 진단 명령
+                    </th>
+                    <th className="px-4 py-2.5 font-medium">핵심 원인</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-rule/80">
+                  {topic.triageTable.map((row, idx) => (
+                    <tr key={`${row.symptom}-${idx}`} className="align-top">
+                      <td className="px-4 py-3 font-mono text-[12px] font-semibold text-warn">
+                        {stripBackticks(row.symptom)}
+                      </td>
+                      <td className="px-4 py-3 text-[13px] text-muted">
+                        {renderRichInline(row.stage)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <code className="inline-block max-w-full rounded-[2px] border border-rule bg-cover/75 px-1.5 py-0.5 font-mono text-[11.5px] break-all text-accent">
+                          {stripBackticks(row.command)}
+                        </code>
+                      </td>
+                      <td className="px-4 py-3 text-[13.5px] leading-[1.62] text-body">
+                        {renderRichInline(row.cause)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : null}
+
         <div id="concepts" className="mt-7 scroll-mt-32">
           <h3 className="font-mono text-[11.5px] font-semibold tracking-[0.12em] text-muted uppercase">
             핵심 요약 카드 ({topic.coreConcepts.length})
@@ -733,18 +1002,38 @@ export function KubernetesDetailClient({
                 <p className="mt-1.5 text-[13.5px] leading-[1.68] text-muted">
                   {renderRichInline(concept.summary)}
                 </p>
-                <ul className="mt-3.5 space-y-2 border-t border-rule pt-3.5 text-[13.5px] leading-[1.68] text-body">
-                  {concept.bullets.map((bullet, bulletIndex) => (
-                    <li key={bulletIndex} className="flex items-start gap-2">
-                      <span
-                        className="shrink-0 font-mono text-muted"
-                        aria-hidden="true"
-                      >
-                        –
-                      </span>
-                      <span className="min-w-0">{renderRichInline(bullet)}</span>
-                    </li>
-                  ))}
+                <ul className="mt-3.5 space-y-2.5 border-t border-rule pt-3.5 text-[13.5px] leading-[1.62] text-body">
+                  {concept.bullets.map((bullet, bulletIndex) => {
+                    const parsed = parseKeywordBullet(bullet);
+                    if (parsed) {
+                      return (
+                        <li
+                          key={bulletIndex}
+                          className="flex flex-col items-start gap-1"
+                        >
+                          <span className="max-w-full rounded-[2px] border border-rule bg-cover/80 px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink">
+                            {parsed.keyword}
+                          </span>
+                          <span className="min-w-0">
+                            {renderRichInline(parsed.body)}
+                          </span>
+                        </li>
+                      );
+                    }
+                    return (
+                      <li key={bulletIndex} className="flex items-start gap-2">
+                        <span
+                          className="shrink-0 font-mono text-muted"
+                          aria-hidden="true"
+                        >
+                          –
+                        </span>
+                        <span className="min-w-0">
+                          {renderRichInline(bullet)}
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ul>
               </article>
             ))}
@@ -783,12 +1072,43 @@ export function KubernetesDetailClient({
                 <p className="mt-1 text-[14.5px] leading-relaxed text-muted">
                   {renderRichInline(snippet.description)}
                 </p>
-                <div
-                  className="-my-2"
-                  dangerouslySetInnerHTML={{
-                    __html: snippetHtmlById[snippet.id] ?? "",
-                  }}
-                />
+                {snippet.highlights && snippet.highlights.length > 0 ? (
+                  <div className="mt-3">
+                    <div className="rounded-t-[2px] border border-b-0 border-rule bg-cover/60 px-3.5 py-2.5 sm:px-4">
+                      <p className="font-mono text-[10px] font-semibold tracking-[0.12em] text-muted uppercase">
+                        Key Flags &amp; Parameters
+                      </p>
+                      <ul className="mt-2 grid gap-1.5 sm:grid-cols-1">
+                        {snippet.highlights.map((hl, hlIndex) => (
+                          <li
+                            key={`${hl.token}-${hlIndex}`}
+                            className="flex flex-col items-start gap-1 text-[12.5px] leading-[1.55] sm:flex-row sm:items-baseline sm:gap-2.5"
+                          >
+                            <code className="shrink-0 rounded-[2px] border border-rule bg-surface px-1.5 py-0.5 font-mono text-[11.5px] font-medium text-accent">
+                              {hl.token}
+                            </code>
+                            <span className="min-w-0 text-body">
+                              {renderRichInline(hl.note)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div
+                      className="[&_.code-block]:my-0 [&_.code-block]:rounded-t-none"
+                      dangerouslySetInnerHTML={{
+                        __html: snippetHtmlById[snippet.id] ?? "",
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div
+                    className="-my-2"
+                    dangerouslySetInnerHTML={{
+                      __html: snippetHtmlById[snippet.id] ?? "",
+                    }}
+                  />
+                )}
               </div>
             ))}
           </div>
@@ -806,28 +1126,30 @@ export function KubernetesDetailClient({
 
         <div className="mt-5 grid gap-4">
           {topic.examTraps.map((item, index) => (
-            <article key={index} className="callout-b callout-warn p-5">
-              <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 shrink-0 rounded-[2px] border border-rule bg-surface px-2 py-0.5 font-mono text-[10.5px] font-semibold text-warn tabular-nums">
+            <article key={index} className="callout-b callout-warn overflow-hidden">
+              <div className="grid gap-1.5 bg-cover/35 px-5 py-3.5 sm:grid-cols-[76px_1fr] sm:items-baseline sm:gap-4 sm:px-6">
+                <span className="inline-flex w-fit shrink-0 items-center rounded-[2px] border border-rule bg-surface px-2 py-0.5 font-mono text-[10.5px] font-semibold text-warn tabular-nums">
                   TRAP {String(index + 1).padStart(2, "0")}
                 </span>
-                <h3 className="text-[15.5px] font-bold leading-snug text-ink">
+                <h3 className="text-[15px] font-semibold leading-snug text-ink sm:text-[15.5px]">
                   {renderRichInline(item.trap)}
                 </h3>
               </div>
 
-              <dl className="mt-3.5 space-y-2.5 border-t border-rule pt-3.5 text-[14.5px] leading-[1.72]">
-                <div className="grid gap-1 sm:grid-cols-[72px_1fr] sm:gap-3">
-                  <dt className="font-mono text-[11.5px] font-semibold text-warn uppercase">
-                    원인
+              <dl className="divide-y divide-rule/70 border-t border-rule text-[14px] leading-[1.68]">
+                <div className="grid gap-1 px-5 py-3 sm:grid-cols-[76px_1fr] sm:items-baseline sm:gap-4 sm:px-6">
+                  <dt className="font-mono text-[11px] font-semibold tracking-[0.08em] text-warn uppercase">
+                    WHY
                   </dt>
                   <dd className="text-body">{renderRichInline(item.reason)}</dd>
                 </div>
-                <div className="grid gap-1 sm:grid-cols-[72px_1fr] sm:gap-3">
-                  <dt className="font-mono text-[11.5px] font-semibold text-accent uppercase">
-                    해결
+                <div className="grid gap-1 px-5 py-3 sm:grid-cols-[76px_1fr] sm:items-baseline sm:gap-4 sm:px-6">
+                  <dt className="font-mono text-[11px] font-semibold tracking-[0.08em] text-accent uppercase">
+                    FIX
                   </dt>
-                  <dd className="text-ink">{renderRichInline(item.fix)}</dd>
+                  <dd className="font-medium text-ink">
+                    {renderRichInline(item.fix)}
+                  </dd>
                 </div>
               </dl>
             </article>

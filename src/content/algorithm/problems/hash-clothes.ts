@@ -46,6 +46,120 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "[이름, 종류] 배열에서 종류별 최대 1개씩, 전체 최소 1개 이상 의상을 고르는 경우의 수를 반환합니다. (엔지니어링 스펙으로 재구성했으며 원문은 하단 프로그래머스 링크를 참고하세요.)",
+    specSummary: {
+      goal: "종류별 최대 1벌, 전체 최소 1벌 이상 착용하는 서로 다른 의상 조합 수 반환",
+      input: "[의상 이름, 의상 종류] 2차원 배열 clothes (1 ≤ N ≤ 30)",
+      output: "공집합을 제외한 총 의상 조합 수 (int)",
+      keyConstraints: [
+        "1 ≤ N ≤ 30",
+        "이름 중복 없음",
+        "종류별 최대 1개",
+        "최소 1개 착용",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 30 (최대 2³⁰ 분기)",
+      budget: "O(2^N) 불가 → 10² 연산 이내",
+      targetComplexity: "O(N)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "N = 1 최소 입력",
+        sampleInput: '[["hat", "head"]]',
+        handling: "(1 + 1) − 1 = 1 즉시 반환",
+      },
+      {
+        caseName: "단일 카테고리",
+        sampleInput: '[["a", "face"], ["b", "face"], ["c", "face"]]',
+        handling: "카테고리 1개 빈도 3 → (3 + 1) − 1 = 3 반환",
+      },
+      {
+        caseName: "전부 서로 다른 30개 종류",
+        sampleInput: '[["item_0", "cat_0"], ..., ["item_29", "cat_29"]]',
+        handling: "DFS 2³⁰ 시간 초과 방지 · 곱셈 원리로 1,073,741,823 (32비트 int 안전) 계산",
+      },
+      {
+        caseName: "의상 이름 정보",
+        sampleInput: '이름 무관, 종류만 참조',
+        handling: "이름 중복이 없으므로 HashMap 키로 카테고리(clothes[i][1])만 집계",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: '빈도 1/3 · "headgear" ("yellow_hat")',
+        arrayTitle: "clothes 카테고리 빈도 집계",
+        items: [
+          { value: "yellow_hat:headgear", state: "active" },
+          { value: "blue_sunglasses:eyewear", state: "idle" },
+          { value: "green_turban:headgear", state: "idle" },
+        ],
+        mapState: [{ key: "headgear", count: 1, delta: "inc" }],
+        note: '신규 카테고리 "headgear" 등록 → 카운트 0 → 1 (+1)',
+      },
+      {
+        step: 2,
+        label: '빈도 2/3 · "eyewear" ("blue_sunglasses")',
+        arrayTitle: "clothes 카테고리 빈도 집계",
+        items: [
+          { value: "yellow_hat:headgear", state: "done" },
+          { value: "blue_sunglasses:eyewear", state: "active" },
+          { value: "green_turban:headgear", state: "idle" },
+        ],
+        mapState: [
+          { key: "headgear", count: 1 },
+          { key: "eyewear", count: 1, delta: "inc" },
+        ],
+        note: '신규 카테고리 "eyewear" 등록 → 카운트 0 → 1 (+1)',
+      },
+      {
+        step: 3,
+        label: '빈도 3/3 · "headgear" ("green_turban")',
+        arrayTitle: "clothes 카테고리 빈도 집계",
+        items: [
+          { value: "yellow_hat:headgear", state: "done" },
+          { value: "blue_sunglasses:eyewear", state: "done" },
+          { value: "green_turban:headgear", state: "active" },
+        ],
+        mapState: [
+          { key: "headgear", count: 2, delta: "inc" },
+          { key: "eyewear", count: 1 },
+        ],
+        note: '"headgear" 누적 카운트 1 → 2 (+1) · 집계 완료',
+      },
+      {
+        step: 4,
+        label: "곱셈 원리 · (2 + 1) × (1 + 1)",
+        arrayTitle: "카테고리별 선택지 (안 입기 +1 포함)",
+        items: [
+          { value: "yellow_hat:headgear", state: "done" },
+          { value: "blue_sunglasses:eyewear", state: "done" },
+          { value: "green_turban:headgear", state: "done" },
+        ],
+        mapState: [
+          { key: "headgear 선택지", count: 3, delta: "remain" },
+          { key: "eyewear 선택지", count: 2, delta: "remain" },
+          { key: "전체 곱", count: 6, delta: "inc" },
+        ],
+        note: "미착용 1가지를 더한 3 × 2 = 6가지 전체 조합 산출",
+      },
+      {
+        step: 5,
+        label: "공집합 제외 · 6 − 1 = 5 반환",
+        arrayTitle: "최종 조합 수 확정",
+        items: [
+          { value: "yellow_hat:headgear", state: "done" },
+          { value: "blue_sunglasses:eyewear", state: "done" },
+          { value: "green_turban:headgear", state: "done" },
+        ],
+        mapState: [
+          { key: "전체 곱", count: 6 },
+          { key: "공집합 제외", count: 1, delta: "dec" },
+          { key: "최종 조합", count: 5, delta: "remain" },
+        ],
+        note: "모두 미착용인 1가지를 빼고 최종 5 반환",
+      },
+    ],
     signature: {
       java: "int solution(String[][] clothes)",
       python: "def solution(clothes: list[list[str]]) -> int:",
@@ -118,11 +232,27 @@ export const problem: AlgorithmProblemDetail = {
         "카테고리 목록을 만든 뒤 각 카테고리에서 '안 입음' 또는 k번 의상을 선택하며 리프 노드에서 전체 카운트를 +1 합니다.",
       interviewScript:
         "N ≤ 30 제약을 보면 무심코 카테고리별 백트래킹 DFS를 떠올릴 수 있습니다. 하지만 30개 의상이 모두 다른 종류일 때 가능한 조합 수가 2³⁰ - 1 ≈ 10억 7천만 개이므로, 리프를 일일이 세는 DFS는 무조건 시간 초과가 납니다. 우리에게 필요한 건 조합 목록이 아니라 개수이므로 곱셈 원리로 O(N)에 즉시 계산하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N=30이 모두 다른 종류면 조합이 2³⁰−1 ≈ 10억 회에 달해 DFS 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "조합 열거를 버리고 카테고리별 (빈도 + 1) 곱셈 원리 − 1 수식으로 환원.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(∏(c_i+1)) 지수 시간 → 소규모 입력 검증 오라클로만 활용.",
+        },
+      ],
       pros: [
-        "소규모 입력(N ≤ 15)에서 조합론 수식이 맞는지 검증하는 테스트 오라클로 유용",
+        "직관적 검증: 소규모 입력(N ≤ 15)에서 수식 정답 확인용 오라클로 유용",
+        "조합 열거 가능: 실제 착장 리스트를 출력해야 할 때만 필요",
       ],
       cons: [
-        "최악 케이스 N=30에서 10⁹회 이상 연산으로 시간 초과",
+        "지수 시간 폭발: N=30 최악 케이스에서 10⁹회 이상 호출로 시간 초과",
+        "불필요한 탐색: 개수만 요구하는 문제에서 모든 경로를 순회",
       ],
       snippetLang: "java",
       snippetCode: `// Baseline (최악 2^30 탐색으로 시간 초과)
@@ -147,11 +277,27 @@ long countCombinations(List<Integer> counts, int idx) {
         "clothes[i][1] 카테고리 문자열만 추출해 정렬한 뒤, 같은 카테고리가 연속으로 등장하는 횟수 cnt를 세어 (cnt + 1)을 누적 곱합니다.",
       interviewScript:
         "HashMap 할당 없이 풀어야 한다면 종류 문자열만 뽑아 정렬한 뒤 연속 구간의 길이를 세어 (cnt + 1)을 곱할 수 있습니다. N ≤ 30에서는 해시 테이블 초기화 오버헤드가 없어서 아주 빠르지만, N이 수만 이상으로 커지면 O(N log N) 정렬 비용이 발생하므로 일반성과 확장성 면에서는 HashMap 집계가 정석입니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N이 커지면 O(N log N) 정렬 비용이 생기고 카테고리별 조건 확장이 불편.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "정렬 대신 HashMap으로 종류별 빈도를 O(N) 단일 패스로 즉시 집계.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "N ≤ 30 극소 입력에선 Java 0.008 ms로 빠르나 대규모 확장성은 O(N) 열세.",
+        },
+      ],
       pros: [
-        "작은 N(≤30)에서 HashMap 버킷 할당이 없어 실측 레이턴시가 매우 낮음(Java 0.0081 ms)",
+        "초소형 입력 속도: N=30에서 해시 할당이 없어 Java 0.0081 ms로 최속",
+        "낮은 구조 복잡도: 문자열 배열 정렬 + 연속 카운트만으로 완결",
       ],
       cons: [
-        "N이 커지면 O(N log N)으로 증가하며, 추후 카테고리별 필터링 조건 추가 시 불편",
+        "대규모 확장 열세: N 증가 시 O(N log N) 정렬 비용 누적",
+        "조건 확장 불편: 필수/금기 카테고리 같은 규칙 추가 시 조회 비효율",
       ],
       snippetLang: "java",
       snippetCode: `String[] cats = new String[clothes.length];
@@ -175,12 +321,27 @@ return ans * (cnt + 1) - 1;`,
         "HashMap<String, Integer>로 종류별 빈도를 누적한 뒤, 모든 빈도에 대해 ans *= (cnt + 1)을 곱하고 마지막에 1(전부 미착용)을 빼서 반환합니다.",
       interviewScript:
         "최적 풀이는 HashMap에 카테고리별 개수를 O(N)으로 집계한 뒤, 각 카테고리에서 '안 입는 경우' 1을 더해 모두 곱하고 마지막에 아무것도 입지 않은 1가지를 빼는 것입니다. 코드는 매우 간결하며 N이 커져도 선형 시간을 유지합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N ≤ 30 극소 입력에선 HashMap 버킷 할당 비용이 미세하게 존재.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "종류별 빈도 + 1(미착용)의 곱에서 공집합 1을 빼는 닫힌 수식을 O(N) 집계.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "평균 O(N) 시간 · O(K) 공간(Python 0.0026 ms)으로 입력 증가에도 선형 유지.",
+        },
+      ],
       pros: [
-        "평균 O(N) 시간, O(K) 공간으로 입력 크기 증가에도 선형 확장",
-        "각 카테고리 빈도를 Map에 보관하므로 '특정 조합 제외' 등 요구사항 확장에 유리",
+        "선형 확장성: 평균 O(N) 시간 · O(K) 공간 (Python 0.0026 ms)",
+        "확장 용이성: Map 구조 덕분에 필수/제외 카테고리 규칙 추가에 유리",
       ],
       cons: [
-        "N ≤ 30처럼 매우 작은 입력에서는 HashMap 버킷 생성 비용 때문에 단순 배열 정렬(0.008 ms)보다 미세하게 느릴 수 있음(0.013 ms)",
+        "초기 할당 비용: N ≤ 30에선 Java HashMap 버킷 생성으로 0.013 ms(정렬 0.008 ms)",
+        "독립성 가정: 금기 의상 쌍처럼 카테고리 간 종속성이 생기면 공식 깨짐",
       ],
       snippetLang: "java",
       snippetCode: `Map<String, Integer> counts = new HashMap<>((int) (clothes.length / 0.75f) + 1);
@@ -443,8 +604,8 @@ public class Solution {
         "주의: 마지막에 '- 1'을 할 때 ans가 0(MOD 배수)이면 음수(-1)가 되므로 `(ans - 1 + MOD) % MOD`로 양수 정규화 필수",
       ],
       answerScript:
-        "N이 31 이상이면 2³¹을 넘어 int 오버플로가 나고, 63 이상이면 long도 넘칩니다. 실전에서는 보통 1,000,000,007로 나눈 나머지를 요구하므로 누적 곱 매 단계마다 `(ans * (cnt + 1)) % MOD`를 취하겠습니다. 특히 마지막에 1을 뺄 때 `ans`가 0인 경우 음수가 되지 않도록 `(ans - 1 + MOD) % MOD`로 보정해야 안전합니다.",
-      tradeoffNote: "정확한 임의 정밀도 정수 반환이 필요할 때는 Java BigInteger 또는 Python 기본 int(임의 정밀도)를 사용하면 오버플로가 나지 않지만 곱셈 비용이 자릿수에 비례합니다.",
+        "N이 31 이상이면 32비트 int가 오버플로되므로 누적 곱 매 단계마다 `(ans * (cnt + 1)) % MOD`를 적용합니다. 마지막에 1을 뺄 때 `ans == 0`이면 음수가 되므로 `(ans - 1 + MOD) % MOD`로 양수 정규화합니다.",
+      tradeoffNote: "정확한 임의 정밀도 정수 반환이 필요하면 Java BigInteger나 Python int를 쓰되, 곱셈 비용이 결과 자릿수에 비례함을 인지해야 합니다.",
     },
     {
       id: "fu-2-mandatory-category",
@@ -458,8 +619,8 @@ public class Solution {
         "필수 카테고리가 하나 이상 존재해 최소 1벌 착용이 이미 보장된다면 마지막 '- 1'(공집합 제거)은 빼지 않아야 함",
       ],
       answerScript:
-        "필수 카테고리에 대해서는 착용 안 함 선택지를 제거해 `cnt`만 곱하고, 만약 필수 카테고리가 입력에 아예 없다면(cnt == 0) 즉시 0을 반환하겠습니다. 또한 필수 카테고리가 1개 이상 지정되었다면 전체가 공집합인 경우가 원천적으로 불가능하므로 마지막 `- 1` 보정을 제거해야 합니다.",
-      tradeoffNote: "마지막 '- 1'을 빼야 하는지 여부가 필수 카테고리 존재 여부에 따라 달라진다는 경계 조건을 정확히 짚는 것이 핵심입니다.",
+        "필수 카테고리는 미착용 선택지를 제외해 `cnt`만 곱하고, 입력에 필수 카테고리가 없으면 즉시 0을 반환합니다. 필수 카테고리가 1개 이상이면 공집합이 불가능하므로 마지막 `- 1` 보정을 제거합니다.",
+      tradeoffNote: "필수 카테고리 존재 여부에 따라 마지막 `- 1` 제거 여부가 달라지는 경계 조건을 짚는 것이 핵심입니다.",
     },
     {
       id: "fu-3-mutual-exclusion",
@@ -472,8 +633,8 @@ public class Solution {
         "금기 쌍 K개가 적다면 포함-배제 원리(전체 - 위반1 + 위반2...)로 O(2^K) 보정, 또는 카테고리 순서대로 상태를 정의하는 비트마스크/DP로 전환",
       ],
       answerScript:
-        "금기 조합이 생기면 카테고리별 선택이 더 이상 독립 사건이 아니므로 단순 곱셈 원리는 깨집니다. 금기 쌍의 개수 K가 작다면 전체 경우에서 금기 쌍을 강제 선택한 경우들을 포함-배제 원리로 가감하거나, 각 카테고리 내 의상 수가 적고 제약이 희소하다면 앞선 선택 상태를 키로 갖는 DP 또는 백트래킹 + 가지치기로 전환해야 합니다.",
-      tradeoffNote: "왜 곱셈 원리가 성립했는가('카테고리 간 독립성')를 역으로 설명할 수 있으면 설계 근거가 탄탄해집니다.",
+        "금기 쌍이 생기면 카테고리 간 선택 독립성이 깨져 단순 곱셈 원리를 쓸 수 없습니다. 금기 쌍 K개가 적으면 포함-배제 원리로 O(2^K) 보정하고, 제약이 많으면 이전 선택 상태를 키로 두는 DP나 백트래킹으로 전환합니다.",
+      tradeoffNote: "곱셈 원리가 '카테고리 간 독립성' 위에서 성립함을 역으로 설명하면 설계 근거가 명확해집니다.",
     },
   ],
 };

@@ -63,6 +63,12 @@ export function SiteFooter() {
             Kubernetes
           </Link>
           <Link
+            href="/aws-ai"
+            className="transition-colors duration-150 hover:text-accent"
+          >
+            AWS AI
+          </Link>
+          <Link
             href="/about#colophon"
             className="transition-colors duration-150 hover:text-accent"
           >

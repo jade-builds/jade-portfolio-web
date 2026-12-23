@@ -49,6 +49,142 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "n개 정점의 트리 간선 목록 wires에서 간선 1개를 제거했을 때 두 컴포넌트 크기 차이 |s1 - s2|의 최솟값을 반환하세요.",
+    specSummary: {
+      goal: "트리 간선 1개 절단 시 두 분할 컴포넌트 크기 차이 |n − 2s| 최소화",
+      input: "정점 수 n (2~100), 간선 배열 wires (길이 n − 1)",
+      output: "두 전력망 송전탑 개수 차이의 최솟값 (int)",
+      keyConstraints: [
+        "2 ≤ n ≤ 100",
+        "사이클 없는 연결 트리",
+        "간선 n − 1개",
+        "|s − (n − s)| = |n − 2s|",
+      ],
+    },
+    deductionFormula: {
+      constraint: "n = 100 (확장 시 100,000+)",
+      budget: "10⁴ 이내 (단일 패스 n 연산)",
+      targetComplexity: "O(N²) → O(N)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "n=2 최소 트리",
+        sampleInput: "n=2, [[1, 2]]",
+        handling: "유일 간선 절단 시 1 vs 1 → 0 반환",
+      },
+      {
+        caseName: "성형(Star) 그래프",
+        sampleInput: "n=100, 1번에 전원 연결",
+        handling: "어느 간선을 끊어도 1 vs n−1 → |n − 2| 반환",
+      },
+      {
+        caseName: "일직선(Path) 트리",
+        sampleInput: "n=100 일직선 연결",
+        handling: "반복 스택 DFS로 재귀 오버플로 없이 중앙 절단(0) 탐색",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "루트 1 전위순회 · order 생성",
+        arrayTitle: "트리 방문 순서 (1→3→4→7→...)",
+        items: [
+          { value: "1", state: "active" },
+          { value: "3", state: "idle" },
+          { value: "4", state: "idle" },
+          { value: "7", state: "idle" },
+          { value: "2", state: "idle" },
+        ],
+        mapState: [
+          { key: "n", count: 9, delta: "remain" },
+          { key: "best", count: 9, delta: "remain" },
+        ],
+        note: "스택 DFS로 부모 배열 parent[]와 방문 순서 기록",
+      },
+      {
+        step: 2,
+        label: "리프 역순 · 노드 8, 9 → sub[7]=3",
+        arrayTitle: "서브트리 크기 역순 누적",
+        items: [
+          { value: "9", state: "done" },
+          { value: "8", state: "done" },
+          { value: "7", state: "active" },
+          { value: "4", state: "idle" },
+          { value: "3", state: "idle" },
+        ],
+        mapState: [
+          { key: "sub[7]", count: 3, delta: "inc" },
+          { key: "|9-2×1|", count: 7, delta: "remain" },
+          { key: "best", count: 7, delta: "dec" },
+        ],
+        note: "리프 8, 9(각 크기 1)가 부모 7에 합산되어 sub[7]=3",
+      },
+      {
+        step: 3,
+        label: "간선 (4,7) 평가 · |9 − 2×3| = 3",
+        arrayTitle: "서브트리 크기 역순 누적",
+        items: [
+          { value: "7", state: "done" },
+          { value: "6", state: "done" },
+          { value: "5", state: "done" },
+          { value: "4", state: "active" },
+          { value: "3", state: "idle" },
+        ],
+        mapState: [
+          { key: "sub[7]", count: 3 },
+          { key: "sub[4]", count: 6, delta: "inc" },
+          { key: "best", count: 3, delta: "dec" },
+        ],
+        note: "7번 서브트리 크기 3 절단 시 차이 3 → best=3 갱신",
+      },
+      {
+        step: 4,
+        label: "간선 (3,4) 평가 · |9 − 2×6| = 3",
+        arrayTitle: "서브트리 크기 역순 누적",
+        items: [
+          { value: "4", state: "done" },
+          { value: "2", state: "done" },
+          { value: "3", state: "active" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "sub[4]", count: 6 },
+          { key: "sub[3]", count: 8, delta: "inc" },
+          { key: "best", count: 3, delta: "remain" },
+        ],
+        note: "4번 서브트리(크기 6) 절단도 차이 3, sub[3]=8 누적",
+      },
+      {
+        step: 5,
+        label: "간선 (1,3) 평가 · |9 − 2×8| = 7",
+        arrayTitle: "서브트리 크기 역순 누적",
+        items: [
+          { value: "3", state: "done" },
+          { value: "1", state: "active" },
+        ],
+        mapState: [
+          { key: "sub[3]", count: 8 },
+          { key: "|9-2×8|", count: 7 },
+          { key: "best", count: 3, delta: "remain" },
+        ],
+        note: "3번 서브트리(크기 8) 절단 시 차이 7 → best=3 유지",
+      },
+      {
+        step: 6,
+        label: "결과 반환 · 최소 차이 best = 3",
+        arrayTitle: "최적 절단 [4,7] / [3,4]",
+        items: [
+          { value: "[4,7]절단", state: "done" },
+          { value: "6개 vs 3개", state: "done" },
+          { value: "차이=3", state: "done" },
+        ],
+        mapState: [
+          { key: "s1", count: 6 },
+          { key: "s2", count: 3 },
+          { key: "best", count: 3, delta: "remain" },
+        ],
+        note: "단 1회 O(N) 순회로 최소 차이 3 도출",
+      },
+    ],
     signature: {
       java: "int solve(int n, int[][] wires)",
       python: "def solve(n: int, wires: list[list[int]]) -> int:",
@@ -117,12 +253,26 @@ export const problem: AlgorithmProblemDetail = {
         "인접 리스트를 한 번 구성한 뒤 wires의 각 간선 (cu, cv)를 순회하며 해당 간선 통과만 막고 cu에서 BFS로 연결 크기를 셉니다.",
       interviewScript:
         "n ≤ 100이므로 먼저 가장 직관적으로 모든 간선 (cu, cv)를 하나씩 끊었다고 가정하고 cu에서 BFS를 돌려 한쪽 크기 cnt를 구하겠습니다. 반대쪽은 n - cnt이므로 차이는 |n - 2 * cnt|입니다. 다만 같은 서브트리를 매번 다시 탐색하는 중복이 있어 O(N²)이므로, 단일 DFS로 개선하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "간선마다 같은 서브트리를 반복 탐색해 N=100,000 확장 시 O(N²) 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "간선 (cu, cv) 통과만 막고 BFS를 돌려 |n − 2×cnt|로 반대편 크기를 즉시 계산.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²) 시간·O(N) 공간이라 n≤100은 통과하지만 단일 DFS로 O(N) 최적화 가능.",
+        },
+      ],
       pros: [
-        "그래프를 매번 새로 복사하지 않고 간선 차단 조건만으로 구현 가능",
-        "N ≤ 100에서 구현 속도가 빠르고 실수 여지가 적음",
+        "직관적 구현: 그래프 복사 없이 간선 차단 조건만으로 즉시 구현",
+        "낮은 실수 위험: n ≤ 100 제약에서 빠르고 안정적으로 검증",
       ],
       cons: [
-        "N이 100,000으로 커지면 O(N²) = 10¹⁰으로 즉시 시간 초과",
+        "중복 탐색 병목: N=100,000으로 커지면 O(N²) = 10¹⁰ 연산으로 시간 초과",
       ],
       snippetLang: "java",
       snippetCode: `for (int[] w : wires) {
@@ -143,13 +293,27 @@ export const problem: AlgorithmProblemDetail = {
         "1번 노드를 루트로 삼아 BFS/DFS 방문 순서를 기록한 뒤, 역순(리프 → 루트)으로 sub[parent] += sub[u]를 누적하며 |n - 2 * sub[u]|의 최솟값을 갱신합니다.",
       interviewScript:
         "트리의 임의 정점 1번을 루트로 잡으면, 모든 간선은 부모-자식 간선으로 일대일 대응됩니다. 따라서 스택 DFS로 위상 방문 순서를 구한 뒤 리프에서 루트 방향으로 거꾸로 올라오며 `sub[u]`를 누적하면, 단 한 번의 O(N) 순회만으로 모든 간선을 끊었을 때의 두 컴포넌트 크기를 전부 알 수 있습니다. N이 10만이어도 즉시 통과하며 재귀 스택 오버플로도 없습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "사이클이 없는 연결 트리라는 전제가 깨지면 서브트리 분할이 성립 불가.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "1번을 루트로 잡고 반복 스택 역순 누적으로 모든 sub[u]를 한 번에 집계.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N) 시간·공간 달성 · Python 20.65배, Java 5.38배 가속 및 스택 오버플로 안전.",
+        },
+      ],
       pros: [
-        "이론적 하한 O(N) 시간 · O(N) 공간 달성",
-        "반복문 스택 + 역순 누적으로 N=100,000 이상에서도 StackOverflowError 안전",
-        "실측상 Python 20.65배(0.023 ms vs 0.477 ms), Java 5.38배(0.037 ms vs 0.201 ms) 빠름",
+        "이론적 하한 도달: O(N) 시간 · O(N) 공간으로 대용량 확장 가능",
+        "스택 안전성: 반복 스택 + 역순 누적으로 N=100,000 편향 트리도 안전",
+        "압도적 실측: Python 20.65배(0.023 ms), Java 5.38배(0.037 ms) 가속",
       ],
       cons: [
-        "그래프가 연결 트리라는 전제가 반드시 필요(사이클이 있으면 성립 불가)",
+        "전제 조건 의존: 사이클 포함 일반 그래프에는 적용 불가(단절선 필요)",
       ],
       snippetLang: "java",
       snippetCode: `// Iterative DFS order + bottom-up subtree size accumulation
@@ -440,8 +604,8 @@ public class Solution {
         "Tarjan's Algorithm(`dfn[u]`, `low[u]`)으로 O(V + E) 1회 DFS만으로 모든 단절선(Bridge: `low[v] > dfn[u]`)을 식별하고 동시에 서브트리 크기 `sub[v]`로 `|n - 2 * sub[v]|` 계산 가능",
       ],
       answerScript:
-        "사이클이 허용되면 간선을 끊었을 때 실제로 그래프가 2개로 갈라지는 '단절선(Bridge)'만 후보가 됩니다. Tarjan 알고리즘으로 DFS 방문 순서 `dfn[u]`와 도달 가능한 최소 조상 `low[u]`를 추적하면서 동시에 `sub[v]`를 누적하면, `low[v] > dfn[u]`가 성립하는 간선에 대해서만 `|n - 2 * sub[v]|`의 최솟값을 취해 여전히 O(V + E) 단일 패스로 해결할 수 있습니다.",
-      tradeoffNote: "트리에서는 모든 간선이 단절선(`low[v] > dfn[u]` 항상 참)이므로 이 문제의 O(N) 풀이는 Tarjan 단절선 알고리즘의 특수 사례로 볼 수 있습니다.",
+        "사이클이 섞이면 끊어도 2개로 갈라지지 않는 간선이 생기므로 단절선(Bridge)만 후보가 됩니다. Tarjan 알고리즘으로 dfn[u], low[u]를 추적하며 서브트리 크기 sub[v]를 함께 누적하면, low[v] > dfn[u]인 단절선마다 |n - 2 * sub[v]|를 평가해 여전히 O(V + E)에 풀 수 있습니다.",
+      tradeoffNote: "트리의 모든 간선은 단절선이므로 기존 O(N) 풀이는 Tarjan 단절선 알고리즘의 특수 사례입니다.",
     },
     {
       id: "fu-2-weighted-nodes",
@@ -454,8 +618,8 @@ public class Solution {
         "간선 2개 절단 시 두 서브트리(독립 또는 조상-자손 포함 관계) 조합은 O(N²)에 모든 쌍 검증 가능(또는 센트로이드·이분탐색 최적화)",
       ],
       answerScript:
-        "노드별 전력량이 주어지면 `sub[u]`를 정점 수 1 대신 `weight[u]`의 합으로 바꾸면 됩니다. 간선을 2개 끊는 경우는 루티드 트리에서 두 노드 u, v를 골라 u가 v의 조상인지(Euler Tour in/out 시간으로 O(1) 판별)만 구분하면 세 구역의 합을 O(1)에 알 수 있어 전체 O(N²)에 해결 가능합니다.",
-      tradeoffNote: "Euler Tour `tin[u] <= tin[v] && tout[v] <= tout[u]` 기법은 트리 분할 심화 문제에서 매우 유용합니다.",
+        "정점 수 1 대신 노드 가중치 weight[u]를 누적한 subSum[u]를 O(N)으로 구합니다. 간선 2개를 끊을 때는 두 자식 노드 u, v의 Euler Tour(tin/tout)로 조상-자손 포함 여부만 O(1)에 판별하면 세 구역의 합이 즉시 계산되어 전체 O(N²)에 해결됩니다.",
+      tradeoffNote: "Euler Tour 구간 포함 판별은 트리 다중 절단 문제에서 상수 시간 쿼리를 제공합니다.",
     },
     {
       id: "fu-3-iterative-tree-dp",
@@ -469,8 +633,8 @@ public class Solution {
         "재귀 호출 스택을 전혀 쓰지 않아 StackOverflow 없이 엄밀한 O(N) 시간 · O(N) 힙 공간으로 완료",
       ],
       answerScript:
-        "편향 트리에서 재귀 깊이가 20만에 달하면 JVM이나 Python 기본 재귀 한도(`1,000`)에서 즉시 스택 오버플로가 납니다. 이를 막기 위해 루트에서 BFS를 돌려 방문 순서 리스트 `order`와 부모 배열 `parent`를 구한 뒤, `order`를 뒤에서부터 역순으로 순회하며 `sub[parent[u]] += sub[u]`로 서브트리 크기를 끌어올리겠습니다. 이렇게 하면 재귀 없이도 1회 패스로 모든 간선 분할 차이 `|n - 2 * sub[u]|`를 O(N)에 계산할 수 있습니다.",
-      tradeoffNote: "Python의 `sys.setrecursionlimit` 상향은 C 스택 한계로 프로세스 세그폴트를 일으킬 수 있으므로 실무/코딩테스트 모두 반복형 BFS 역순 누적이 가장 안전합니다.",
+        "깊이 20만 편향 트리는 재귀 호출 시 즉시 StackOverflow가 발생합니다. 루트에서 BFS 또는 명시적 스택으로 방문 순서 order[]와 parent[]를 기록한 뒤, order를 뒤에서부터 역순 순회하며 sub[parent[u]] += sub[u]를 누적하면 재귀 없이 엄밀한 O(N) 시간·공간으로 완료됩니다.",
+      tradeoffNote: "Python의 sys.setrecursionlimit 상향은 C 스택 세그폴트 위험이 있어 반복형 역순 누적이 가장 안전합니다.",
     },
   ],
 };

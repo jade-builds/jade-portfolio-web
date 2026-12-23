@@ -51,6 +51,115 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "음이 아닌 정수 배열을 이어 붙여 만들 수 있는 가장 큰 수 문자열을 구하는 커스텀 정렬 문제입니다. 결합 비교자 정당성과 '000' → '0' 예외 처리가 핵심입니다.",
+    specSummary: {
+      goal: "정수들을 이어 붙여 만들 수 있는 가장 큰 수 문자열 반환",
+      input: "numbers: 0 이상 1,000 이하 정수 배열 (1 ≤ N ≤ 100,000)",
+      output: "최대 결합 결과 숫자 문자열 (전원 0이면 \"0\")",
+      keyConstraints: [
+        "1 ≤ N ≤ 100,000",
+        "0 ≤ num ≤ 1,000",
+        "64비트 정수 오버플로",
+        "전원 0 → \"0\" 정규화",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 100,000 (최대 40만 자리)",
+      budget: "O(N!) 불가 → 비교 정렬 이내",
+      targetComplexity: "O(N log N · D)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "전원 0 입력",
+        sampleInput: "[0, 0, 0]",
+        handling: "정렬 후 strs[0] == \"0\"이면 \"000\" 대신 즉시 \"0\" 반환",
+      },
+      {
+        caseName: "단일 원소 0",
+        sampleInput: "[0]",
+        handling: "선행 0 분기 통과해 \"0\" 반환 (BigInteger 파싱 불필요)",
+      },
+      {
+        caseName: "접두어·자릿수 경계",
+        sampleInput: "[1000, 100, 10, 1]",
+        handling: "결합 비교(b+a vs a+b)로 짧은 \"1\" 최우선 → \"1101001000\"",
+      },
+      {
+        caseName: "Strict Weak Ordering",
+        sampleInput: "동일 문자열 또는 순환 비교",
+        handling: "a+b vs b+a 전이성 보장으로 TimSort IllegalArgumentException 방지",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "문자열 변환 · int[] → String[]",
+        arrayTitle: "numbers 문자열 변환 결과",
+        items: [
+          { value: "6", state: "active" },
+          { value: "10", state: "active" },
+          { value: "2", state: "active" },
+        ],
+        mapState: [{ key: "변환 길이", count: 3, delta: "inc" }],
+        note: "각 정수를 문자열 [\"6\", \"10\", \"2\"]로 변환",
+      },
+      {
+        step: 2,
+        label: "결합 비교 1 · \"6\" vs \"10\"",
+        arrayTitle: "커스텀 비교자 (b+a vs a+b)",
+        items: [
+          { value: "6", state: "active" },
+          { value: "10", state: "active" },
+          { value: "2", state: "idle" },
+        ],
+        mapState: [
+          { key: "6+10", count: 610, delta: "inc" },
+          { key: "10+6", count: 106 },
+        ],
+        note: "\"610\" > \"106\" → \"6\"이 \"10\"보다 앞에 위치",
+      },
+      {
+        step: 3,
+        label: "결합 비교 2 · \"10\" vs \"2\"",
+        arrayTitle: "커스텀 비교자 (b+a vs a+b)",
+        items: [
+          { value: "6", state: "done" },
+          { value: "10", state: "active" },
+          { value: "2", state: "active" },
+        ],
+        mapState: [
+          { key: "2+10", count: 210, delta: "inc" },
+          { key: "10+2", count: 102 },
+        ],
+        note: "\"210\" > \"102\" → \"2\"가 \"10\"보다 앞에 위치",
+      },
+      {
+        step: 4,
+        label: "결합 비교 3 · \"6\" vs \"2\" 정렬 완료",
+        arrayTitle: "정렬 확정 순서 [\"6\", \"2\", \"10\"]",
+        items: [
+          { value: "6", state: "active" },
+          { value: "2", state: "active" },
+          { value: "10", state: "done" },
+        ],
+        mapState: [
+          { key: "6+2", count: 62, delta: "inc" },
+          { key: "2+6", count: 26 },
+        ],
+        note: "\"62\" > \"26\" → 최종 내림차순 배열 [\"6\", \"2\", \"10\"] 확정",
+      },
+      {
+        step: 5,
+        label: "선행 \"0\" 검증 및 결합 반환",
+        arrayTitle: "최종 결합 문자열 \"6210\"",
+        items: [
+          { value: "6", state: "missing" },
+          { value: "2", state: "missing" },
+          { value: "10", state: "missing" },
+        ],
+        mapState: [{ key: "strs[0] != \"0\"", count: 6210, delta: "remain" }],
+        note: "첫 원소 \"6\" ≠ \"0\" 확인 후 join(\"6\", \"2\", \"10\") → \"6210\" 반환",
+      },
+    ],
     signature: {
       java: "String solve(int[] numbers)",
       python: "def solve(numbers: list[int]) -> str:",
@@ -130,11 +239,25 @@ export const problem: AlgorithmProblemDetail = {
         "가능한 모든 원소 순열을 생성해 이어 붙인 문자열 중 사전순/수치상 최댓값을 고릅니다.",
       interviewScript:
         "가장 직관적으로는 모든 배치 순열을 만들어 비교할 수 있지만 N ≤ 100,000에서 O(N!)은 불가능합니다. 인접한 두 원소 a, b의 상대 순서가 전체 자릿수 기여도에서 독립적임을 이용해 O(N log N) 커스텀 정렬로 전환하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "전체 순열 생성은 N=11만 넘어도 O(N!)으로 즉시 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "두 수의 앞뒤 결합 대소(a+b vs b+a)가 전이성을 만족하므로 커스텀 정렬 적용.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N!·N)이라 제출 불가 · N ≤ 8 검증용 오라클(Oracle)로만 활용.",
+        },
+      ],
       pros: [
-        "비교자 정당성 검증용 소규모 오라클(N ≤ 8)로 활용 가능",
+        "정당성 검증: 소규모 입력(N ≤ 8)에서 비교자 오라클로 활용",
       ],
       cons: [
-        "N ≥ 11부터 즉시 시간 초과",
+        "조합 폭발: N ≥ 11부터 즉시 시간 초과 확정",
       ],
       snippetLang: "python",
       snippetCode: `# Baseline (N <= 8 검증용)
@@ -152,12 +275,26 @@ best = max("".join(map(str, p)) for p in permutations(numbers))`,
         "정수를 문자열로 변환한 뒤 두 문자열을 앞뒤로 이어 붙인 결과를 직접 비교해 내림차순 정렬합니다.",
       interviewScript:
         "표준적인 해법은 각 숫자를 문자열로 바꾼 뒤 `(b + a).compareTo(a + b)` 비교자로 정렬하는 것입니다. 길이가 같아진 두 결합 문자열의 사전순 비교는 수치 크기 비교와 동일해 TimSort의 전이성 조건을 만족합니다. 정렬 후 첫 원소가 '0'이면 전부 '0'이라는 뜻이므로 '0'을 반환하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "비교마다 새 문자열(b+a, a+b)을 힙에 할당해 10만 건 정렬 시 GC 부담 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "길이 동일 결합 문자열 (b+a).compareTo(a+b)로 엄밀한 전순서 내림차순 정렬.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N·D) (D≤4) 통과 · 단 Java 59.63 ms, Python cmp_to_key 220.69 ms.",
+        },
+      ],
       pros: [
-        "자릿수 상한(1,000)이 사라져도 100% 동작하는 범용 비교자",
-        "코드가 매우 간결해 실전 라이브코딩에서 즉시 설명·구현 가능",
+        "자릿수 독립: 원소 크기 제한(≤1,000)이 사라져도 100% 동작",
+        "구현 단순: 람다 한 줄로 라이브코딩에서 즉시 설명·작성 가능",
       ],
       cons: [
-        "비교 1회마다 새 문자열 2개(`b+a`, `a+b`)를 힙에 할당해 10만 건 정렬 시 GC·함수 호출 오버헤드 발생 (Java 59.63 ms, Python `cmp_to_key` 220.69 ms)",
+        "임시 객체 할당: 비교당 2개 문자열 생성(Java 59.63 ms, Python 220.69 ms)",
       ],
       snippetLang: "java",
       snippetCode: `Arrays.sort(strs, (a, b) -> (b + a).compareTo(a + b));
@@ -174,12 +311,26 @@ if (strs[0].equals("0")) return "0";`,
         "Java에서는 새 String을 만들지 않고 가상 결합 인덱스 `0..la+lb-1`를 순회 비교해 1.80배 가속하고, Python에서는 `cmp_to_key` 콜백 대신 C 레벨 정렬을 활용하는 `key=lambda s: s * 3`으로 6.09배 가속합니다.",
       interviewScript:
         "성능을 한 단계 더 끌어올리면, Java 비교자 내부에서 `b+a` 문자열을 매번 new String으로 생성하는 대신 두 문자열 길이를 합한 가상의 인덱스를 돌며 `charAt`으로 직접 비교하면 할당이 0건이 됩니다. Python에서는 `cmp_to_key`가 매 비교마다 파이썬 함수를 호출해 느리므로, 원소 상한 1000(최대 4자리)에 대해 `s * 3` 키 변환이 0..1000 모든 쌍에서 `a+b > b+a`와 정확히 일치함을 이용해 C 레벨 정렬 속도를 그대로 활용할 수 있습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Python s*3 트릭은 원소 최대 자릿수(≤4) 제약에 의존해 임의 길이에선 불가.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "Java는 가상 인덱스 charAt 무할당 비교, Python은 C 레벨 키(s*3) 정렬 전환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "동일 O(N log N·D)에서 Java 1.80x(33.20 ms), Python 6.09x(36.26 ms) 가속.",
+        },
+      ],
       pros: [
-        "Java 무할당 비교자: 59.63 ms → 33.20 ms (1.80x 가속, 비교 중 힙 할당 0)",
-        "Python `s * 3` 키: 220.69 ms → 36.26 ms (6.09x 가속)",
+        "Java 무할당: 비교 중 힙 할당 0건으로 59.63 ms → 33.20 ms(1.80x)",
+        "Python 키 정렬: s*3 C-레벨 정렬로 220.69 ms → 36.26 ms(6.09x)",
       ],
       cons: [
-        "Python `s * 3` 트릭은 원소 최대 자릿수 제약(0..1000)에 의존하므로, 자릿수가 임의로 커지면 `cmp_to_key`나 `s * (max_len)` 등으로 조정 필요",
+        "도메인 제약: Python s*3는 0..1000 범위 전제(임의 길이는 순환 비교자 사용)",
       ],
       snippetLang: "java",
       snippetCode: `Arrays.sort(strs, (a, b) -> {
@@ -463,8 +614,8 @@ def solve_cmp(numbers: list[int]) -> str:
         "각 원소를 실수 `f(x) = x / (10^{L_x} - 1)`로 매핑하는 단조 함수(무한 순환소수 `0.xxxx...`)의 대소 비교와 정확히 동치이므로 실수 전순서의 전이성이 그대로 성립",
       ],
       answerScript:
-        "두 수의 결합은 `a * 10^len(b) + b`로 표현되며, `a ○ b > b ○ a` 부등식을 정리하면 양변이 `a / (10^len(a) - 1) > b / (10^len(b) - 1)`과 정확히 동치가 됩니다. 즉 각 숫자를 자신의 자릿수가 무한히 반복되는 소수 `0.aaa...`로 변환해 실수 대소를 비교하는 것과 같기 때문에, 실수의 전이성과 반대칭성이 그대로 보존되어 TimSort가 절대 깨지지 않습니다.",
-      tradeoffNote: "0의 경우 `f(0) = 0`이므로 음이 아닌 다른 모든 수보다 작아 항상 맨 뒤로 정렬됩니다(단 `0`과 `00`처럼 선행 0이 있는 문자열 입력이 주어진다면 길이가 다른 0 처리 주의).",
+        "`a ○ b > b ○ a` 부등식을 정리하면 양변이 `a / (10^len(a) - 1) > b / (10^len(b) - 1)`과 정확히 동치가 됩니다. 각 숫자를 순환소수 `0.aaa...` 실수로 매핑해 대소를 비교하는 것과 같으므로 실수 전순서의 전이성이 그대로 보존됩니다.",
+      tradeoffNote: "0은 `f(0) = 0`으로 항상 맨 뒤에 놓이며, 선행 0이 있는 문자열 입력이 따로 주어지면 길이가 다른 0 정규화만 주의하면 됩니다.",
     },
     {
       id: "fu-2-arbitrary-digits",
@@ -478,8 +629,8 @@ def solve_cmp(numbers: list[int]) -> str:
         "임의 길이에서는 Java 무할당 순환 비교자 또는 `cmp_to_key` + `a+b` vs `b+a` 직접 비교로 회귀해야 안전",
       ],
       answerScript:
-        "`s * 3`은 원소 상한이 1,000일 때만 성립하는 도메인 특화 최적화입니다. 임의 길이가 들어오면 최대 길이가 K일 때 최소한 결합 길이 `len(a)+len(b)`를 모두 확인해야 하므로 `s * 3`은 반례가 생깁니다. 따라서 임의 길이 입력에서는 Java의 무할당 인덱스 순회 비교자처럼 `len(a) + len(b)` 길이를 1글자씩 비교하는 범용 비교자로 전환해야 합니다.",
-      tradeoffNote: "두 문자열 `a`, `b`의 길이가 같지 않을 때 최대 `len(a) + len(b)`가 아니라 `len(a) + len(b) - gcd(len(a), len(b))`번까지만 비교해도 결정됩니다(Fine and Wilf's theorem).",
+        "`s * 3`은 원소 상한 1,000 전용 최적화이므로 `'12'` vs `'12121'` 같은 임의 길이 비교에서는 반례가 생깁니다. 자릿수 상한이 없어지면 Java 무할당 인덱스 비교자나 `cmp_to_key`로 `len(a) + len(b)`를 직접 비교하도록 회귀합니다.",
+      tradeoffNote: "Fine and Wilf's theorem에 따라 두 문자열 비교는 최대 `len(a) + len(b) - gcd(len(a), len(b))`번까지만 확인해도 결정됩니다.",
     },
     {
       id: "fu-3-leading-zero-and-radix",
@@ -493,8 +644,8 @@ def solve_cmp(numbers: list[int]) -> str:
         "실무 가독성 측면에서는 `O(N log N)` 무할당 비교자 정렬이 충분히 빠르고 버그 여지가 적음",
       ],
       answerScript:
-        "모든 수가 0 이상이므로 내림차순 결합 정렬 후 첫 원소가 \"0\"이라면 뒤따르는 모든 원소도 \"0\"입니다. 이때 StringBuilder로 다 붙인 뒤 파싱하면 최대 40만 자리 문자열에 BigInteger 파싱 비용이 들기 때문에, 정렬 직후 `strs[0].equals(\"0\")`일 때 바로 `\"0\"`을 반환하는 것이 O(1) 방어입니다. 또한 원소가 0~1,000으로 제한되므로 최대 4~6자리 순환 패딩 키에 기수 정렬(Radix Sort)을 적용하면 O(N) 선형 시간도 가능하지만, Java/Python에서는 상수 계수와 유지보수성을 고려해 비교 기반 정렬이 실용적입니다.",
-      tradeoffNote: "Comparator는 반드시 `a + b`와 `b + a`의 Strict Weak Ordering(반사·비대칭·전이성)을 만족해야 TimSort에서 `IllegalArgumentException`이 발생하지 않습니다.",
+        "모든 수가 0 이상이므로 정렬 후 `strs[0]`이 `\"0\"`이면 전부 0이라 O(1)에 `\"0\"`을 반환합니다(join 후 BigInteger 파싱 금지). 또한 0~1,000 범위에서는 순환 패딩 키 기반 Radix Sort로 이론상 O(N)도 가능하지만 실무에서는 무할당 비교 정렬이 더 실용적입니다.",
+      tradeoffNote: "TimSort는 Strict Weak Ordering 위반 시 `IllegalArgumentException`을 던지므로 비교자 대칭·전이성 검증이 필수입니다.",
     },
   ],
 };

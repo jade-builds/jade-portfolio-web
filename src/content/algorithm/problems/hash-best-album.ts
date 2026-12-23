@@ -46,6 +46,162 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "장르별 총 재생 수 순으로 장르를 나열하고, 각 장르 내 재생 수 내림차순·인덱스 오름차순 상위 최대 2곡의 고유 번호를 반환합니다. (엔지니어링 스펙으로 재구성했으며 원문은 하단 프로그래머스 링크를 참고하세요.)",
+    specSummary: {
+      goal: "장르 총 재생 수 순으로 각 장르 상위 최대 2곡의 고유 번호 반환",
+      input: "genres (장르 문자열 배열), plays (재생 수 정수 배열), 길이 N",
+      output: "수록 기준대로 선별·정렬된 곡 고유 번호 int 배열",
+      keyConstraints: [
+        "1 ≤ N ≤ 10,000",
+        "장르 수 G < 100",
+        "장르별 최대 2곡",
+        "동점 시 낮은 인덱스 우선",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 10,000, G < 100",
+      budget: "약 10⁵ 연산 이내",
+      targetComplexity: "O(N + G log G)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "1곡만 속한 장르",
+        sampleInput: '["jazz", "rock", "jazz"] / [100, 500, 200]',
+        handling: "2위 슬롯이 -1이면 1곡([1])만 수록해 IndexOutOfBounds 방지",
+      },
+      {
+        caseName: "동일 재생 수 타이브레이킹",
+        sampleInput: '["pop", "pop", "pop"] / [300, 300, 300]',
+        handling: "인덱스 오름차순 순회 + 엄격 부등호(p > bestPlay)로 앞 번호 [0, 1] 보존",
+      },
+      {
+        caseName: "N = 1 최소 입력",
+        sampleInput: '["edm"] / [42]',
+        handling: "단일 장르 1곡만 처리 후 [0] 반환",
+      },
+      {
+        caseName: "대규모 재생 수 총합",
+        sampleInput: "곡 수 10,000 · 합산 > 2³¹ − 1 확장 시",
+        handling: "실무 확장 시 장르 총합 누적 Map은 long 타입 권장",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "수집 1/5 · i=0 (classic, 500)",
+        arrayTitle: "genres / plays 단일 패스 수집",
+        items: [
+          { value: "0:classic(500)", state: "active" },
+          { value: "1:pop(600)", state: "idle" },
+          { value: "2:classic(150)", state: "idle" },
+          { value: "3:classic(800)", state: "idle" },
+          { value: "4:pop(2500)", state: "idle" },
+        ],
+        mapState: [{ key: "classic", count: 500, delta: "inc" }],
+        note: "classic 총합 500 등록 · Top-2 = [0(500)]",
+      },
+      {
+        step: 2,
+        label: "수집 2/5 · i=1 (pop, 600)",
+        arrayTitle: "genres / plays 단일 패스 수집",
+        items: [
+          { value: "0:classic(500)", state: "done" },
+          { value: "1:pop(600)", state: "active" },
+          { value: "2:classic(150)", state: "idle" },
+          { value: "3:classic(800)", state: "idle" },
+          { value: "4:pop(2500)", state: "idle" },
+        ],
+        mapState: [
+          { key: "classic", count: 500 },
+          { key: "pop", count: 600, delta: "inc" },
+        ],
+        note: "pop 총합 600 등록 · Top-2 = [1(600)]",
+      },
+      {
+        step: 3,
+        label: "수집 3/5 · i=2 (classic, 150)",
+        arrayTitle: "genres / plays 단일 패스 수집",
+        items: [
+          { value: "0:classic(500)", state: "done" },
+          { value: "1:pop(600)", state: "done" },
+          { value: "2:classic(150)", state: "active" },
+          { value: "3:classic(800)", state: "idle" },
+          { value: "4:pop(2500)", state: "idle" },
+        ],
+        mapState: [
+          { key: "classic", count: 650, delta: "inc" },
+          { key: "pop", count: 600 },
+        ],
+        note: "classic 총합 650 · 2위 슬롯에 곡 2(150) 배치",
+      },
+      {
+        step: 4,
+        label: "수집 4/5 · i=3 (classic, 800)",
+        arrayTitle: "genres / plays 단일 패스 수집",
+        items: [
+          { value: "0:classic(500)", state: "done" },
+          { value: "1:pop(600)", state: "done" },
+          { value: "2:classic(150)", state: "missing" },
+          { value: "3:classic(800)", state: "active" },
+          { value: "4:pop(2500)", state: "idle" },
+        ],
+        mapState: [
+          { key: "classic", count: 1450, delta: "inc" },
+          { key: "pop", count: 600 },
+        ],
+        note: "800 > 500 → 곡 3이 1위, 곡 0이 2위로 밀리며 곡 2 탈락",
+      },
+      {
+        step: 5,
+        label: "수집 5/5 · i=4 (pop, 2500)",
+        arrayTitle: "genres / plays 단일 패스 수집",
+        items: [
+          { value: "0:classic(500)", state: "done" },
+          { value: "1:pop(600)", state: "done" },
+          { value: "2:classic(150)", state: "missing" },
+          { value: "3:classic(800)", state: "done" },
+          { value: "4:pop(2500)", state: "active" },
+        ],
+        mapState: [
+          { key: "classic", count: 1450 },
+          { key: "pop", count: 3100, delta: "inc" },
+        ],
+        note: "2500 > 600 → pop Top-2 = [4(2500), 1(600)] 갱신",
+      },
+      {
+        step: 6,
+        label: "장르 정렬 · pop(3100) → classic(1450)",
+        arrayTitle: "장르 총합 내림차순 정렬",
+        items: [
+          { value: "4:pop(2500)", state: "active" },
+          { value: "1:pop(600)", state: "active" },
+          { value: "3:classic(800)", state: "idle" },
+          { value: "0:classic(500)", state: "idle" },
+          { value: "2:classic(150)", state: "missing" },
+        ],
+        mapState: [
+          { key: "pop (1위 장르)", count: 3100, delta: "remain" },
+          { key: "classic (2위 장르)", count: 1450, delta: "remain" },
+        ],
+        note: "총 재생 수 3100인 pop부터 Top-2 슬롯 추출 개시",
+      },
+      {
+        step: 7,
+        label: "결과 반환 · [4, 1, 3, 0]",
+        arrayTitle: "최종 수록 순서 (총 4곡)",
+        items: [
+          { value: "4:pop(2500)", state: "done" },
+          { value: "1:pop(600)", state: "done" },
+          { value: "3:classic(800)", state: "done" },
+          { value: "0:classic(500)", state: "done" },
+          { value: "2:classic(150)", state: "missing" },
+        ],
+        mapState: [
+          { key: "수록 곡 수", count: 4, delta: "remain" },
+          { key: "제외 곡 수", count: 1, delta: "zero" },
+        ],
+        note: "pop [4, 1] + classic [3, 0] 결합해 [4, 1, 3, 0] 반환",
+      },
+    ],
     signature: {
       java: "int[] solution(String[] genres, int[] plays)",
       python: "def solution(genres: list[str], plays: list[int]) -> list[int]:",
@@ -121,11 +277,27 @@ export const problem: AlgorithmProblemDetail = {
         "먼저 HashMap으로 장르별 총 재생 수를 구해 정렬한 뒤, 각 장르마다 전체 plays 배열을 처음부터 끝까지 훑으며 해당 장르의 1등·2등 곡을 찾습니다.",
       interviewScript:
         "가장 단순하게는 장르별 총 재생 수만 Map으로 모아 정렬한 뒤, 정렬된 장르마다 원래 배열을 다시 순회하며 1·2등을 뽑는 O(G·N) 방법이 있습니다. 장르 수가 G < 100이라 N=10,000에서는 통과할 수도 있지만, G가 커지면 최악 O(N²)으로 퇴화하므로 한 번의 순회로 장르별 곡 정보까지 같이 모으겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "정렬된 장르마다 전체 배열을 반복 스캔해 G가 커지면 O(N²)로 퇴화.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "단일 패스 순회에서 장르별 총합과 곡 후보를 동시에 집계해 재스캔 제거.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(G·N + G log G)라 G가 N에 비례할 경우 시간 초과 위험.",
+        },
+      ],
       pros: [
-        "곡 목록 List 객체들을 장르별로 생성할 필요가 없음",
+        "힙 할당 절감: 장르별 곡 목록 List 객체를 생성하지 않음",
+        "간단한 구조: 총합 Map 하나만으로 Top-2 탐색 가능",
       ],
       cons: [
-        "G가 N에 비례해 커지는 입력에서 O(N²)로 퇴화",
+        "퇴화 위험: G가 커지는 입력에서 O(G·N) → O(N²)로 급증",
+        "중복 스캔: 이미 확인한 타 장르 원소를 G번 반복 검사",
       ],
       snippetLang: "java",
       snippetCode: `// Baseline: 정렬된 장르마다 전체 배열을 재스캔 O(G * N)
@@ -148,11 +320,27 @@ for (String g : orderedGenres) {
         "HashMap에 장르별 총합과 곡 리스트(plays, index)를 모은 뒤, 장르 정렬 후 각 장르의 곡 리스트를 (재생 수 내림차순, 인덱스 오름차순)으로 정렬해 최대 2개를 꺼냅니다.",
       interviewScript:
         "1차 개선으로는 한 번의 순회로 장르별 총합 Map과 장르별 곡 리스트 Map을 동시에 채운 뒤, 장르를 총합 내림차순으로 정렬하고 각 장르의 곡 리스트를 다중 기준 Comparator로 정렬해 상위 2개씩 뽑겠습니다. 가독성이 매우 좋고 안정적이지만, 곡이 1만 개일 때 각 장르마다 상위 2개만 필요한데도 전체를 정렬하고 List<int[]>를 전부 할당한다는 점을 한 단계 더 최적화할 수 있습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "장르당 2곡만 필요한데 모든 곡을 List에 힙 할당하고 전체 정렬 수행.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "곡 리스트 대신 장르별 1·2위 고정 슬롯만 유지해 정렬과 N개 객체 할당 제거.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N + G log G)를 O(N + G log G)로 낮춰 실측 3.4x~3.7x 가속.",
+        },
+      ],
       pros: [
-        "로직이 명쾌하고 추후 '장르별 상위 K곡'으로 K가 커져도 slice 개수만 바꾸면 즉시 대응",
+        "Top-K 확장성: 수록 곡 수가 2에서 K로 늘어나도 slice 크기만 수정",
+        "명쾌한 가독성: 다중 기준 Comparator로 우선순위가 직관적",
       ],
       cons: [
-        "N개의 곡 객체를 모두 리스트에 힙 할당하고 전체 정렬 O(N log N) 수행",
+        "과도한 정렬 비용: 상위 2곡만 필요한데 O(N log N) 전체 정렬 수행",
+        "GC 압력 증가: N개 곡마다 int[]·튜플 객체를 힙에 할당",
       ],
       snippetLang: "java",
       snippetCode: `list.sort((a, b) -> a[0] != b[0]
@@ -173,13 +361,27 @@ for (int i = 0; i < Math.min(2, list.size()); i++) {
         "각 장르에 대해 모든 곡을 저장하지 않고 `int[4] { id1, play1, id2, play2 }` 고정 슬롯만 유지합니다. 0→N-1 순회 중 `p > play1`이면 기존 1등을 2등으로 밀고 갱신하며, `p > play2`이면 2등만 갱신합니다.",
       interviewScript:
         "각 장르에서 필요한 건 결국 상위 2곡뿐이므로, 곡 리스트를 아예 만들지 않고 장르당 1위·2위 슬롯 2개만 유지하겠습니다. 인덱스 0부터 오름차순으로 순회하므로, 동점일 때는 기존 앞 인덱스를 유지하기 위해 엄격 부등호(p > bestPlay)로만 갱신하면 타이브레이킹 규칙까지 자동으로 만족합니다. 덕분에 곡 수 N에 비례한 힙 할당과 정렬을 완전히 없애고 Java 워밍업 후 실측 기준 전체 정렬 대비 3.42배, Python 기준 3.70배 더 빠르게 동작합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Top-K가 2보다 커지면 고정 슬롯 대신 크기 K 최소 힙으로 구조 전환 필요.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "인덱스 순회 + 엄격 부등호(p > best)로 동점 규칙까지 만족하는 int[4] Top-2 슬롯 유지.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N + G log G) 시간 · O(G) 공간으로 Java 3.42x(0.36ms), Python 3.70x(1.72ms) 가속.",
+        },
+      ],
       pros: [
-        "이론적 복잡도 O(N + G log G)로 곡 정렬 제거",
-        "메모리 사용량이 N이 아닌 장르 수 O(G)로 고정(1만 곡이어도 int[4] 99개만 할당)",
-        "Java 실측 중앙값 0.36 ms vs 1.24 ms (3.42x), Python 1.72 ms vs 6.37 ms (3.70x)",
+        "정렬 비용 제거: O(N + G log G)로 Java 3.42x(0.36ms), Python 3.70x(1.72ms) 빠름",
+        "고정 메모리 O(G): 1만 곡이어도 장르 수(<100)만큼의 int[4]만 할당",
       ],
       cons: [
-        "장르별 추출 개수 K가 2에서 동적으로 커지는 요구사항에는 고정 변수 대신 크기 K 최소 힙이 필요",
+        "K 고정 한계: 수록 곡 수 K가 커지면 고정 변수 대신 크기 K 최소 힙 필요",
+        "인덱스 순서 의존: 동점 타이브레이킹이 0→N-1 순회 순서에 암묵적으로 의존",
       ],
       snippetLang: "java",
       snippetCode: `// best = { id1, play1, id2, play2 }
@@ -506,8 +708,8 @@ public class Solution {
         "K개 추출 후 결과 반환 시 역순(내림차순)으로 꺼내야 함",
       ],
       answerScript:
-        "K가 2보다 크고 장르당 곡 수 M이 수십만 건으로 커진다면, 장르마다 크기 K의 최소 힙(PriorityQueue)을 유지하겠습니다. 이때 힙에서 가장 먼저 버려져야 할 원소는 '재생 수가 가장 적고, 같다면 고유 번호가 가장 큰 곡'이므로 힙 Comparator를 최종 정렬의 정반대로 설정합니다. 힙 크기가 K를 초과할 때마다 poll()하면 O(M log K) 시간과 O(K) 공간만으로 상위 K곡을 유지할 수 있습니다.",
-      tradeoffNote: "K=2일 때는 힙 연산 오버헤드보다 조건문 2개(Top-2 슬롯)가 압도적으로 빠르고 단순합니다.",
+        "장르당 크기 K의 최소 힙(PriorityQueue)을 유지해 O(M log K)로 처리합니다. 힙 루트에 가장 약한 후보를 두기 위해 Comparator를 '재생 수 오름차순·고유 번호 내림차순'으로 뒤집고, 크기가 K를 넘을 때마다 poll()한 뒤 최종 역순으로 꺼냅니다.",
+      tradeoffNote: "K=2처럼 작은 고정 상수에서는 힙 연산 오버헤드보다 조건문 2개(Top-2 슬롯)가 압도적으로 빠르고 간결합니다.",
     },
     {
       id: "fu-2-genre-tie",
@@ -521,8 +723,8 @@ public class Solution {
         "Java에서 총합이 int 범위를 넘을 수 있는 대용량 스트림이면 totals Map의 값 타입을 Long으로 선언해 Integer 오버플로 방지",
       ],
       answerScript:
-        "장르 총합이 같을 수 있다면 HashMap 키 순회 순서에 따라 정렬 결과가 흔들리지 않도록 즉시 2차 정렬 기준을 확정하겠습니다. 예를 들어 '장르명 사전순 오름차순'이나 '장르 내 최고 인기곡 재생 수 우선' 같은 기준을 Comparator의 thenComparing으로 추가하고, 동시에 총 재생 수 합계도 int 오버플로를 막기 위해 Long으로 승격하겠습니다.",
-      tradeoffNote: "프로덕션 랭킹 API에서는 타이브레이커가 없으면 페이지네이션이나 캐시 무효화 시 순위가 뒤바뀌는 버그로 직결됩니다.",
+        "HashMap 키 순회 순서에 의존한 비결정적 정렬을 막기 위해 2차 정렬 기준(예: 장르명 사전순 또는 최고 재생 곡 우선)을 Comparator의 thenComparing으로 명시합니다. 대용량 스트림에서는 총합 오버플로를 막기 위해 totals 값을 Long으로 승격합니다.",
+      tradeoffNote: "실무 랭킹 API에서 타이브레이커가 누락되면 페이지네이션이나 캐시 갱신 시 순위가 흔들리는 버그로 이어집니다.",
     },
     {
       id: "fu-3-realtime-ranking",
@@ -536,8 +738,8 @@ public class Solution {
         "읽기 API는 ZREVRANGE 0 1로 각 장르 Top-2를 O(log M + 2)에 즉시 조회(필요 시 단기 캐싱)",
       ],
       answerScript:
-        "실시간 스트리밍 환경이라면 매 요청마다 전체 곡을 스캔할 수 없으므로 Redis Sorted Set(ZSET)을 활용하겠습니다. 장르 총합용 ZSET 1개와 장르별 곡 랭킹 ZSET을 두고 재생 이벤트마다 ZINCRBY를 호출합니다. 특히 '동점 시 고유 번호 오름차순' 규칙은 Redis score의 소수부나 하위 비트에 `(MAX_ID - songId)`를 인코딩하면 ZREVRANGE 0 1 호출만으로 2차 정렬 조건까지 완벽히 처리할 수 있습니다.",
-      tradeoffNote: "IEEE 754 double(53비트 정밀도) 한계 때문에 복합 스코어 인코딩 시 최대 재생 수 + 곡 ID 비트 폭 합이 53비트를 넘지 않도록 검증해야 한다는 점까지 짚으면 시니어급 답변이 됩니다.",
+        "장르 총합 ZSET과 장르별 곡 랭킹 ZSET을 두고 재생 이벤트마다 ZINCRBY로 O(log M) 갱신합니다. 동점 시 낮은 곡 ID 우선 규칙은 score에 `(MAX_ID - songId)`를 하위 정밀도로 인코딩하면 ZREVRANGE 0 1만으로 즉시 조회됩니다.",
+      tradeoffNote: "Redis double(IEEE 754 53비트) 정밀도 한계 때문에 복합 스코어 인코딩 시 재생 수와 곡 ID 비트 폭 합이 53비트를 넘지 않아야 합니다.",
     },
   ],
 };

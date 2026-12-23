@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 11,
   preWatchSummary:
     "외부에 공개할 서비스가 20개라고 해서 `LoadBalancer`를 20개 만들면 비용과 공인 IP 관리가 감당되지 않습니다. `Ingress`는 건물 로비의 층별 안내판입니다. 단 하나의 외부 진입점 뒤에서 도메인(`api.example.com`)과 URL 경로(`/users`, `/orders`)를 보고 내부 `ClusterIP` `Service`로 트래픽을 나눕니다. 가장 중요한 점은 **`Ingress`만 만든다고 트래픽이 흐르지 않는다**는 것입니다. 클러스터에 설치된 `Ingress Controller`(NGINX, Traefik 등)가 `spec.ingressClassName`을 보고 실제 중계 설정을 바꿉니다. 또한 `Ingress`의 목적지에는 `Pod`가 아니라 **`Service` 이름과 `Service`의 `port`**를 적어야 합니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "`Ingress`는 호스트·경로 규칙표이고 `Ingress Controller`가 실제 프록시입니다. `spec.ingressClassName`이 맞아야 동작합니다.",
+    },
+    {
+      label: "라우팅 규칙",
+      text: "`Prefix`는 `/` 경계 단위로 비교하고 `Exact`는 끝까지 일치해야 합니다. `TLS` 복호화와 `rewrite-target`도 앞단에서 처리합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "백엔드 포트는 `Service.spec.ports[*].port`와 맞추고, `kubectl create ingress --rule`로 YAML을 빠르게 뽑습니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "ingress-vs-ingress-controller",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "클러스터에 `Ingress` 규칙만 만들고 실제 프록시(`Ingress Controller`)나 `ingressClassName`이 빠지면 외부 트래픽이 전혀 라우팅되지 않습니다.",
       howItWorks: [
-        "`Ingress Controller` `Pod`가 API 서버에서 자신의 `ingressClassName`과 맞는 `Ingress`를 감시합니다.",
-        "규칙이 변경되면 컨트롤러가 내부 프록시(NGINX 등) 라우팅 설정을 즉시 다시 로드합니다.",
-        "요청이 들어오면 백엔드 `Service`의 `EndpointSlice`에서 `Ready` `Pod` IP를 꺼내 직접 전달합니다.",
+        "1단계 — 규칙 감시 (Ingress Controller): API 서버에서 자신의 `ingressClassName`과 맞는 `Ingress`를 감시합니다.",
+        "2단계 — 설정 재로드 (Proxy Engine): 규칙이 변경되면 내부 프록시(NGINX 등) 라우팅 설정을 즉시 다시 로드합니다.",
+        "3단계 — 백엔드 전달 (Ingress Controller): 요청이 들어오면 `Service`의 `EndpointSlice`에서 `Ready` `Pod` IP를 꺼내 직접 전달합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -53,9 +67,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "단순 문자열 접두사로 비교하면 `/app` 규칙이 의도치 않게 `/apple` 요청까지 가로채 엉뚱한 서비스로 빠지는 오작동이 납니다.",
       howItWorks: [
-        "컨트롤러가 요청 URL 경로를 `rules[*].http.paths[*].path`와 `pathType` 기준으로 대조합니다.",
-        "`Prefix`는 `/` 조각 단위로, `Exact`는 끝 슬래시까지 100% 일치할 때만 통과시킵니다.",
-        "여러 규칙이 겹치면 가장 긴 경로가 이기며, 길이가 같을 때는 `Exact`가 `Prefix`보다 우선합니다.",
+        "1단계 — 경로 대조 (Ingress Controller): 요청 URL 경로를 `rules[*].http.paths[*].path`와 `pathType` 기준으로 대조합니다.",
+        "2단계 — 경계 판정 (Prefix · Exact): `Prefix`는 `/` 조각 단위로, `Exact`는 끝 슬래시까지 100% 일치할 때만 통과시킵니다.",
+        "3단계 — 우선순위 적용 (Routing Engine): 여러 규칙이 겹치면 가장 긴 경로가 이기며, 길이가 같을 때는 `Exact`가 `Prefix`보다 우선합니다.",
       ],
       comparison: {
         title: "`Prefix` vs `Exact` 매칭 결과 예시 (`path: /api` 기준)",
@@ -79,9 +93,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "도메인이나 경로마다 `LoadBalancer`를 따로 두면 공인 IP 비용이 급증하고, 규칙에 없는 요청은 그대로 에러로 노출됩니다.",
       howItWorks: [
-        "요청이 진입하면 컨트롤러가 HTTP `Host` 헤더를 `rules[*].host`(단일 와일드카드 포함)와 비교합니다.",
-        "일치하는 호스트 아래 `http.paths` 배열을 평가해 각 내부 `Service`로 팬아웃합니다.",
-        "어떤 `rules`에도 맞지 않는 요청은 `spec.defaultBackend`에 지정한 폴백 `Service`로 넘깁니다.",
+        "1단계 — 호스트 판별 (Ingress Controller): HTTP `Host` 헤더를 `rules[*].host`(단일 와일드카드 포함)와 비교합니다.",
+        "2단계 — 경로 분기 (HTTP Paths): 일치하는 호스트 아래 `http.paths` 배열을 평가해 각 내부 `Service`로 팬아웃합니다.",
+        "3단계 — 폴백 처리 (defaultBackend): 어떤 `rules`에도 맞지 않는 요청은 `spec.defaultBackend`에 지정한 폴백 `Service`로 넘깁니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -107,9 +121,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "앱은 `/`만 처리하는데 `/pay`를 그대로 넘기면 404 에러가 나고, 각 서비스에 인증서를 개별 배포하면 갱신 누락 장애가 잦습니다.",
       howItWorks: [
-        "클라이언트가 HTTPS(443)로 접속하면 컨트롤러가 같은 네임스페이스의 TLS `Secret`으로 복호화합니다.",
-        "`rewrite-target` 어노테이션이 있으면 백엔드 앱 경로에 맞게 URL(예: `/pay` → `/`)을 재작성합니다.",
-        "암호가 풀리고 경로가 정리된 HTTP 요청을 내부 `Service`로 전달합니다.",
+        "1단계 — TLS 종료 (Ingress Controller): HTTPS(443) 접속 시 같은 네임스페이스의 TLS `Secret`으로 복호화합니다.",
+        "2단계 — 경로 재작성 (Annotations): `rewrite-target` 어노테이션이 있으면 백엔드 앱 경로에 맞게 URL(예: `/pay` → `/`)을 재작성합니다.",
+        "3단계 — 내부 중계 (Backend Service): 암호가 풀리고 경로가 정리된 HTTP 요청을 내부 `Service`로 전달합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -151,6 +165,32 @@ export const topic: K8sTopicDetail = {
   class Fallback warn`,
   diagramCaption:
     "클라이언트의 HTTPS 요청은 Ingress Controller에서 인증서로 복호화된 뒤 호스트와 경로 규칙에 따라 내부 ClusterIP Service로 분기됩니다.",
+  triageTable: [
+    {
+      symptom: "`ADDRESS` 비어 있음 / 무반응",
+      stage: "IngressClass 매칭",
+      command: "kubectl get ingress,ingressclass",
+      cause: "`spec.ingressClassName` 누락·오타 또는 기본(`default`) `IngressClass` 미지정",
+    },
+    {
+      symptom: "`404 Not Found` 반환",
+      stage: "URL 경로 전달",
+      command: "kubectl describe ingress <name>",
+      cause: "`rewrite-target` 누락으로 `/pay` 등이 그대로 전달되거나 `Host` 헤더가 불일치",
+    },
+    {
+      symptom: "`502 Bad Gateway` / `503`",
+      stage: "백엔드 Service 연결",
+      command: "kubectl get svc,ep -n <ns>",
+      cause: "`backend.service.port.number`를 `containerPort`로 적었거나 `Endpoints`가 `<none>`",
+    },
+    {
+      symptom: "TLS 인증서 불일치 / 복호화 실패",
+      stage: "HTTPS 핸드셰이크",
+      command: "kubectl get secret <tls-secret> -n <ns>",
+      cause: "TLS `Secret` 이름 오타, 다른 네임스페이스 배치, 또는 `hosts` 도메인 불일치",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. `kubectl create ingress` 명령형 생성 문법",
@@ -187,6 +227,20 @@ export const topic: K8sTopicDetail = {
       description:
         "먼저 클러스터의 `IngressClass` 이름을 확인하고 `--rule` 옵션으로 `Prefix`·`Exact`·TLS가 포함된 YAML을 즉시 뽑습니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl get ingressclass",
+          note: "`spec.ingressClassName`에 넣을 클러스터 컨트롤러 클래스 조회",
+        },
+        {
+          token: "create secret tls",
+          note: "인증서와 개인키로 `kubernetes.io/tls` 타입 `Secret` 생성",
+        },
+        {
+          token: '--rule="app.example.com/web*=web-svc:80,tls=app-tls"',
+          note: "경로 뒤 `*`로 `Prefix`를 지정하고 TLS 설정까지 한 번에 추출",
+        },
+      ],
       code: `# 1. 클러스터에 등록된 IngressClass 이름 확인 (예: nginx)
 kubectl get ingressclass
 
@@ -205,6 +259,20 @@ kubectl create ingress app-ingress --class=nginx \\
       description:
         "`/pay`로 들어온 요청을 백엔드 `pay-svc:80`의 `/`로 바꿔 보내고 TLS 인증서를 연결한 표준 매니페스트입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "rewrite-target: /",
+          note: "외부 `/pay` 경로를 백엔드 앱의 루트(`/`) 경로로 바꿔 전달",
+        },
+        {
+          token: "ingressClassName: nginx",
+          note: "규칙을 처리할 `Ingress Controller` 클래스 명시",
+        },
+        {
+          token: "pathType: Prefix",
+          note: "`networking.k8s.io/v1`에서 모든 `paths` 항목에 필수 지정",
+        },
+      ],
       code: `apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -242,6 +310,20 @@ spec:
       description:
         "DNS 설정을 바꾸지 않고도 `curl -H \"Host: ...\"`나 `--resolve` 옵션으로 `Ingress` 동작을 바로 확인합니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl describe ingress",
+          note: "백엔드 `Service` 연결 상태와 `Endpoints` 매칭 요약 확인",
+        },
+        {
+          token: '-H "Host: shop.example.com"',
+          note: "DNS 수정 없이 가상 호스트 라우팅 규칙을 직접 테스트",
+        },
+        {
+          token: "--resolve shop.example.com:443",
+          note: "TLS SNI 도메인을 유지한 채 특정 Ingress IP로 HTTPS 검증",
+        },
+      ],
       code: `# 1. Ingress에 ADDRESS가 할당되었는지 및 규칙 요약 확인
 kubectl get ingress shop-ingress
 kubectl describe ingress shop-ingress

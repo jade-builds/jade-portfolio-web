@@ -45,6 +45,126 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "큐에서 더 높은 중요도가 있으면 재삽입하고 없으면 실행하는 스케줄러에서 목표 인덱스 프로세스의 실행 순번(1-indexed)을 반환합니다. (엔지니어링 스펙으로 재구성했으며 원문은 하단 프로그래머스 링크를 참고하세요.)",
+    specSummary: {
+      goal: "우선순위 회전 큐에서 초기 인덱스 location 프로세스의 실행 순번(1-indexed) 계산",
+      input: "priorities (1~9 정수 배열, 1 ≤ N ≤ 100), location (0 ≤ loc < N)",
+      output: "해당 프로세스가 실행되는 1부터 시작하는 순번 int",
+      keyConstraints: [
+        "1 ≤ N ≤ 100",
+        "중요도 1 ≤ p ≤ 9",
+        "동점 시 (p, idx) 식별",
+        "1-indexed 반환",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 100, 중요도 1~9",
+      budget: "매 회전 큐 스캔 제거",
+      targetComplexity: "O(1) 최댓값 판별 (counts[10])",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "최소 입력 N=1",
+        sampleInput: "priorities=[5], location=0",
+        handling: "초기 curMax=5 일치로 즉시 실행 후 1-indexed 결과 1 반환",
+      },
+      {
+        caseName: "전원 동일 중요도",
+        sampleInput: "[3, 3, 3, 3], location=3",
+        handling: "재삽입 없이 FIFO 순서대로 실행되어 인덱스 3은 4 반환",
+      },
+      {
+        caseName: "오름차순 최악 회전",
+        sampleInput: "[1, 2, 3, 4, 5], location=0",
+        handling: "역순 실행(5→4→3→2→1)으로 회전 최대 발생, 인덱스 0은 5 반환",
+      },
+      {
+        caseName: "동일 중요도 다수 식별",
+        sampleInput: "[1, 1, 9, 1, 1, 1], loc=0",
+        handling: "(중요도, 초기인덱스) 쌍으로 큐에 적재해 목표 1만 정확히 추적",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "초기화 · counts[10] 집계 & curMax = 3",
+        arrayTitle: "대기 큐 [(2,0), (1,1), (3,2), (2,3)] (target=2)",
+        items: [
+          { value: "2 (idx=0)", state: "idle" },
+          { value: "1 (idx=1)", state: "idle" },
+          { value: "3 (idx=2)", state: "idle" },
+          { value: "2 (idx=3)", state: "idle" },
+        ],
+        mapState: [
+          { key: "curMax", count: 3 },
+          { key: "counts[3]", count: 1 },
+          { key: "counts[2]", count: 2 },
+          { key: "counts[1]", count: 1 },
+        ],
+        note: "중요도 빈도 집계 후 최고 중요도 curMax = 3 설정",
+      },
+      {
+        step: 2,
+        label: "회전 1 · poll (2,0) < curMax(3) → 재삽입",
+        arrayTitle: "대기 큐 회전 후 [(1,1), (3,2), (2,3), (2,0)]",
+        items: [
+          { value: "1 (idx=1)", state: "idle" },
+          { value: "3 (idx=2)", state: "idle" },
+          { value: "2 (idx=3)", state: "idle" },
+          { value: "2 (idx=0)", state: "active" },
+        ],
+        mapState: [
+          { key: "curMax", count: 3 },
+          { key: "order", count: 0, delta: "zero" },
+        ],
+        note: "2 < curMax(3)이므로 실행 불가 → (2,0)을 큐 맨 뒤로 이동",
+      },
+      {
+        step: 3,
+        label: "회전 2 · poll (1,1) < curMax(3) → 재삽입",
+        arrayTitle: "대기 큐 회전 후 [(3,2), (2,3), (2,0), (1,1)]",
+        items: [
+          { value: "3 (idx=2)", state: "idle" },
+          { value: "2 (idx=3)", state: "idle" },
+          { value: "2 (idx=0)", state: "idle" },
+          { value: "1 (idx=1)", state: "active" },
+        ],
+        mapState: [
+          { key: "curMax", count: 3 },
+          { key: "order", count: 0, delta: "zero" },
+        ],
+        note: "1 < curMax(3)이므로 실행 불가 → (1,1)을 큐 맨 뒤로 이동",
+      },
+      {
+        step: 4,
+        label: "실행 · poll (3,2) == curMax(3)",
+        arrayTitle: "맨 앞 (3,2) 실행 처리",
+        items: [
+          { value: "3 (idx=2)", state: "active" },
+          { value: "2 (idx=3)", state: "idle" },
+          { value: "2 (idx=0)", state: "idle" },
+          { value: "1 (idx=1)", state: "idle" },
+        ],
+        mapState: [
+          { key: "curMax", count: 3 },
+          { key: "counts[3]", count: 0, delta: "dec" },
+          { key: "order", count: 1, delta: "inc" },
+        ],
+        note: "현재 최고 중요도 3과 일치 → 1번째로 실행 확정 (order = 1)",
+      },
+      {
+        step: 5,
+        label: "목표 확인 · idx(2) == location(2) → 1 반환",
+        arrayTitle: "실행 확정 결과 (order = 1)",
+        items: [
+          { value: "3 (idx=2)", state: "missing" },
+          { value: "2 (idx=3)", state: "idle" },
+          { value: "2 (idx=0)", state: "idle" },
+          { value: "1 (idx=1)", state: "idle" },
+        ],
+        mapState: [{ key: "return order", count: 1, delta: "remain" }],
+        note: "목표 프로세스(idx=2)가 실행되었으므로 즉시 1 반환",
+      },
+    ],
     signature: {
       java: "int solution(int[] priorities, int location)",
       python: "def solution(priorities: list[int], location: int) -> int:",
@@ -105,11 +225,25 @@ export const problem: AlgorithmProblemDetail = {
         "큐에서 `(p, idx)`를 꺼낸 뒤 남은 큐를 처음부터 끝까지 순회해 `other > p`가 있으면 다시 맨 뒤에 넣고, 없으면 실행 카운트를 증가시킵니다.",
       interviewScript:
         "가장 직관적인 기준선은 큐에서 `(중요도, 초기인덱스)`를 꺼낼 때마다 남은 큐 전체를 순회해 더 높은 중요도가 있는지 확인하는 것입니다. N ≤ 100이라 통과는 하지만 매 회전마다 O(N) 스캔이 중복 발생합니다. 이 '현재 최댓값 확인' 비용을 O(1)로 줄여보겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "매 회전마다 남은 큐 전체를 스캔해 Java 6.34배, Python 7.05배 느림.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "전체 큐 선형 스캔 대신 최대 힙이나 빈도 배열로 최고 중요도를 O(1) 조회.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²) 비교 발생 → N ≤ 100 기준선(Oracle)으로만 사용.",
+        },
+      ],
       pros: [
-        "추가 자료구조 없이 규칙을 그대로 옮긴 코드",
+        "직관적 모사: 추가 자료구조 없이 스케줄러 규칙을 그대로 구현",
       ],
       cons: [
-        "매 회전마다 큐 전체를 반복 탐색(실측 기준 Java 6.34배, Python 7.05배 느림)",
+        "중복 탐색: 매 회전 큐 전체 스캔으로 Java 6.34x, Python 7.05x 느림",
       ],
       snippetLang: "java",
       snippetCode: `while (!q.isEmpty()) {
@@ -133,11 +267,25 @@ export const problem: AlgorithmProblemDetail = {
         "중요도들을 최대 힙(또는 내림차순 정렬 배열)에 따로 관리해 현재 남은 프로세스 중 최고 중요도를 O(1)에 확인하고, 실행될 때만 힙에서 pop합니다.",
       interviewScript:
         "중요도 값이 임의의 큰 정수(10^9 등)로 확장될 수 있다면 최대 힙(PriorityQueue)이나 내림차순 정렬 배열 포인터를 둬서 현재 최고 중요도를 `heap.peek()`으로 O(1)에 조회할 수 있습니다. 실행할 때만 `heap.poll()`을 하므로 불필요한 전체 큐 스캔이 사라집니다. 다만 이 문제는 중요도가 1~9로 고정되어 있으므로 힙조차 필요 없이 길이 10 배열로 더 단순화할 수 있습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "중요도가 1~9 고정 범위일 때는 힙 연산 O(log N)이 불필요한 오버헤드.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "최대 힙 top으로 현재 최고 중요도를 O(1) 확인하고 실행 시에만 pop.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N) 최댓값 관리 · Python 기준 전체 스캔 대비 4.97x 빠름.",
+        },
+      ],
       pros: [
-        "중요도 값 범위가 무제한일 때도 적용 가능한 범용 최적화(Python 실측 scan 대비 4.97x 빠름)",
+        "범용 최적화: 중요도가 10⁹로 넓어져도 동작(Python scan 대비 4.97x)",
       ],
       cons: [
-        "1~9 고정 범위에서는 힙 연산 O(log N)이 불필요한 오버헤드",
+        "불필요한 로그 비용: 1~9 제한에선 counts[10]보다 1.42x 느림",
       ],
       snippetLang: "python",
       snippetCode: `max_heap = [-p for p in priorities]
@@ -163,12 +311,26 @@ while q:
         "중요도별 개수 `counts[1..9]`를 미리 세고 `curMax`를 가장 높은 비어있지 않은 중요도로 둡니다. 큐의 front가 `curMax`보다 작으면 즉시 재삽입하고, 같으면 실행 후 `counts[curMax]--`하여 0이 되었을 때만 `curMax`를 내립니다.",
       interviewScript:
         "중요도가 1부터 9까지 총 9가지뿐이므로 힙 대신 `int[10] counts` 배열로 각 중요도의 남은 개수를 관리하겠습니다. 현재 최고 중요도 `curMax`는 전체 실행 과정에서 최대 9번만 감소하므로 최댓값 조회·갱신 총비용은 O(9) = O(1)입니다. 실측상 전체 스캔 대비 Java 6.34배, Python 7.05배 빠르게 동작합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N=100,000으로 커지면 큐 자체를 회전시키는 횟수가 최악 O(N²) 가능.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "int[10] 빈도 배열과 curMax 포인터로 힙 없이 O(1) 최댓값 판별.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "curMax 감소 총 9회(O(1)) · Java 0.0416 ms(6.34x), Python 0.0337 ms(7.05x).",
+        },
+      ],
       pros: [
-        "힙 할당 없이 원시 `int[10]` 배열만으로 현재 최고 중요도 O(1) 판별",
-        "Java 0.0416 ms (scan 대비 6.34x), Python 0.0337 ms (scan 대비 7.05x)",
+        "무힙 최고속: int[10] 배열만으로 Java 6.34x, Python 7.05x 가속",
+        "상수 최댓값 갱신: curMax가 전체 실행 중 최대 9회만 감소",
       ],
       cons: [
-        "큐 자체를 회전시키는 시뮬레이션 구조상 10만 건 이상에서는 오름차순 입력 시 회전 횟수가 여전히 O(N²)가 될 수 있음(후속 질문에서 9단계 점프 O(N) 최적화 논의)",
+        "대규모 회전: N=100,000 확장 시 버킷 커서 점프로 회전 제거 필요",
       ],
       snippetLang: "java",
       snippetCode: `int[] counts = new int[10];
@@ -499,8 +661,8 @@ def solution_heap(priorities: list[int], location: int) -> int:
         "중요도별로 인덱스 리스트 `buckets[p]`를 오름차순으로 모은 뒤, `lower_bound(buckets[p], cursor)`로 시작점을 찾으면(혹은 전체 `N`을 9번만 순회해도 O(9N) = O(N)) 큐 회전 없이 O(N) 또는 O(K log N)에 해결 가능",
       ],
       answerScript:
-        "N이 10만 개로 커지면 큐에 다시 넣었다 빼는 것 자체가 최악 O(N²)가 됩니다. 이를 없애려면 중요도 9부터 1까지 내려가며 원형 배열에서 '직전 중요도 그룹이 마지막으로 실행된 인덱스 `cursor`' 이후에 나오는 가장 가까운 인덱스부터 순환 실행된다는 성질을 이용하면 됩니다. 중요도별로 인덱스 리스트를 모아두고 `cursor` 기준 이분 탐색(lower_bound)으로 시작 오프셋만 찾으면 큐 시뮬레이션 없이 O(N) 시간으로 해결할 수 있습니다.",
-      tradeoffNote: "특히 중요도 종류가 K ≤ N으로 많아진다면 중요도별 TreeSet(또는 이진 인덱스 트리/세그먼트 트리로 다음 남은 인덱스 탐색)으로 O(N log N)까지 일반화할 수 있습니다.",
+        "중요도 9부터 1까지 내림차순으로 각 그룹의 인덱스 목록 `buckets[p]`를 모아둡니다. 직전 중요도의 마지막 실행 위치 `cursor` 이후 첫 인덱스를 이분 탐색(lower_bound)으로 찾아 원형 순회하면 큐 회전 없이 O(N)에 해결됩니다.",
+      tradeoffNote: "중요도 종류가 K ≤ N으로 늘어나면 중요도별 TreeSet이나 세그먼트 트리로 O(N log N)까지 일반화할 수 있습니다.",
     },
     {
       id: "fu-2-starvation",
@@ -513,8 +675,8 @@ def solution_heap(priorities: list[int], location: int) -> int:
         "해결책: 대기 시간이 일정 임계치를 넘을 때마다 중요도를 +1씩 올려주는 Aging 기법, 또는 중요도별 가중 라운드 로빈(Weighted Fair Queuing) / 비율 할당 적용",
       ],
       answerScript:
-        "높은 중요도의 신규 작업이 끊임없이 들어오면 낮은 중요도 작업이 영원히 실행되지 못하는 기아 상태(Starvation)가 발생합니다. 실무에서는 대기 시간(또는 회전 횟수)에 비례해 우선순위를 점진적으로 높여주는 에이징(Aging)을 적용하거나, 높은 우선순위 큐와 낮은 우선순위 큐에 최소 실행 비율(예: 8:2 Weighted Fair Queuing)을 보장해야 합니다.",
-      tradeoffNote: "알고리즘을 실제 프로덕션 스케줄러 맥락으로 연결하는 백엔드 시야를 보여주는 핵심 질문입니다.",
+        "높은 중요도 작업이 계속 유입되면 낮은 중요도 작업이 영원히 실행되지 못하는 기아 상태(Starvation)가 발생합니다. 실무에서는 대기 시간에 비례해 우선순위를 올리는 Aging이나 Weighted Fair Queuing(가중 라운드 로빈)으로 최소 처리 비율을 보장합니다.",
+      tradeoffNote: "코테 우선순위 큐 로직을 프로덕션 OS·백엔드 스케줄러 안정성 이슈로 연결하는 핵심 질문입니다.",
     },
     {
       id: "fu-3-dynamic-arrival",
@@ -527,8 +689,8 @@ def solution_heap(priorities: list[int], location: int) -> int:
         "임의 중요도라면 최대 힙에 `heap.offer(p)` 추가(여전히 O(log N))",
       ],
       answerScript:
-        "동적 도착 환경에서도 `counts[10]` 구조는 그대로 유효합니다. 신규 프로세스가 큐에 들어올 때 `counts[p]++`를 하고 `curMax = Math.max(curMax, p)`만 한 줄 갱신해 주면, 실행 시점의 최고 중요도 판별 불변식이 깨지지 않고 O(1)로 유지됩니다.",
-      tradeoffNote: "단, 동적 도착 환경에서는 앞서 언급한 사전 오프셋 계산(Approach 확장)을 쓸 수 없으므로 큐 + counts/heap 동적 구조가 필수라는 대조도 명확히 짚을 수 있습니다.",
+        "동적 도착 환경에서도 신규 프로세스 삽입 시 `counts[p]++`와 `curMax = Math.max(curMax, p)`만 한 줄 갱신하면 `counts[10]` 불변식이 그대로 유지됩니다. 임의 범위 중요도라면 최대 힙에 `heap.offer(p)`를 추가해 O(log N)으로 대응합니다.",
+      tradeoffNote: "단, 동적 도착 환경에서는 사전 오프셋 계산(커서 점프)을 쓸 수 없으므로 큐 + counts/heap 동적 구조가 필수입니다.",
     },
   ],
 };

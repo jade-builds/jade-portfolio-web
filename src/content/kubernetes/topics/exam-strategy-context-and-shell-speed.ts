@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 7,
   preWatchSummary:
     "CKAD 시험은 120분 동안 여러 클러스터와 네임스페이스를 오가며 15~20개 실기 문제를 푸는 시험입니다. YAML을 아무리 잘 짜도 **다른 컨텍스트나 잘못된 네임스페이스**에 만들면 0점입니다. 시험 시작 후 첫 30초 동안 `k` 별칭, `$do`, `$now` 변수, Vim 2칸 들여쓰기(`.vimrc`)를 고정해 두세요. 그리고 매 문항 첫 줄의 `kubectl config use-context`를 기계적으로 실행하는 루틴을 익히면 오타와 치명적 실수를 크게 줄일 수 있습니다.",
+  summaryPoints: [
+    {
+      label: "핵심 원칙",
+      text: "`context`는 클러스터·사용자·기본 네임스페이스의 묶음이므로, 매 문항 첫 줄의 `use-context`를 누락하면 다른 클러스터에 작업해 0점 처리됩니다.",
+    },
+    {
+      label: "30초 셋업",
+      text: "시험 시작 30초 안에 `k` 자동완성, `$do`/`$now` 변수(`'EOF'` 이스케이프), `.vimrc` 2칸 들여쓰기(`ts=2 sw=2 et`)를 고정해 오타와 입력 시간을 줄입니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "`$do`·`$now`는 큰따옴표 없이 사용하고, 복붙 시 `:set paste`로 계단 깨짐을 막으며, 노드 `ssh` 점검 후에는 즉시 `exit`로 복귀합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "kubeconfig-context-switching",
@@ -20,10 +34,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "멀티 클러스터 환경에서 컨텍스트 전환과 확인을 빼먹으면 채점 대상이 아닌 클러스터에 리소스를 만들어 0점 처리되거나 앞 문제의 리소스를 망가뜨립니다.",
       howItWorks: [
-        "문항 시작 즉시 문제 상단의 `kubectl config use-context <ctx>`를 실행합니다.",
-        "`kubectl config current-context`로 활성 클러스터가 바뀌었는지 확인합니다.",
-        "명령마다 `-n <ns>`를 직접 붙여 기본 네임스페이스 혼동을 막습니다.",
-        "노드에 `ssh`로 들어갔다면 작업 직후 `exit`로 기본 호스트로 돌아옵니다.",
+        "컨텍스트 전환 (수험자): 문항 시작 즉시 문제 상단의 `kubectl config use-context <ctx>`를 실행합니다.",
+        "활성 상태 검증 (kubectl): `kubectl config current-context`로 활성 클러스터가 바뀌었는지 확인합니다.",
+        "네임스페이스 명시 (kubectl): 명령마다 `-n <ns>`를 직접 붙여 기본 네임스페이스 혼동을 막습니다.",
+        "SSH 즉시 복귀 (수험자): 노드에 `ssh`로 들어갔다면 작업 직후 `exit`로 기본 호스트로 돌아옵니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -59,10 +73,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "긴 플래그를 매번 손으로 치면 오타 디버깅에 시간을 빼앗기고, `$do`를 큰따옴표로 감싸거나 `alias do=...`로 셸 예약어와 충돌시키면 명령 자체가 실패해 흐름이 끊깁니다.",
       howItWorks: [
-        "`cat << 'EOF' >> ~/.bashrc`로 자동완성, `k` 별칭, `$do`, `$now`를 넣고 `source`합니다.",
-        "`k create`/`run ... $do > file.yaml`로 따옴표 없이 YAML 스켈레톤을 생성합니다.",
-        "생성한 YAML을 편집한 뒤 `k apply -f file.yaml`로 클러스터에 반영합니다.",
-        "불변 필드 수정이 필요하면 `k replace $now -f file.yaml`로 대기 없이 교체합니다.",
+        "환경 일괄 등록 (Bash): `cat << 'EOF' >> ~/.bashrc`로 자동완성, `k` 별칭, `$do`, `$now`를 넣고 `source`합니다.",
+        "스켈레톤 생성 (kubectl · $do): `k create`/`run ... $do > file.yaml`로 따옴표 없이 YAML 뼈대를 만듭니다.",
+        "매니페스트 적용 (kubectl): 생성한 YAML을 편집한 뒤 `k apply -f file.yaml`로 클러스터에 반영합니다.",
+        "불변 리소스 교체 (kubectl · $now): 불변 필드 수정이 필요하면 `k replace $now -f file.yaml`로 즉시 교체합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -93,9 +107,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "기본 Vim은 탭을 8칸 문자로 넣거나 여러 줄을 붙여넣을 때 자동 들여쓰기가 누적되어 계단식으로 코드가 무너집니다. 공백 1칸만 어긋나도 `apply`가 파싱 오류로 거절됩니다.",
       howItWorks: [
-        "`~/.vimrc`에 공백 2칸(`ts=2`, `sw=2`, `et`)과 `cursorcolumn`을 먼저 고정합니다.",
-        "공식 문서 복사 시에는 `:set paste`를 켜거나 `cat << 'EOF'`로 원본을 저장합니다.",
-        "여러 줄 들여쓰기는 `Shift+V` 선택 후 `>`/`<`와 `.` 반복으로 일괄 정렬합니다.",
+        "2칸 들여쓰기 고정 (Vim): `~/.vimrc`에 공백 2칸(`ts=2`, `sw=2`, `et`)과 `cursorcolumn`을 먼저 고정합니다.",
+        "안전 붙여넣기 (Vim · Shell): 공식 문서 복사 시 `:set paste`를 켜거나 `cat << 'EOF'`로 원본을 저장합니다.",
+        "블록 일괄 정렬 (Vim): 여러 줄 들여쓰기는 `Shift+V` 선택 후 `>`/`<`와 `.` 반복으로 일괄 정렬합니다.",
       ],
       comparison: {
         title: "YAML 편집 · 붙여넣기 상황별 최적 방법",
@@ -145,6 +159,32 @@ export const topic: K8sTopicDetail = {
   class Warn warn`,
   diagramCaption:
     "시험 시작 직후 셸 단축키와 Vim 들여쓰기를 고정한 뒤 매 문항마다 컨텍스트 확인부터 스켈레톤 생성과 적용까지 같은 순서로 반복합니다.",
+  triageTable: [
+    {
+      symptom: "리소스 만들었는데 채점·조회에 안 보임",
+      stage: "문항 풀이 후",
+      command: "kubectl config current-context",
+      cause: "이전 문항 클러스터 컨텍스트가 남아 있거나 `-n <ns>`를 빼먹어 `default`에 생성됨",
+    },
+    {
+      symptom: "`unknown flag: --dry-run=client -o yaml`",
+      stage: "스켈레톤 생성 시",
+      command: "echo $do",
+      cause: "`\"$do\"`처럼 큰따옴표로 감싸 공백 포함 단일 인자로 전달됨 — 따옴표 없이 `$do` 사용",
+    },
+    {
+      symptom: "YAML `mapping values are not allowed`",
+      stage: "kubectl apply 시",
+      command: "cat -n <file>.yaml",
+      cause: "탭(`\\t`) 혼입 또는 `:set paste` 없이 붙여넣어 계단식 들여쓰기 깨짐",
+    },
+    {
+      symptom: "`kubectl` 명령·로컬 YAML·별칭이 안 보임",
+      stage: "원격 점검 이후",
+      command: "hostname && exit",
+      cause: "워커 노드에 `ssh` 접속한 상태에서 빠져나오지 않고 다음 문항 명령을 실행함",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. 시작 30초 셋업과 파일 정리 습관",
@@ -181,6 +221,20 @@ export const topic: K8sTopicDetail = {
       description:
         "bash 자동완성, `k` 별칭, `$do`/`$now` 변수, Vim 2칸 들여쓰기 설정을 한 번에 적용합니다. `'EOF'` 작은따옴표로 셸 확장을 막는 점이 핵심입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "cat << 'EOF' >> ~/.bashrc",
+          note: "작은따옴표 `'EOF'`로 감싸 작성 시점에 `$do`·`$now`가 미리 확장되는 현상 방지",
+        },
+        {
+          token: "complete -o default -F __start_kubectl k",
+          note: "별칭 `k`에서도 리소스명·네임스페이스 `<Tab>` 자동완성 활성화",
+        },
+        {
+          token: "set tabstop=2 / expandtab / cursorcolumn",
+          note: "YAML 탭 문자 혼입 차단 및 세로 들여쓰기 줄 맞춤 보조선 표시",
+        },
+      ],
       code: `# 1. Bash 자동완성 및 kubectl 단축키 ($do, $now)
 # 주의: 'EOF'에 작은따옴표를 붙여야 작성 시점에 변수가 풀리지 않음
 cat << 'EOF' >> ~/.bashrc
@@ -211,6 +265,20 @@ EOF`,
       description:
         "매 문항 컨텍스트 전환 후 `$do`를 따옴표 없이 사용해 스켈레톤을 만들고, 불변 필드 수정 시 `$now`로 즉시 교체합니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl config use-context",
+          note: "매 문항 첫 동작으로 채점 대상 클러스터 컨텍스트 고정",
+        },
+        {
+          token: "$do > q3-deploy.yaml",
+          note: "따옴표 없이 `$do`를 넘겨야 `--dry-run=client`와 `-o yaml`이 별도 플래그로 분리됨",
+        },
+        {
+          token: "k replace $now -f",
+          note: "불변 `Pod` 필드를 `grace-period=0`으로 지연 없이 삭제 후 재생성",
+        },
+      ],
       code: `# [Step 1] 매 문항 첫 줄의 컨텍스트 전환 및 확인
 kubectl config use-context k8s-c1
 kubectl config current-context

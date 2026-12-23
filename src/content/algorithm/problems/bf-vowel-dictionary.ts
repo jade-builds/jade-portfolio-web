@@ -37,6 +37,140 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "모음 ['A','E','I','O','U']로 만든 길이 1~5 사전순 사전에서 word가 몇 번째 단어인지 반환하세요.",
+    specSummary: {
+      goal: "5진 트라이 전위 순회 기준 사전 내 word의 1-based 순번 반환",
+      input: "['A','E','I','O','U']로 구성된 길이 1~5 문자열 word",
+      output: "사전 순번 정수 (1 ~ 3,905)",
+      keyConstraints: [
+        "문자 집합 K = 5",
+        "길이 1 ≤ L ≤ 5",
+        "전체 단어 3,905개",
+        "가중치 [781,156,31,6,1]",
+      ],
+    },
+    deductionFormula: {
+      constraint: "L = 5, K = 5 (5^L = 3,125, 총 3,905개)",
+      budget: "최대 5회 산술 연산",
+      targetComplexity: "O(5^L) → O(L)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "사전 첫 단어",
+        sampleInput: 'word = "A"',
+        handling: "0×781 + 1 = 1 반환",
+      },
+      {
+        caseName: "사전 마지막 단어 (DFS 최악)",
+        sampleInput: 'word = "UUUUU"',
+        handling: "조기 종료 DFS는 3,905회 방문 vs 수식은 5회 연산으로 3905",
+      },
+      {
+        caseName: "단일 중간 모음",
+        sampleInput: 'word = "I"',
+        handling: "2×781 + 1 = 1563 반환",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: '초기화 · word = "AAAAE"',
+        arrayTitle: "자리별 가중치 [781, 156, 31, 6, 1]",
+        items: [
+          { value: "A", state: "idle" },
+          { value: "A", state: "idle" },
+          { value: "A", state: "idle" },
+          { value: "A", state: "idle" },
+          { value: "E", state: "idle" },
+        ],
+        mapState: [{ key: "ans", count: 0, delta: "zero" }],
+        note: "총 5자리 가중치 매핑 준비",
+      },
+      {
+        step: 2,
+        label: "i=0, 'A'(0) · 0×781 + 1 = +1",
+        arrayTitle: 'word = "AAAAE" 자리별 누적',
+        items: [
+          { value: "A", state: "active" },
+          { value: "A", state: "idle" },
+          { value: "A", state: "idle" },
+          { value: "A", state: "idle" },
+          { value: "E", state: "idle" },
+        ],
+        mapState: [
+          { key: "w[0]", count: 781 },
+          { key: "ans", count: 1, delta: "inc" },
+        ],
+        note: "'A' 자체 카운트 +1 (ans = 1)",
+      },
+      {
+        step: 3,
+        label: "i=1, 'A'(0) · 0×156 + 1 = +1",
+        arrayTitle: 'word = "AAAAE" 자리별 누적',
+        items: [
+          { value: "A", state: "done" },
+          { value: "A", state: "active" },
+          { value: "A", state: "idle" },
+          { value: "A", state: "idle" },
+          { value: "E", state: "idle" },
+        ],
+        mapState: [
+          { key: "w[1]", count: 156 },
+          { key: "ans", count: 2, delta: "inc" },
+        ],
+        note: "'AA' 자체 카운트 +1 (ans = 2)",
+      },
+      {
+        step: 4,
+        label: "i=2, 'A'(0) · 0×31 + 1 = +1",
+        arrayTitle: 'word = "AAAAE" 자리별 누적',
+        items: [
+          { value: "A", state: "done" },
+          { value: "A", state: "done" },
+          { value: "A", state: "active" },
+          { value: "A", state: "idle" },
+          { value: "E", state: "idle" },
+        ],
+        mapState: [
+          { key: "w[2]", count: 31 },
+          { key: "ans", count: 3, delta: "inc" },
+        ],
+        note: "'AAA' 자체 카운트 +1 (ans = 3)",
+      },
+      {
+        step: 5,
+        label: "i=3, 'A'(0) · 0×6 + 1 = +1",
+        arrayTitle: 'word = "AAAAE" 자리별 누적',
+        items: [
+          { value: "A", state: "done" },
+          { value: "A", state: "done" },
+          { value: "A", state: "done" },
+          { value: "A", state: "active" },
+          { value: "E", state: "idle" },
+        ],
+        mapState: [
+          { key: "w[3]", count: 6 },
+          { key: "ans", count: 4, delta: "inc" },
+        ],
+        note: "'AAAA' 자체 카운트 +1 (ans = 4)",
+      },
+      {
+        step: 6,
+        label: "i=4, 'E'(1) · 1×1 + 1 = +2 → 6",
+        arrayTitle: 'word = "AAAAE" 자리별 누적',
+        items: [
+          { value: "A", state: "done" },
+          { value: "A", state: "done" },
+          { value: "A", state: "done" },
+          { value: "A", state: "done" },
+          { value: "E", state: "active" },
+        ],
+        mapState: [
+          { key: "w[4]", count: 1 },
+          { key: "ans", count: 6, delta: "inc" },
+        ],
+        note: "'AAAAA'(1개) 건너뛰고 'AAAAE'(+1) 도착 → 6 반환",
+      },
+    ],
     signature: {
       java: "int solve(String word)",
       python: "def solve(word: str) -> int:",
@@ -87,11 +221,25 @@ export const problem: AlgorithmProblemDetail = {
         "빈 문자열에서 시작해 A→E→I→O→U 순으로 길이 5까지 전위 DFS를 돌며 모든 단어를 리스트에 저장한 뒤 indexOf(word) + 1을 반환합니다.",
       interviewScript:
         "사전 전체 단어 개수가 3,905개에 불과하므로, 전위 DFS로 모든 단어를 생성해 리스트에 담고 `indexOf(word) + 1`을 반환하면 간단히 풀립니다. 다만 메모리와 문자열 할당이 발생하므로 조기 종료 또는 자리별 가중치 수식으로 개선할 수 있습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "3,905개 String을 힙에 전부 저장하며 앞쪽 단어를 찾아도 끝까지 생성.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "전위 DFS가 곧 사전순임을 이용해 전체 리스트 생성 후 indexOf+1 조회.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(5^L·L) 시간·공간 · 조기 종료 또는 자리별 가중치 수식으로 O(L) 단축.",
+        },
+      ],
       pros: [
-        "전위 순회 순서가 곧 사전순이라는 직관을 코드로 그대로 증명",
+        "직관적 증명: 전위 순회 순서가 사전순임을 코드로 그대로 확인",
       ],
       cons: [
-        "3,905개 String 객체를 모두 힙에 저장하며 앞쪽 단어(\"A\")를 찾아도 끝까지 다 생성",
+        "힙 메모리 낭비: 3,905개 String 전체 생성 및 조기 탈출 불가",
       ],
       snippetLang: "java",
       snippetCode: `void dfs(StringBuilder sb, List<String> list) {
@@ -113,12 +261,26 @@ export const problem: AlgorithmProblemDetail = {
         "단어를 리스트에 저장하지 않고 카운터만 증가시키다가 목표 word를 만난 순간 true를 반환해 재귀를 즉시 탈출합니다.",
       interviewScript:
         "목록을 저장할 필요 없이 전역 카운터만 증가시키다 `cur.equals(word)`일 때 즉시 true를 반환하면 공간을 O(L)로 줄이고 평균 탐색량을 절반으로 낮출 수 있습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "'UUUUU' 같은 끝 단어에서는 여전히 3,905번 재귀 호출과 문자열 비교 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "리스트 저장 없이 카운터만 증가시키다 target 일치 시 즉시 true 반환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "최악 O(5^L) 시간·O(L) 공간 · 등비수열 가중치 수식으로 O(L) 도약 가능.",
+        },
+      ],
       pros: [
-        "O(L) 재귀 스택 공간만 사용",
-        "목표 단어 발견 즉시 나머지 탐색 중단",
+        "공간 절약: O(L) 재귀 스택만 사용하며 리스트 할당 제거",
+        "조기 탈출: 목표 단어 발견 즉시 나머지 탐색 중단",
       ],
       cons: [
-        "\"UUUUU\" 같은 뒤쪽 단어에서는 여전히 최대 3,905번 재귀 호출 필요",
+        "최악 경로 잔존: 'UUUUU' 입력 시 3,905회 호출 및 비교 비용 발생",
       ],
       snippetLang: "java",
       snippetCode: `boolean dfs(StringBuilder sb, String target) {
@@ -146,12 +308,26 @@ export const problem: AlgorithmProblemDetail = {
         "5진 트라이에서 각 깊이의 서브트리 크기 f(d) = 5·f(d+1) + 1 (781, 156, 31, 6, 1)을 이용해, 각 자리 문자의 인덱스만큼 서브트리를 건너뛰고 자기 자신(+1)을 더해 O(L)에 계산합니다.",
       interviewScript:
         "사전이 5진 트리의 전위 순회 순서라는 점을 수식으로 바꾸면 O(L)에 풀립니다. 다섯 번째 자리에서 다음 모음으로 넘어가면 자기 자신 1개만 건너뛰고, 네 번째 자리는 `1 + 5 = 6`개, 차례로 `31, 156, 781`개씩 건너뜁니다. 따라서 각 자리 i에 대해 `(문자 인덱스) * weights[i] + 1`을 모두 더하면 최대 5번의 곱셈·덧셈으로 즉시 순번을 얻습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "가중치 점화식 w[i] = w[i+1]*K + 1의 트라이 도출 근거를 말로 설명해야 함.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "5진 트라이 서브트리 크기 [781,156,31,6,1]로 idx * weights[i] + 1 누적.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(L) 시간·O(1) 공간 · DFS 대비 Java 330~414배(0.0004 ms) 가속.",
+        },
+      ],
       pros: [
-        "시간 O(L) (≤ 5 연산), 공간 O(1) — Java 0.0004 ms, Python 0.0005 ms",
-        "최대 단어 길이 L이 12로 늘어나도(5^12 ≈ 2.4억, DFS 불가) 즉시 계산 가능",
+        "압도적 속도: O(L) (≤ 5 연산)·O(1) 공간, Java 0.0004 ms / Python 0.0005 ms",
+        "확장성 확보: L=12(5^12 ≈ 2.4억)에서도 루프 12회로 즉시 계산",
       ],
       cons: [
-        "자리 가중치 점화식 `w[i] = w[i+1] * K + 1`을 면접에서 도출해 보여줄 수 있어야 함",
+        "도출 설명 필요: 자리 가중치 점화식 w[i]=w[i+1]*K+1 유도 근거 제시 필수",
       ],
       snippetLang: "java",
       snippetCode: `int[] weights = {781, 156, 31, 6, 1};
@@ -406,8 +582,8 @@ return ans;`,
         "만약 `rem == 0`이면 현재 글자에서 정확히 멈춘 것이므로 반복 종료! 아니면 `rem -= 1` 후 다음 자리로 진행",
       ],
       answerScript:
-        "동일한 `weights = [781, 156, 31, 6, 1]`을 그대로 역으로 적용하면 됩니다. 먼저 `rem = k - 1`로 두고 자리 `i`마다 `idx = rem / weights[i]`로 문자를 선택한 뒤 `rem = rem % weights[i]`를 구합니다. 이때 `rem == 0`이면 현재 접두사 자체가 k번째 단어이므로 즉시 종료하고, `rem > 0`이면 현재 단어 자신(+1) 몫인 1을 뺀 `rem -= 1`을 가지고 다음 자리 `i + 1`로 내려가면 O(L)에 단어를 복원합니다.",
-      tradeoffNote: "순번→단어(decode)와 단어→순번(encode) 두 함수를 함께 테스트해 대칭성을 검증하면 완성도가 높습니다.",
+        "같은 weights = [781, 156, 31, 6, 1]을 역으로 적용해 rem = k - 1에서 시작합니다. 자리 i마다 idx = rem / weights[i]로 문자를 결정하고 rem %= weights[i]로 갱신하되, rem == 0이면 현재 단어에서 종료하고 아니면 자기 자신(+1) 몫인 1을 뺀 rem -= 1로 다음 자리에 내려가면 O(L)에 복원됩니다.",
+      tradeoffNote: "순번→단어(decode)와 단어→순번(encode)의 대칭 테스트로 경계 오차를 완벽히 검증할 수 있습니다.",
     },
     {
       id: "fu-2-general-alphabet",
@@ -420,8 +596,8 @@ return ans;`,
         "총 사전 크기와 가중치가 32비트 int를 넘을 수 있으므로(예: K=26, L=8) `long` 또는 `BigInteger` 사용",
       ],
       answerScript:
-        "하드코딩된 배열 대신 `w[L - 1] = 1`에서 시작해 `w[i] = w[i + 1] * K + 1` 점화식으로 O(L)에 가중치 배열을 만들 수 있습니다. 예를 들어 K=5, L=5면 `1 → 6 → 31 → 156 → 781`이 자동 생성됩니다. K^L이 2³¹을 넘길 수 있는 큰 입력에서는 반드시 `long` 자료형으로 오버플로를 막겠습니다.",
-      tradeoffNote: "문자 집합에 중복 문자가 없다는 조건 하에서 성립합니다.",
+        "하드코딩 대신 w[L - 1] = 1에서 시작해 w[i] = w[i + 1] * K + 1 점화식으로 O(L)에 가중치 배열을 동적 생성합니다. K=26, L=8처럼 총 사전 크기가 2³¹을 넘길 수 있으므로 가중치와 누적 합 타입을 반드시 long 또는 BigInteger로 선언하겠습니다.",
+      tradeoffNote: "문자 집합에 중복 문자가 없고 사전순 정렬이 보장될 때 성립합니다.",
     },
     {
       id: "fu-3-why-weight-781",
@@ -435,8 +611,8 @@ return ans;`,
         "인덱스 3은 자기 자신 1개 + 5개 자식(각 가중치 1) = `1 + 5×1 = 6`, 인덱스 2는 `1 + 5×6 = 31`, 인덱스 1은 `1 + 5×31 = 156`, 인덱스 0은 `1 + 5×156 = 781`",
       ],
       answerScript:
-        "5진 트라이에서 한 글자가 다음 모음으로 넘어갈 때 건너뛰는 서브트리의 크기로 생각하면 직관적입니다. 맨 끝 5번째 자리는 아래 자식이 없어 자기 자신 1개만 건너뛰고(`1`), 4번째 자리는 자기 자신 + 5개 자식(`1 + 5×1 = 6`), 그 앞자리는 `1 + 5×6 = 31`, 이어서 `156`, `781`이 됩니다. 즉 `w[i] = 1 + 5 * w[i+1]`이라는 트라이 서브트리 크기 점화식이며, 각 자리 문자 자체를 선택할 때 `+1`이 붙어 `sum(idx * w[i] + 1)`이 됩니다.",
-      tradeoffNote: "트라이(Trie)의 서브트리 크기 관점으로 설명하면 역방향 질의(k번째 단어 복원)까지 한 번에 연결되어 설득력이 높습니다.",
+        "5진 트라이에서 한 글자를 다음 모음으로 넘길 때 건너뛰는 서브트리 크기로 보면 직관적입니다. 끝자리(w[4]=1)는 자식이 없어 1개만 건너뛰고, 앞자리로 갈수록 자기 자신(1) + 5개 자식 서브트리 크기인 w[i] = 1 + 5*w[i+1]로 6, 31, 156, 781이 되며 각 자리 선택(+1)이 더해집니다.",
+      tradeoffNote: "트라이 서브트리 크기 관점은 역방향 질의(k번째 단어 복원)까지 자연스럽게 연결됩니다.",
     },
   ],
 };

@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 12,
   preWatchSummary:
     "설정값과 비밀번호를 이미지 안에 박아 두면 환경마다 이미지를 새로 빌드해야 합니다. Kubernetes는 일반 설정을 `ConfigMap`에, 민감 정보를 `Secret`에 분리한 뒤 `env`, `envFrom`, `volumes` 세 가지 방식으로 `Pod`에 넣어 줍니다. 환경변수 방식은 `Pod`를 다시 띄워야 값이 바뀌지만, 볼륨 마운트는 자동으로 새 파일이 반영된다는 차이를 꼭 기억하세요.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "`ConfigMap`은 일반 설정을 평문으로, `Secret`은 민감 정보를 `Base64`로 보관하며 둘 다 최대 크기는 `1 MiB`입니다. 노드의 `Secret` 볼륨은 디스크 대신 메모리(`tmpfs`)에 마운트됩니다.",
+    },
+    {
+      label: "동작/적용 원리",
+      text: "`env`·`envFrom`은 기동 시 환경변수로 고정되어 수정 후 `Pod` 재시작이 필요하지만, 일반 `volumes` 마운트는 `..data` 심볼릭 링크 교체로 1~2분 내 자동 갱신됩니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "`subPath`는 기존 폴더 파일을 보호하지만 자동 갱신이 중단됩니다. `volumes[].configMap.name`과 `volumes[].secret.secretName` 필드명 차이 및 `echo -n` 줄바꿈 실수를 주의하세요.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "configmap-vs-secret-internals",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "설정값과 비밀번호를 컨테이너 이미지 안에 박아 두면 환경마다 다시 빌드해야 하고 저장소에 자격증명이 노출됩니다. 민감 정보를 일반 설정과 분리하지 않으면 RBAC 접근 통제와 메모리(`tmpfs`) 격리를 적용할 수 없습니다.",
       howItWorks: [
-        "1단계 — 저장소 인코딩: `Secret` 평문 입력은 API 서버에서 `Base64`로 자동 변환되어 `etcd`에 저장됩니다(`1 MiB` 한도).",
-        "2단계 — 노드 전달: `Pod` 배정 후 `kubelet`이 `ConfigMap`은 일반 볼륨 경로에, `Secret`은 휘발성 메모리(`tmpfs`)에 내려받습니다.",
-        "3단계 — 감시 최적화: `immutable: true`를 설정하면 이후 변경이 차단되고 `kubelet`의 `Watch` 구독 부하도 줄어듭니다.",
+        "1단계 — 저장소 인코딩 (kube-apiserver): `Secret` 평문 입력은 API 서버에서 `Base64`로 자동 변환되어 `etcd`에 저장됩니다(`1 MiB` 한도).",
+        "2단계 — 노드 전달 (kubelet): `Pod` 배정 후 `ConfigMap`은 일반 볼륨 경로에, `Secret`은 휘발성 메모리(`tmpfs`)에 내려받습니다.",
+        "3단계 — 감시 최적화 (kubelet): `immutable: true`를 설정하면 이후 변경이 차단되고 `Watch` 구독 부하도 줄어듭니다.",
       ],
       comparison: {
         title: "`ConfigMap` vs `Secret` 핵심 비교",
@@ -62,9 +76,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "단일 키 이름 변경·수십 개 일괄 주입·실시간 설정 파일 교체를 구분해 적용하지 않으면 불필요한 환경변수 충돌이나 무중단 갱신 실패로 이어집니다.",
       howItWorks: [
-        "1단계 — 참조 존재 검증: `Pod` 기동 시 `kubelet`이 참조 키를 확인하며, 키가 없으면 `CreateContainerConfigError`로 멈춥니다.",
-        "2단계 — 초기 주입: `env`·`envFrom`은 프로세스 환경변수로 고정되고, `volumes`는 각 키를 파일명으로 만들어 경로에 마운트합니다.",
-        "3단계 — 수정 후 반영 분기: 환경변수는 `Pod` 재시작 전까지 안 바뀌지만, 일반 `volumes` 마운트는 `..data` 심볼릭 링크 교체로 1~2분 내 자동 갱신됩니다.",
+        "1단계 — 참조 존재 검증 (kubelet): `Pod` 기동 시 참조 키를 확인하며, 키가 없으면 `CreateContainerConfigError`로 멈춥니다.",
+        "2단계 — 초기 주입 (kubelet): `env`·`envFrom`은 프로세스 환경변수로 고정되고, `volumes`는 각 키를 파일명으로 만들어 경로에 마운트합니다.",
+        "3단계 — 수정 후 반영 분기 (kubelet): 환경변수는 `Pod` 재시작 전까지 안 바뀌지만, 일반 `volumes` 마운트는 `..data` 심볼릭 링크 교체로 1~2분 내 자동 갱신됩니다.",
       ],
       comparison: {
         title: "`ConfigMap`/`Secret` 3가지 주입 방식 비교",
@@ -99,9 +113,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "기존 설정 파일이 있는 디렉터리에 볼륨을 통째로 마운트하면 원래 파일이 모두 가려져 웹 서버가 기동에 실패합니다. 또한 개인키 파일에 `0644` 기본 권한을 그대로 두면 보안 검증에서 거부됩니다.",
       howItWorks: [
-        "1단계 — 키 선별 및 권한 부여: `kubelet`이 볼륨 파일을 생성할 때 `items`로 필요한 키만 골라 `path`를 정하고 `defaultMode` 8진수 권한을 적용합니다.",
-        "2단계 — 마운트 범위 결정: 일반 마운트는 폴더 전체를 덮어쓰지만, `subPath`를 주면 기존 폴더 파일을 살린 채 파일 1개만 연결합니다.",
-        "3단계 — 갱신 추적 예외: 일반 폴더 마운트는 원본 수정 시 파일이 바뀌지만, `subPath`로 연결한 파일은 자동 갱신 대상에서 제외됩니다.",
+        "1단계 — 키 선별 및 권한 부여 (kubelet): 볼륨 파일을 생성할 때 `items`로 필요한 키만 골라 `path`를 정하고 `defaultMode` 8진수 권한을 적용합니다.",
+        "2단계 — 마운트 범위 결정 (kubelet): 일반 마운트는 폴더 전체를 덮어쓰지만, `subPath`를 주면 기존 폴더 파일을 살린 채 파일 1개만 연결합니다.",
+        "3단계 — 갱신 추적 예외 (kubelet): 일반 폴더 마운트는 원본 수정 시 파일이 바뀌지만, `subPath`로 연결한 파일은 자동 갱신 대상에서 제외됩니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -142,9 +156,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`Ingress` TLS나 레지스트리 인증처럼 특정 키(`tls.crt`, `.dockerconfigjson`)가 고정된 기능에서 손으로 `Base64`를 변환하면 끝 줄바꿈(`\n`)이 섞여 인증 오류가 반복됩니다.",
       howItWorks: [
-        "1단계 — 입력 소스 파싱: `kubectl create secret`이 리터럴·파일·`.env` 입력에서 키-값 쌍을 읽어 들입니다.",
-        "2단계 — 무손실 인코딩: CLI가 줄바꿈 오류 없이 값을 `Base64`로 인코딩하고 지정된 타입의 필수 키 규격으로 조립합니다.",
-        "3단계 — 저장 및 참조: API 서버가 `Secret`을 저장하면 `Ingress`·`imagePullSecrets`·`Pod` 볼륨이 정해진 키 이름으로 소비합니다.",
+        "1단계 — 입력 소스 파싱 (kubectl): `kubectl create secret`이 리터럴·파일·`.env` 입력에서 키-값 쌍을 읽어 들입니다.",
+        "2단계 — 무손실 인코딩 (kubectl): 줄바꿈 오류 없이 값을 `Base64`로 인코딩하고 지정된 타입의 필수 키 규격으로 조립합니다.",
+        "3단계 — 저장 및 참조 (kube-apiserver): `Secret`을 저장하면 `Ingress`·`imagePullSecrets`·`Pod` 볼륨이 정해진 키 이름으로 소비합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -197,6 +211,32 @@ export const topic: K8sTopicDetail = {
   class Sub,Restart warn`,
   diagramCaption:
     "ConfigMap과 Secret은 env, envFrom, volumes 경로로 주입되며, 볼륨 마운트만 재시작 없이 자동 갱신됩니다(subPath 제외).",
+  triageTable: [
+    {
+      symptom: "`CreateContainerConfigError`",
+      stage: "Waiting · 설정 주입 전",
+      command: "kubectl describe pod <name>",
+      cause: "참조한 `ConfigMap`·`Secret` 또는 필수 키 누락 (`optional: true` 미설정)",
+    },
+    {
+      symptom: "`unknown field \"name\"`",
+      stage: "Pod YAML apply 시",
+      command: "kubectl explain pod.spec.volumes.secret",
+      cause: "`volumes[].secret` 아래에 `secretName` 대신 `configMap`처럼 `name`을 적음",
+    },
+    {
+      symptom: "Secret 인증 실패 (개행 혼입)",
+      stage: "DB · 레지스트리 접속 시",
+      command: "kubectl get secret <name> -o jsonpath='{.data.<KEY>}' | base64 -d",
+      cause: "`echo \"pw\" | base64`로 끝 줄바꿈(`\\n`)까지 함께 인코딩해 실제 값이 달라짐",
+    },
+    {
+      symptom: "수정 후 설정 파일 미갱신",
+      stage: "ConfigMap 수정 2분 후",
+      command: "kubectl rollout restart deploy/<name>",
+      cause: "`env`/`envFrom` 주입이거나 `volumeMounts.subPath`를 사용해 자동 동기화 대상에서 제외됨",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. CLI 생성 옵션 선택 체크포인트",
@@ -233,6 +273,20 @@ export const topic: K8sTopicDetail = {
       description:
         "줄바꿈 실수 없이 CLI로 `ConfigMap`과 `Secret`을 만들고 디코딩까지 검증하는 명령입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--from-literal",
+          note: "명령줄에서 `KEY=VALUE` 문자열을 직접 넣어 `ConfigMap`·`Secret` 생성",
+        },
+        {
+          token: "--from-file",
+          note: "설정 파일 전체 내용을 하나의 키 값으로 담아 YAML 초안 생성",
+        },
+        {
+          token: "base64 -d",
+          note: "줄바꿈(`\\n`) 오입력 없이 저장됐는지 `Secret` 값을 복호화 검증",
+        },
+      ],
       code: `# 1. 리터럴 값으로 ConfigMap 생성
 kubectl create configmap app-config \\
   --from-literal=APP_ENV=prod \\
@@ -257,6 +311,20 @@ kubectl get secret db-secret -o jsonpath='{.data.DB_PASS}' | base64 -d; echo`,
       description:
         "단일 키 `env`, 일괄 `envFrom`, 권한(`0400`)이 지정된 볼륨 마운트를 한 `Pod`에 모두 적용한 예시입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "configMapKeyRef",
+          note: "`ConfigMap`의 특정 키 1개만 골라 원하는 환경변수 이름으로 매핑",
+        },
+        {
+          token: "envFrom.secretRef",
+          note: "`Secret` 안의 모든 키를 한 번에 컨테이너 환경변수로 주입",
+        },
+        {
+          token: "secretName / defaultMode",
+          note: "`Secret` 볼륨의 전용 키 이름(`secretName`)과 읽기 전용 권한(`0400`) 설정",
+        },
+      ],
       code: `apiVersion: v1
 kind: Pod
 metadata:

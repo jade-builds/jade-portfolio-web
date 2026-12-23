@@ -48,6 +48,128 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "최대 1,000,000자리 숫자 문자열에서 순서를 유지한 채 k개를 제거해 가장 큰 수를 만드는 단조 스택 문제입니다.",
+    specSummary: {
+      goal: "숫자 순서를 유지한 채 k개를 제거해 만들 수 있는 가장 큰 수 반환",
+      input: "숫자 문자열 number (길이 N), 제거할 자릿수 k (1 ≤ k < N)",
+      output: "길이 N − k의 최댓값 숫자 문자열",
+      keyConstraints: [
+        "2 ≤ N ≤ 1,000,000",
+        "1 ≤ k < N",
+        "상대 순서 유지",
+        "64비트 정수 초과 가능",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 1,000,000",
+      budget: "약 10⁷ ~ 10⁸ 연산 이내",
+      targetComplexity: "O(N)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "완전 내림차순",
+        sampleInput: '"9876543210", k = 4',
+        handling: "루프 내 pop 0회 → 루프 종료 후 끝 4자리 절삭해 \"987654\" 반환",
+      },
+      {
+        caseName: "모든 자릿수 동일",
+        sampleInput: '"77777", k = 2',
+        handling: "엄격 부등호(<)로 불필요한 pop 없이 마지막 2개만 절삭 → \"777\"",
+      },
+      {
+        caseName: "'9' 없는 적대적 입력",
+        sampleInput: '"111...111", k = 500000',
+        handling: "구간 스캔 O(N²) 붕괴 방지 → 단조 스택으로 엄밀한 O(N) 보장",
+      },
+      {
+        caseName: "최소 남김 (k = N − 1)",
+        sampleInput: '"192837", k = 5',
+        handling: "1자리만 남아도 정확히 길이 1 문자열 \"9\" 반환",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "스캔 1/4 · ch = '1'",
+        arrayTitle: "number = \"1924\" (k = 2)",
+        items: [
+          { value: "1", state: "active" },
+          { value: "9", state: "idle" },
+          { value: "2", state: "idle" },
+          { value: "4", state: "idle" },
+        ],
+        mapState: [
+          { key: "stack", count: 1, delta: "inc" },
+          { key: "rem (k)", count: 2 },
+        ],
+        note: "스택이 비어 있으므로 '1' push → stack = ['1']",
+      },
+      {
+        step: 2,
+        label: "스캔 2/4 · ch = '9' ('1' pop)",
+        arrayTitle: "number = \"1924\" (k = 2)",
+        items: [
+          { value: "1", state: "missing" },
+          { value: "9", state: "active" },
+          { value: "2", state: "idle" },
+          { value: "4", state: "idle" },
+        ],
+        mapState: [
+          { key: "pop '1'", count: 1, delta: "dec" },
+          { key: "rem (k)", count: 1, delta: "dec" },
+          { key: "stack", count: 1 },
+        ],
+        note: "'1' < '9'이므로 '1' pop (rem 2 → 1) 후 '9' push → stack = ['9']",
+      },
+      {
+        step: 3,
+        label: "스캔 3/4 · ch = '2'",
+        arrayTitle: "number = \"1924\" (k = 2)",
+        items: [
+          { value: "1", state: "missing" },
+          { value: "9", state: "done" },
+          { value: "2", state: "active" },
+          { value: "4", state: "idle" },
+        ],
+        mapState: [
+          { key: "stack", count: 2, delta: "inc" },
+          { key: "rem (k)", count: 1 },
+        ],
+        note: "top '9' >= '2'이므로 제거 없이 '2' push → stack = ['9', '2']",
+      },
+      {
+        step: 4,
+        label: "스캔 4/4 · ch = '4' ('2' pop)",
+        arrayTitle: "number = \"1924\" (k = 2)",
+        items: [
+          { value: "1", state: "missing" },
+          { value: "9", state: "done" },
+          { value: "2", state: "missing" },
+          { value: "4", state: "active" },
+        ],
+        mapState: [
+          { key: "pop '2'", count: 1, delta: "dec" },
+          { key: "rem (k)", count: 0, delta: "zero" },
+          { key: "stack", count: 2 },
+        ],
+        note: "'2' < '4'이므로 '2' pop (rem 1 → 0 소진) 후 '4' push → stack = ['9', '4']",
+      },
+      {
+        step: 5,
+        label: "결과 확정 · rem == 0",
+        arrayTitle: "최종 선택 결과 (\"94\")",
+        items: [
+          { value: "1", state: "missing" },
+          { value: "9", state: "done" },
+          { value: "2", state: "missing" },
+          { value: "4", state: "done" },
+        ],
+        mapState: [
+          { key: "rem (k)", count: 0, delta: "zero" },
+          { key: "결과 자릿수", count: 2, delta: "remain" },
+        ],
+        note: "잔여 k=0이므로 절삭 없이 \"94\" 반환",
+      },
+    ],
     signature: {
       java: "String solve(String number, int k)",
       python: "def solve(number: str, k: int) -> str:",
@@ -116,8 +238,28 @@ export const problem: AlgorithmProblemDetail = {
         "정답의 각 자리를 채울 때마다 아직 고를 수 있는 선택 윈도우 [start, N - remaining] 안에서 가장 큰 숫자의 첫 위치를 찾아 확정합니다.",
       interviewScript:
         "가장 직관적으로는 결과의 첫 자리부터 하나씩 고르는 방식입니다. 뒤에 (N-k-1)개를 남겨야 하므로 현재 선택 가능한 구간에서 최댓값을 찾으면 됩니다. 랜덤 숫자에선 '9'를 만나면 break하는 휴리스틱으로 빨라 보이지만, '9'가 없는 문자열(예: '111...111')에서는 매번 구간을 다 훑어 O(N²)으로 시간 초과가 납니다.",
-      pros: ["자리 선택 원리가 직관적임"],
-      cons: ["'9'가 없는 최악 입력에서 N=1,000,000 기준 시간 초과"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "'9'가 없는 최악 입력에서 매 자리 구간을 전수 스캔해 O(N²) 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "선택 윈도우 반복 탐색 대신 숫자 위치 큐 또는 단조 스택으로 단일 패스화.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N·(N−k)) (N=10⁶에서 최대 2.5×10¹¹ 연산) → 제출 불가 기준선.",
+        },
+      ],
+      pros: [
+        "직관적 선택: 각 자릿수 윈도우 최댓값 선정 원리가 명확함",
+        "휴리스틱 가속: 균등 분포에서는 '9' 조기 종료로 실측이 빠름",
+      ],
+      cons: [
+        "최악 시간 초과: '9' 없는 적대적 입력에서 N=10⁶ 기준 O(N²) 붕괴",
+        "반복 스캔 낭비: 이전 탐색 구간의 비교 정보를 재사용하지 못함",
+      ],
       snippetLang: "python",
       snippetCode: `for remaining in range(n - k, 0, -1):
     end = n - remaining
@@ -138,8 +280,28 @@ export const problem: AlgorithmProblemDetail = {
         "숫자 '9'부터 '0'까지 각 숫자의 등장 인덱스 리스트를 미리 모아두고, 현재 위치 이후면서 end 이하인 가장 큰 숫자를 찾습니다.",
       interviewScript:
         "구간 스캔의 병목인 '9'부터 '0' 탐색을 숫자별 인덱스 큐 10개로 관리하면 최악 입력에서도 O(10·N)으로 풀 수 있습니다. 하지만 10개의 큐/덱을 유지하는 대신 스택 하나만 쓰면 상수 계수 10마저 없애는 O(N) 풀이가 가능합니다.",
-      pros: ["'9'가 없는 입력에서도 O(N) 상수 계수 10 보장"],
-      cons: ["큐 10개 초기화 메모리 및 구현 복잡도 증가"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "0~9별 인덱스 큐 10개를 초기화·유지해야 해 메모리와 구현 부담이 큼.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "큰 숫자부터 인덱스 조회 대신, 왼쪽부터 읽으며 작은 직전 문자를 pop하는 단일 스택 사용.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(10·N)으로 통과 가능하나 스택 대비 상수 계수 10배 오버헤드 존재.",
+        },
+      ],
+      pros: [
+        "최악 O(N) 보장: '9' 없는 입력에서도 상수 계수 10 선형 시간 유지",
+        "명시적 탐색: '9'~'0' 우선순위 탐색 의도가 코드에 그대로 드러남",
+      ],
+      cons: [
+        "추가 메모리 증가: 큐 10개 생성·관리에 따른 객체 할당 오버헤드",
+        "구현 번거로움: 단일 스택 대비 인덱스 경계(start~end) 조건이 복잡",
+      ],
       snippetLang: "python",
       snippetCode: `# 숫자 '9'~'0'별 인덱스 큐를 두고, start <= idx <= end 인 최대 숫자 pop`,
     },
@@ -154,11 +316,28 @@ export const problem: AlgorithmProblemDetail = {
         "스택을 단조 비증가(앞자리가 뒷자리보다 크거나 같음) 상태로 유지합니다. 새 문자가 top보다 크고 k > 0이면 pop하고, 모든 문자 처리 후 k가 남아있으면 뒤에서 k개를 잘라냅니다.",
       interviewScript:
         "왼쪽에서 오른쪽으로 문자를 읽으며, 스택의 top이 현재 문자보다 작고 아직 제거 기회 k가 남아 있다면 앞자리 숫자를 키우기 위해 top을 pop하겠습니다. 각 문자는 스택에 최대 1번 들어가고 1번 나오므로 N=1,000,000에서도 엄밀히 O(N)입니다. 마지막으로 '9876'처럼 내림차순이라 k가 남았다면 뒤에서 k개를 자르면 끝입니다.",
-      pros: [
-        "어떤 문자 분포(전부 '1' 등)에서도 엄밀한 O(N) 보장 (Java 100만 자리 5.78 ms, Python 68.95 ms)",
-        "Java에서는 char[] + top 포인터만으로 스택 박싱 없이 제로 오버헤드 구현",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "내림차순 입력에서 pop이 0회라 루프 후 잔여 k 절삭 누락 주의.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "top < cur일 때 k를 소모해 pop하고, 종료 후 top - rem 길이만 취함.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "원소당 push 1회·pop ≤ 1회로 엄밀한 O(N) · Java 100만 자리 5.78 ms.",
+        },
       ],
-      cons: ["스택 결과 버퍼 O(N) 공간 사용 (자릿수 100만 개 기준 약 1~2MB)"],
+      pros: [
+        "엄밀한 O(N) 보장: 어떤 입력 분포에서도 100만 자리 Java 5.78 ms, Python 68.95 ms",
+        "제로 박싱 구현: Java char[] + top 포인터만으로 추가 객체 할당 없음",
+      ],
+      cons: [
+        "스택 버퍼 공간: 결과 문자열 조립용 O(N) 배열(약 1~2MB) 필요",
+        "후처리 필수: Python stack[:-0] 빈 슬라이스 함정 등 잔여 k 분기 주의",
+      ],
       snippetLang: "java",
       snippetCode: `char[] stack = new char[n];
 int top = 0, rem = k;
@@ -403,8 +582,8 @@ return new String(stack, 0, top - rem);`,
         "최종 문자열 앞의 '0'들을 strip/offset 전진으로 건너뛰고, 모두 '0'이어서 길이가 0이 되면 \"0\" 반환",
       ],
       answerScript:
-        "가장 작은 수를 구할 때는 스택 top이 현재 문자보다 '클' 때(`stack[-1] > ch`) pop하도록 부등호만 반전하면 됩니다. 그리고 끝에서 잔여 k개를 자른 뒤 결과 문자열의 선행 `'0'`을 제거하는데, 만약 `'0'`만 남아서 빈 문자열이 된다면 예외적으로 `'0'`을 반환하도록 후처리하면 됩니다.",
-      tradeoffNote: "가장 큰 수를 구하는 본 문제에서도 입력이 `'0000'`이면 앞자리 0 제거 요구사항 여부를 면접관에게 확인하는 것이 좋습니다.",
+        "가장 작은 수를 구할 때는 스택 top이 현재 문자보다 클 때(stack[-1] > ch) pop하도록 부등호만 반전합니다. 잔여 k를 끝에서 자른 뒤 선행 '0'을 제거하며, 모두 '0'이어서 빈 문자열이 되면 \"0\"을 반환합니다.",
+      tradeoffNote: "가장 큰 수를 구하는 본 문제에서도 입력이 '0000'인 경우 선행 0 제거 여부를 면접관에게 확인하는 것이 안전합니다.",
     },
     {
       id: "fu-2-streaming",
@@ -417,8 +596,8 @@ return new String(stack, 0, top - rem);`,
         "다만 끝의 잔여 k개 절단은 스트림 EOF를 만나기 전까지 마지막 k개 원소를 출력할 수 없으므로 버퍼/슬라이딩 윈도우처럼 처리하거나 출력 버퍼 지연이 필요",
       ],
       answerScript:
-        "단조 스택의 while 루프는 입력 전체를 미리 알 필요 없이 문자가 도착할 때마다 즉시 비교할 수 있어 온라인 스트림에 적합합니다. 단, EOF 시점에 k가 남아있으면 뒤에서 k개를 버려야 하므로, 스트림 처리 중 스택의 길이가 `rem`을 초과할 때만 바닥(가장 오래된 확정 자리)을 디스크로 flush하면 메모리 상한과 무관하게 지연 출력할 수 있... 아, 잠깐요! 스택 top보다 큰 숫자가 나중에 와서 바닥까지 pop할 수 있으니, 실제로는 `rem`개 이상이 쌓인 바닥이 아니라 '최대 `rem`번만 pop 가능'하므로 스택 길이가 `rem`을 넘긴 앞부분(`len(stack) - rem` 이전 원소)은 절대 pop될 수 없어 즉시 확정·flush 가능합니다!",
-      tradeoffNote: "핵심 불변식: 스택의 맨 앞 `len - rem`개는 향후 최대 `rem`번의 pop으로도 절대 도달할 수 없으므로 즉시 안전하게 출력(flush) 가능합니다.",
+        "단조 스택은 문자가 도착할 때마다 즉시 비교·갱신할 수 있는 온라인 알고리즘입니다. 향후 최대 rem번만 pop할 수 있으므로, 스택 앞부분(len(stack) - rem 이전 원소)은 절대 pop되지 않아 즉시 출력(flush)하고 마지막 rem개만 버퍼에 유지하면 됩니다.",
+      tradeoffNote: "핵심 불변식은 스택의 앞 `len - rem`개가 확정 구간이라는 점이며, 메모리 상한을 `O(k)` 버퍼 근처로 제한할 수 있습니다.",
     },
     {
       id: "fu-3-smallest-number",
@@ -432,8 +611,8 @@ return new String(stack, 0, top - rem);`,
         "최종 결과에서 앞자리 `'0'`들을 모두 strip한 뒤 빈 문자열이면 `\"0\"` 반환",
       ],
       answerScript:
-        "비교 부등호만 `stack.peek() > cur`로 뒤집어 단조 증가 스택으로 만들면 됩니다. 앞자리일수록 작은 숫자가 와야 전체 수가 작아지기 때문입니다. 그리고 모든 숫자를 처리한 뒤 남은 `k`만큼 끝에서 잘라내고, 결과 앞부분에 붙은 `'0'`들을 제거(전부 `'0'`이면 `\"0\"` 반환)하면 LeetCode 402와 동일한 문제가 O(N)에 해결됩니다.",
-      tradeoffNote: "만약 '원래 자리의 선행 0을 허용하지 않기 위해 스택에 0이 맨 먼저 들어오는 걸 막아야 하지 않나요?'라는 질문이 나오면, `'0'`도 유지하다가 최종 출력 직전에만 앞자리 0을 strip해야 중간 큰 숫자를 지우는 데 k를 낭비하지 않는다고 설명합니다.",
+        "비교 부등호를 `stack.peek() > cur`로 뒤집어 단조 증가 스택으로 전환하면 앞자리일수록 작은 숫자가 남습니다. 모든 숫자 처리 후 남은 k만큼 뒤를 자르고, 결과 앞부분의 '0'을 제거(전부 '0'이면 \"0\" 반환)하면 O(N)에 해결됩니다.",
+      tradeoffNote: "'0'이 맨 앞에 오는 것을 루프 중 막으면 큰 숫자를 지울 k를 낭비하므로, '0'도 스택에 유지한 채 최종 출력 직전에만 strip해야 합니다.",
     },
   ],
 };

@@ -11,6 +11,8 @@ import { CodeCopyEnhancer } from "@/components/public/CodeCopyEnhancer";
 import type {
   AlgorithmApproach,
   AlgorithmProblemDetail,
+  AlgorithmVisualTraceItem,
+  AlgorithmVisualTraceMapEntry,
 } from "@/content/algorithm/types";
 
 interface AlgorithmDetailClientProps {
@@ -56,6 +58,104 @@ function formatMs(value: number): string {
   return `${value.toFixed(2)} ms`;
 }
 
+function splitKeyReason(text: string): { key: string; reason: string } | null {
+  if (/https?:\/\//i.test(text)) return null;
+  const colonIdx = text.indexOf(":");
+  if (colonIdx >= 2 && colonIdx <= 28) {
+    const key = text.slice(0, colonIdx).trim();
+    const reason = text.slice(colonIdx + 1).trim();
+    if (key && reason && !key.includes("(")) {
+      return { key, reason };
+    }
+  }
+  const dashIdx = text.indexOf(" — ");
+  if (dashIdx >= 2 && dashIdx <= 28) {
+    const key = text.slice(0, dashIdx).trim();
+    const reason = text.slice(dashIdx + 3).trim();
+    if (key && reason) {
+      return { key, reason };
+    }
+  }
+  return null;
+}
+
+function extractChipLabel(point: string): string {
+  const parsed = splitKeyReason(point);
+  if (parsed) return parsed.key;
+  const cut = point.split(/[(:—]/)[0]?.trim() ?? point;
+  return cut.length > 24 ? `${cut.slice(0, 22).trim()}…` : cut;
+}
+
+function splitEngineeringNotes(notes: string): string[] {
+  const trimmed = notes.trim();
+  if (trimmed.length <= 80) return [trimmed];
+  return trimmed
+    .split(/(?<=\.)\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+}
+
+function traceCellClass(state: AlgorithmVisualTraceItem["state"]): string {
+  if (state === "active") {
+    return "border-accent bg-accent-soft text-accent font-semibold";
+  }
+  if (state === "missing") {
+    return "border-warn bg-warn-soft text-warn font-semibold";
+  }
+  if (state === "done") {
+    return "border-rule bg-cover text-muted line-through";
+  }
+  return "border-rule bg-canvas text-ink";
+}
+
+function deltaMeta(delta?: AlgorithmVisualTraceMapEntry["delta"]): {
+  label: string;
+  badgeClass: string;
+  rowClass: string;
+} | null {
+  if (delta === "inc") {
+    return {
+      label: "+1",
+      badgeClass: "border-accent bg-accent-soft text-accent",
+      rowClass: "border-accent bg-accent-soft/45",
+    };
+  }
+  if (delta === "dec") {
+    return {
+      label: "-1",
+      badgeClass: "border-warn bg-warn-soft text-warn",
+      rowClass: "border-warn bg-warn-soft/45",
+    };
+  }
+  if (delta === "zero") {
+    return {
+      label: "0",
+      badgeClass: "border-rule bg-cover text-muted",
+      rowClass: "border-rule bg-cover/40",
+    };
+  }
+  if (delta === "remain") {
+    return {
+      label: "미완주",
+      badgeClass: "border-warn bg-warn text-canvas font-semibold",
+      rowClass: "border-warn bg-warn-soft",
+    };
+  }
+  return null;
+}
+
+function renderKeyReasonItem(text: string) {
+  const parsed = splitKeyReason(text);
+  if (!parsed) return <span>{text}</span>;
+  return (
+    <span>
+      <strong className="font-semibold text-ink">{parsed.key}</strong>
+      <span className="text-muted">: </span>
+      <span className="text-body">{parsed.reason}</span>
+    </span>
+  );
+}
+
 export function AlgorithmDetailClient({
   problem,
   categoryName,
@@ -66,6 +166,15 @@ export function AlgorithmDetailClient({
   const [openSteps, setOpenSteps] = useState<Set<StepNumber>>(() => new Set([1]));
   const [openApproaches, setOpenApproaches] = useState<Set<string>>(() => new Set());
   const [openFollowUps, setOpenFollowUps] = useState<Set<string>>(() => new Set());
+
+  const visualTrace = problem.spec.visualTrace ?? [];
+  const hasVisualTrace = visualTrace.length > 0;
+  const [traceStepIdx, setTraceStepIdx] = useState(0);
+  const [traceViewMode, setTraceViewMode] = useState<"player" | "table">("player");
+  const safeTraceIdx = hasVisualTrace
+    ? Math.min(traceStepIdx, visualTrace.length - 1)
+    : 0;
+  const activeTrace = hasVisualTrace ? visualTrace[safeTraceIdx] : null;
 
   const [selectedLang, setSelectedLang] = useState<"java" | "python">("java");
   const implementationsByLang = useMemo(() => {
@@ -250,22 +359,98 @@ export function AlgorithmDetailClient({
 
           {openSteps.has(1) ? (
             <div data-accordion-content className="space-y-6 p-5 sm:p-6">
-              {/* Problem Statement & Sample Cases */}
-              {problem.spec.problemStatement.length > 0 ? (
-                <div className="rounded-[2px] border border-rule bg-surface p-4 sm:p-5">
-                  <p className="font-mono text-[11px] tracking-wider text-accent uppercase">
-                    Problem Statement
-                  </p>
-                  <h3 className="mt-1 text-[16px] font-semibold text-ink">
-                    문제 설명
-                  </h3>
-                  <div className="mt-2.5 space-y-2.5 text-[14.5px] leading-[1.7] text-ink">
-                    {problem.spec.problemStatement.map((paragraph, idx) => (
-                      <p key={idx}>{paragraph}</p>
-                    ))}
+              {/* Problem Spec Summary Card (v2) vs Legacy Full Prose */}
+              {problem.spec.specSummary ? (
+                <div className="space-y-3">
+                  <div className="rounded-[2px] border border-rule-strong bg-surface p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2.5">
+                      <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-accent uppercase">
+                        3-Second Spec Snapshot
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {problem.spec.specSummary.keyConstraints.map((chip) => (
+                          <span
+                            key={chip}
+                            className="rounded-[2px] border border-rule bg-cover px-2 py-0.5 font-mono text-[11px] font-medium text-ink"
+                          >
+                            {chip}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-3.5 grid gap-3 md:grid-cols-3">
+                      <div className="rounded-[2px] border border-rule bg-canvas p-3">
+                        <p className="font-mono text-[10.5px] tracking-wider text-muted uppercase">
+                          목표
+                        </p>
+                        <p className="mt-1 text-[14px] font-semibold leading-snug text-ink">
+                          {problem.spec.specSummary.goal}
+                        </p>
+                      </div>
+                      <div className="rounded-[2px] border border-rule bg-canvas p-3">
+                        <p className="font-mono text-[10.5px] tracking-wider text-muted uppercase">
+                          입력
+                        </p>
+                        <p className="mt-1 font-mono text-[12.5px] leading-snug text-ink">
+                          {problem.spec.specSummary.input}
+                        </p>
+                      </div>
+                      <div className="rounded-[2px] border border-rule bg-canvas p-3">
+                        <p className="font-mono text-[10.5px] tracking-wider text-muted uppercase">
+                          출력
+                        </p>
+                        <p className="mt-1 text-[13.5px] font-medium leading-snug text-ink">
+                          {problem.spec.specSummary.output}
+                        </p>
+                      </div>
+                    </div>
                   </div>
+
+                  {problem.spec.problemStatement.length > 0 || problem.spec.summary ? (
+                    <details className="group rounded-[2px] border border-rule bg-surface">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-[13px] font-medium text-muted transition-colors hover:bg-cover hover:text-ink">
+                        <span className="font-mono text-[11.5px]">
+                          <span className="group-open:hidden">원문 설명 보기</span>
+                          <span className="hidden group-open:inline">원문 설명 접기</span>
+                        </span>
+                        <ChevronRight
+                          className="h-4 w-4 shrink-0 text-muted transition-transform duration-150 group-open:rotate-90"
+                          aria-hidden="true"
+                        />
+                      </summary>
+                      <div className="space-y-2.5 border-t border-rule px-4 py-3.5 text-[14px] leading-[1.7] text-body">
+                        {problem.spec.problemStatement.map((paragraph, idx) => (
+                          <p key={idx}>{paragraph}</p>
+                        ))}
+                        {problem.spec.summary ? (
+                          <p className="border-t border-rule pt-2.5 text-[13px] text-muted">
+                            {problem.spec.summary}
+                          </p>
+                        ) : null}
+                      </div>
+                    </details>
+                  ) : null}
                 </div>
-              ) : null}
+              ) : (
+                <>
+                  {problem.spec.problemStatement.length > 0 ? (
+                    <div className="rounded-[2px] border border-rule bg-surface p-4 sm:p-5">
+                      <p className="font-mono text-[11px] tracking-wider text-accent uppercase">
+                        Problem Statement
+                      </p>
+                      <h3 className="mt-1 text-[16px] font-semibold text-ink">
+                        문제 설명
+                      </h3>
+                      <div className="mt-2.5 space-y-2.5 text-[14.5px] leading-[1.7] text-ink">
+                        {problem.spec.problemStatement.map((paragraph, idx) => (
+                          <p key={idx}>{paragraph}</p>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </>
+              )}
 
               {problem.spec.sampleCases.length > 0 ? (
                 <div className="space-y-2.5">
@@ -307,9 +492,11 @@ export function AlgorithmDetailClient({
                 </div>
               ) : null}
 
-              <p className="max-w-[760px] text-[15.5px] leading-[1.7] text-ink">
-                {problem.spec.summary}
-              </p>
+              {!problem.spec.specSummary ? (
+                <p className="max-w-[760px] text-[15.5px] leading-[1.7] text-ink">
+                  {problem.spec.summary}
+                </p>
+              ) : null}
 
               {/* Signatures */}
               <div className="grid gap-3 md:grid-cols-2">
@@ -383,60 +570,171 @@ export function AlgorithmDetailClient({
                 </table>
               </div>
 
-              {/* Complexity Deduction Callout */}
+              {/* Complexity Deduction Formula Bar (v2) vs Legacy Callout */}
               <div className="callout-b callout-algo p-5">
                 <p className="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">
                   30-Second Complexity Deduction
                 </p>
-                <h3 className="mt-1 text-[16px] font-bold text-ink">
-                  {problem.spec.complexityDeduction.headline}
-                </h3>
-                <ul className="mt-2.5 space-y-1.5 text-[14px] leading-relaxed text-body">
-                  {problem.spec.complexityDeduction.rationale.map((line) => (
-                    <li key={line}>• {line}</li>
-                  ))}
-                </ul>
+                {problem.spec.deductionFormula ? (
+                  <>
+                    <div className="mt-3 grid items-stretch gap-2 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
+                      <div className="rounded-[2px] border border-rule bg-cover/55 px-3.5 py-2.5">
+                        <p className="font-mono text-[10px] tracking-wider text-muted uppercase">
+                          제약
+                        </p>
+                        <p className="mt-1 font-mono text-[14px] font-semibold text-ink tabular-nums">
+                          {problem.spec.deductionFormula.constraint}
+                        </p>
+                      </div>
+                      <span
+                        className="hidden items-center justify-center font-mono text-[15px] text-muted md:flex"
+                        aria-hidden="true"
+                      >
+                        →
+                      </span>
+                      <div className="rounded-[2px] border border-rule bg-cover/55 px-3.5 py-2.5">
+                        <p className="font-mono text-[10px] tracking-wider text-muted uppercase">
+                          허용 연산
+                        </p>
+                        <p className="mt-1 font-mono text-[14px] font-semibold text-ink tabular-nums">
+                          {problem.spec.deductionFormula.budget}
+                        </p>
+                      </div>
+                      <span
+                        className="hidden items-center justify-center font-mono text-[15px] text-accent md:flex"
+                        aria-hidden="true"
+                      >
+                        →
+                      </span>
+                      <div className="rounded-[2px] border border-accent bg-accent-soft px-3.5 py-2.5">
+                        <p className="font-mono text-[10px] tracking-wider text-accent uppercase">
+                          목표 복잡도
+                        </p>
+                        <p className="mt-1 font-mono text-[14px] font-bold text-accent">
+                          {problem.spec.deductionFormula.targetComplexity}
+                        </p>
+                      </div>
+                    </div>
+                    <ul className="mt-3 space-y-1 border-t border-rule pt-2.5 text-[13px] leading-relaxed text-body">
+                      {problem.spec.complexityDeduction.rationale.map((line) => (
+                        <li key={line}>• {line}</li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="mt-1 text-[16px] font-bold text-ink">
+                      {problem.spec.complexityDeduction.headline}
+                    </h3>
+                    <ul className="mt-2.5 space-y-1.5 text-[14px] leading-relaxed text-body">
+                      {problem.spec.complexityDeduction.rationale.map((line) => (
+                        <li key={line}>• {line}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </div>
 
-              {/* Edge Cases & Examples */}
-              <div className="grid gap-5 lg:grid-cols-2">
-                <div className="callout-b callout-warn p-4">
-                  <h3 className="font-mono text-[11px] font-semibold tracking-wider text-warn uppercase">
-                    Edge Case Checklist
-                  </h3>
-                  <ul className="mt-2.5 space-y-2 text-[13.5px] leading-relaxed text-body">
-                    {problem.spec.edgeCases.map((edge) => (
-                      <li key={edge} className="flex items-start gap-2">
-                        <span className="font-mono text-warn" aria-hidden="true">–</span>
-                        <span>{edge}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+              {/* Edge Cases Matrix (v2) vs Legacy Checklist */}
+              {problem.spec.edgeCaseMatrix && problem.spec.edgeCaseMatrix.length > 0 ? (
+                <div className="space-y-5">
+                  <div className="space-y-2">
+                    <h3 className="font-mono text-[11px] font-semibold tracking-wider text-warn uppercase">
+                      Edge Case Matrix
+                    </h3>
+                    <div className="overflow-x-auto rounded-[2px] border border-rule bg-surface">
+                      <table className="w-full border-collapse text-left text-[13px]">
+                        <thead>
+                          <tr className="border-b border-rule bg-cover/55 font-mono text-[11px] tracking-wider text-muted uppercase">
+                            <th className="whitespace-nowrap px-4 py-2.5 font-medium">
+                              케이스
+                            </th>
+                            <th className="px-4 py-2.5 font-medium">입력 예시</th>
+                            <th className="px-4 py-2.5 font-medium">처리 방식</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-rule">
+                          {problem.spec.edgeCaseMatrix.map((row) => (
+                            <tr key={row.caseName} className="align-top">
+                              <td className="whitespace-nowrap px-4 py-3 font-medium text-ink">
+                                {row.caseName}
+                              </td>
+                              <td className="px-4 py-3 font-mono text-[12px] text-accent">
+                                <code>{row.sampleInput}</code>
+                              </td>
+                              <td className="px-4 py-3 leading-relaxed text-body">
+                                {row.handling}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
 
-                <div className="rounded-[2px] border border-rule bg-surface p-4">
-                  <h3 className="font-mono text-[11px] tracking-wider text-muted uppercase">
-                    Examples
-                  </h3>
-                  <div className="mt-2.5 space-y-3">
-                    {problem.spec.examples.map((ex) => (
-                      <div
-                        key={ex.label}
-                        className="rounded-[2px] border border-rule bg-canvas px-3 py-2.5"
-                      >
-                        <div className="flex items-center justify-between font-mono text-[11px]">
-                          <span className="font-medium text-ink">{ex.label}</span>
-                          <span className="text-accent">→ {ex.output}</span>
+                  <div className="space-y-2">
+                    <h3 className="font-mono text-[11px] tracking-wider text-muted uppercase">
+                      Examples
+                    </h3>
+                    <div className="grid gap-3 md:grid-cols-3">
+                      {problem.spec.examples.map((ex) => (
+                        <div
+                          key={ex.label}
+                          className="rounded-[2px] border border-rule bg-surface px-3.5 py-3"
+                        >
+                          <div className="flex items-center justify-between font-mono text-[11px]">
+                            <span className="font-medium text-ink">{ex.label}</span>
+                            <span className="text-accent">→ {ex.output}</span>
+                          </div>
+                          <code className="mt-1.5 block overflow-x-auto text-[11.5px] text-muted">
+                            {ex.input}
+                          </code>
+                          <p className="mt-1.5 text-[12px] text-body">{ex.note}</p>
                         </div>
-                        <code className="mt-1 block overflow-x-auto text-[11.5px] text-muted">
-                          {ex.input}
-                        </code>
-                        <p className="mt-1 text-[12px] text-muted">{ex.note}</p>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div className="grid gap-5 lg:grid-cols-2">
+                  <div className="callout-b callout-warn p-4">
+                    <h3 className="font-mono text-[11px] font-semibold tracking-wider text-warn uppercase">
+                      Edge Case Checklist
+                    </h3>
+                    <ul className="mt-2.5 space-y-2 text-[13.5px] leading-relaxed text-body">
+                      {problem.spec.edgeCases.map((edge) => (
+                        <li key={edge} className="flex items-start gap-2">
+                          <span className="font-mono text-warn" aria-hidden="true">–</span>
+                          <span>{edge}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="rounded-[2px] border border-rule bg-surface p-4">
+                    <h3 className="font-mono text-[11px] tracking-wider text-muted uppercase">
+                      Examples
+                    </h3>
+                    <div className="mt-2.5 space-y-3">
+                      {problem.spec.examples.map((ex) => (
+                        <div
+                          key={ex.label}
+                          className="rounded-[2px] border border-rule bg-canvas px-3 py-2.5"
+                        >
+                          <div className="flex items-center justify-between font-mono text-[11px]">
+                            <span className="font-medium text-ink">{ex.label}</span>
+                            <span className="text-accent">→ {ex.output}</span>
+                          </div>
+                          <code className="mt-1 block overflow-x-auto text-[11.5px] text-muted">
+                            {ex.input}
+                          </code>
+                          <p className="mt-1 text-[12px] text-muted">{ex.note}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {trainingMode ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-[2px] border border-dashed border-rule-strong bg-cover px-4 py-3 no-print">
@@ -515,7 +813,7 @@ export function AlgorithmDetailClient({
                             {approach.spaceComplexity}
                           </td>
                           <td className="px-4 py-3 text-[13px] leading-relaxed text-muted">
-                            {approach.cons[0]}
+                            {renderKeyReasonItem(approach.cons[0] ?? "")}
                           </td>
                         </tr>
                       );
@@ -600,33 +898,62 @@ export function AlgorithmDetailClient({
                             {approach.summary}
                           </p>
 
-                          <blockquote className="callout-b callout-portfolio px-4 py-3.5">
-                            <p className="font-mono text-[10.5px] font-semibold tracking-wider text-accent uppercase">
-                              Interviewer Spoken Script
-                            </p>
-                            <p className="mt-1.5 text-[14px] leading-relaxed text-ink">
-                              “{approach.interviewScript}”
-                            </p>
-                          </blockquote>
+                          {approach.spokenCues && approach.spokenCues.length > 0 ? (
+                            <div className="space-y-2">
+                              <p className="font-mono text-[10.5px] font-semibold tracking-wider text-accent uppercase">
+                                Interviewer Spoken Cues
+                              </p>
+                              <div className="grid gap-2.5 md:grid-cols-3">
+                                {approach.spokenCues.map((item, cueIdx) => (
+                                  <div
+                                    key={item.cue}
+                                    className="rounded-[2px] border border-rule bg-surface p-3.5"
+                                  >
+                                    <p className="font-mono text-[10.5px] font-semibold text-accent uppercase tabular-nums">
+                                      {String(cueIdx + 1).padStart(2, "0")} {item.cue}
+                                    </p>
+                                    <p className="mt-1.5 text-[13.5px] leading-snug text-ink">
+                                      {item.text}
+                                    </p>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ) : (
+                            <blockquote className="callout-b callout-portfolio px-4 py-3.5">
+                              <p className="font-mono text-[10.5px] font-semibold tracking-wider text-accent uppercase">
+                                Interviewer Spoken Script
+                              </p>
+                              <p className="mt-1.5 text-[14px] leading-relaxed text-ink">
+                                “{approach.interviewScript}”
+                              </p>
+                            </blockquote>
+                          )}
 
                           <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="rounded-[2px] border border-rule bg-surface p-3">
+                            <div className="rounded-[2px] border border-rule bg-surface p-3.5">
                               <p className="font-mono text-[10.5px] font-semibold tracking-wider text-ink uppercase">
                                 Pros
                               </p>
-                              <ul className="mt-1.5 space-y-1 text-[13px] leading-relaxed text-ink">
+                              <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-ink">
                                 {approach.pros.map((pro) => (
-                                  <li key={pro}>+ {pro}</li>
+                                  <li key={pro} className="flex items-start gap-1.5">
+                                    <span className="font-mono text-accent" aria-hidden="true">+</span>
+                                    {renderKeyReasonItem(pro)}
+                                  </li>
                                 ))}
                               </ul>
                             </div>
-                            <div className="rounded-[2px] border border-rule bg-cover/40 p-3">
+                            <div className="rounded-[2px] border border-rule bg-cover/40 p-3.5">
                               <p className="font-mono text-[10.5px] font-semibold tracking-wider text-warn uppercase">
                                 Cons
                               </p>
-                              <ul className="mt-1.5 space-y-1 text-[13px] leading-relaxed text-ink">
+                              <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-ink">
                                 {approach.cons.map((con) => (
-                                  <li key={con}>− {con}</li>
+                                  <li key={con} className="flex items-start gap-1.5">
+                                    <span className="font-mono text-warn" aria-hidden="true">−</span>
+                                    {renderKeyReasonItem(con)}
+                                  </li>
                                 ))}
                               </ul>
                             </div>
@@ -740,14 +1067,41 @@ export function AlgorithmDetailClient({
 
                 {activeImpl ? (
                   <div className="mt-4">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-[14px] leading-relaxed text-ink">
-                        {activeImpl.notes}
-                      </p>
-                      <span className="shrink-0 font-mono text-[11.5px] text-accent">
-                        {activeImpl.complexity}
-                      </span>
-                    </div>
+                    {(() => {
+                      const notePoints = splitEngineeringNotes(activeImpl.notes);
+                      if (notePoints.length <= 1) {
+                        return (
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <p className="text-[14px] leading-relaxed text-ink">
+                              {activeImpl.notes}
+                            </p>
+                            <span className="shrink-0 font-mono text-[11.5px] text-accent">
+                              {activeImpl.complexity}
+                            </span>
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className="rounded-[2px] border border-rule bg-cover/45 px-4 py-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="font-mono text-[10.5px] font-semibold tracking-wider text-muted uppercase">
+                              Key Points
+                            </p>
+                            <span className="shrink-0 font-mono text-[11.5px] font-medium text-accent">
+                              {activeImpl.complexity}
+                            </span>
+                          </div>
+                          <ul className="mt-1.5 space-y-1 text-[13px] leading-relaxed text-ink">
+                            {notePoints.map((pt) => (
+                              <li key={pt} className="flex items-start gap-2">
+                                <span className="font-mono text-accent" aria-hidden="true">·</span>
+                                <span>{pt}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })()}
 
                     <div
                       className="mt-3"
@@ -759,55 +1113,243 @@ export function AlgorithmDetailClient({
                 ) : null}
               </div>
 
-              {/* Dry-Run Table */}
+              {/* Dry-Run Interactive Player (v2) & Table Toggle */}
               <div className="border-t border-rule pt-6">
-                <p className="font-mono text-[11px] tracking-[0.14em] text-accent uppercase">
-                  Step-by-Step Dry-Run
-                </p>
-                <h3 className="mt-1 text-[17px] font-semibold text-ink">
-                  {problem.dryRun.title}
-                </h3>
-                <p className="mt-1 font-mono text-[12px] text-muted">
-                  {problem.dryRun.inputDescription} → Expected{" "}
-                  <span className="font-semibold text-accent">
-                    {problem.dryRun.expectedOutput}
-                  </span>
-                </p>
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="font-mono text-[11px] tracking-[0.14em] text-accent uppercase">
+                      Step-by-Step Dry-Run
+                    </p>
+                    <h3 className="mt-1 text-[17px] font-semibold text-ink">
+                      {problem.dryRun.title}
+                    </h3>
+                    <p className="mt-1 font-mono text-[12px] text-muted">
+                      {problem.dryRun.inputDescription} → Expected{" "}
+                      <span className="font-semibold text-accent">
+                        {problem.dryRun.expectedOutput}
+                      </span>
+                    </p>
+                  </div>
 
-                <div className="mt-4 overflow-x-auto border border-rule">
-                  <table className="w-full border-collapse text-left text-[13px]">
-                    <thead>
-                      <tr className="border-b border-rule bg-surface font-mono text-[11px] tracking-wider text-muted uppercase">
-                        <th className="w-12 px-3 py-2.5 font-medium">#</th>
-                        <th className="whitespace-nowrap px-3 py-2.5 font-medium">단계</th>
-                        <th className="whitespace-nowrap px-3 py-2.5 font-medium">연산</th>
-                        <th className="px-3 py-2.5 font-medium">HashMap / dict 상태</th>
-                        <th className="px-3 py-2.5 font-medium">비고</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-rule">
-                      {problem.dryRun.steps.map((row) => (
-                        <tr key={row.step} className="align-top">
-                          <td className="px-3 py-2.5 font-mono text-muted tabular-nums">
-                            {row.step}
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11.5px] text-ink">
-                            {row.phase}
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[12px] text-accent">
-                            {row.action}
-                          </td>
-                          <td className="px-3 py-2.5 font-mono text-[12px] text-ink">
-                            {row.state}
-                          </td>
-                          <td className="px-3 py-2.5 text-[12.5px] text-muted">
-                            {row.note}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  {hasVisualTrace ? (
+                    <div
+                      role="group"
+                      aria-label="드라이런 보기 모드 전환"
+                      className="flex shrink-0 gap-1.5 no-print"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setTraceViewMode("player")}
+                        aria-pressed={traceViewMode === "player"}
+                        className={
+                          traceViewMode === "player"
+                            ? "rounded-[2px] border border-rule-strong bg-ink px-2.5 py-1 font-mono text-[11px] font-medium text-canvas"
+                            : "rounded-[2px] border border-rule bg-surface px-2.5 py-1 font-mono text-[11px] text-muted hover:border-rule-strong hover:text-ink"
+                        }
+                      >
+                        플레이어 보기
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTraceViewMode("table")}
+                        aria-pressed={traceViewMode === "table"}
+                        className={
+                          traceViewMode === "table"
+                            ? "rounded-[2px] border border-rule-strong bg-ink px-2.5 py-1 font-mono text-[11px] font-medium text-canvas"
+                            : "rounded-[2px] border border-rule bg-surface px-2.5 py-1 font-mono text-[11px] text-muted hover:border-rule-strong hover:text-ink"
+                        }
+                      >
+                        전체 표로 보기
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
+
+                {hasVisualTrace && activeTrace && traceViewMode === "player" ? (
+                  <div className="mt-4 space-y-3">
+                    {/* Player Controls */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[2px] border border-rule bg-cover/45 px-3 py-2.5 no-print">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setTraceStepIdx((prev) => Math.max(0, prev - 1))}
+                          disabled={safeTraceIdx === 0}
+                          className="rounded-[2px] border border-rule bg-surface px-2.5 py-1 font-mono text-[11.5px] font-medium text-ink transition-colors hover:border-rule-strong disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          ◀ 이전
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTraceStepIdx((prev) =>
+                              Math.min(visualTrace.length - 1, prev + 1),
+                            )
+                          }
+                          disabled={safeTraceIdx === visualTrace.length - 1}
+                          className="rounded-[2px] border border-rule bg-surface px-2.5 py-1 font-mono text-[11.5px] font-medium text-ink transition-colors hover:border-rule-strong disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          다음 ▶
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="단계 바로가기">
+                        {visualTrace.map((t, idx) => {
+                          const isCurrent = idx === safeTraceIdx;
+                          return (
+                            <button
+                              key={t.step}
+                              type="button"
+                              onClick={() => setTraceStepIdx(idx)}
+                              aria-current={isCurrent ? "step" : undefined}
+                              className={
+                                isCurrent
+                                  ? "h-7 min-w-7 rounded-[2px] border border-accent bg-accent px-1.5 font-mono text-[11.5px] font-semibold text-canvas tabular-nums"
+                                  : "h-7 min-w-7 rounded-[2px] border border-rule bg-surface px-1.5 font-mono text-[11.5px] text-muted tabular-nums hover:border-rule-strong hover:text-ink"
+                              }
+                            >
+                              {t.step}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <span className="font-mono text-[11.5px] text-muted tabular-nums">
+                        Step {activeTrace.step} / {visualTrace.length}
+                      </span>
+                    </div>
+
+                    {/* Active Trace Board */}
+                    <div className="overflow-hidden rounded-[2px] border border-rule bg-surface">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-cover/40 px-4 py-2.5">
+                        <span className="font-mono text-[12px] font-semibold text-ink">
+                          #{activeTrace.step} · {activeTrace.label}
+                        </span>
+                        <span className="font-mono text-[10.5px] tracking-wider text-muted uppercase">
+                          Interactive Trace
+                        </span>
+                      </div>
+
+                      <div className="grid gap-5 p-4 lg:grid-cols-2">
+                        {/* Array Cells */}
+                        <div className="space-y-2.5">
+                          <p className="font-mono text-[11px] font-medium tracking-wider text-muted uppercase">
+                            {activeTrace.arrayTitle}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {activeTrace.items.map((item, idx) => (
+                              <div
+                                key={`${activeTrace.step}-${idx}-${item.value}`}
+                                className={`min-w-[82px] rounded-[2px] border px-3 py-2 text-center transition-colors ${traceCellClass(item.state)}`}
+                              >
+                                <span className="block font-mono text-[10px] text-muted tabular-nums">
+                                  [{idx}]
+                                </span>
+                                <span className="mt-0.5 block font-mono text-[13px]">
+                                  &quot;{item.value}&quot;
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="flex flex-wrap gap-2 pt-1 font-mono text-[10.5px] text-muted">
+                            <span className="rounded-[2px] border border-accent bg-accent-soft px-1.5 py-0.5 text-accent">
+                              active 현재
+                            </span>
+                            <span className="rounded-[2px] border border-rule bg-cover px-1.5 py-0.5 text-muted">
+                              done 처리됨
+                            </span>
+                            <span className="rounded-[2px] border border-warn bg-warn-soft px-1.5 py-0.5 text-warn">
+                              missing 검출
+                            </span>
+                            <span className="rounded-[2px] border border-rule bg-canvas px-1.5 py-0.5 text-ink">
+                              idle 대기
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Realtime HashMap Board */}
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <p className="font-mono text-[11px] font-medium tracking-wider text-muted uppercase">
+                              HashMap / dict 상태
+                            </p>
+                            <span className="font-mono text-[10.5px] text-muted tabular-nums">
+                              keys: {activeTrace.mapState.length}
+                            </span>
+                          </div>
+                          <div className="space-y-1.5">
+                            {activeTrace.mapState.map((entry) => {
+                              const delta = deltaMeta(entry.delta);
+                              return (
+                                <div
+                                  key={entry.key}
+                                  className={`flex items-center justify-between rounded-[2px] border px-3 py-2 ${delta?.rowClass ?? "border-rule bg-canvas"}`}
+                                >
+                                  <span className="font-mono text-[13px] font-medium text-ink">
+                                    &quot;{entry.key}&quot;
+                                  </span>
+                                  <div className="flex items-center gap-2">
+                                    {delta ? (
+                                      <span
+                                        className={`rounded-[2px] border px-1.5 py-0.5 font-mono text-[10.5px] ${delta.badgeClass}`}
+                                      >
+                                        {delta.label}
+                                      </span>
+                                    ) : null}
+                                    <span className="min-w-[1.5rem] text-right font-mono text-[15px] font-bold text-ink tabular-nums">
+                                      {entry.count}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 border-t border-rule bg-cover/40 px-4 py-2.5 text-[13px] text-ink">
+                        <span className="font-mono text-[10.5px] font-semibold tracking-wider text-accent uppercase">
+                          Note
+                        </span>
+                        <span>{activeTrace.note}</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-4 overflow-x-auto border border-rule">
+                    <table className="w-full border-collapse text-left text-[13px]">
+                      <thead>
+                        <tr className="border-b border-rule bg-surface font-mono text-[11px] tracking-wider text-muted uppercase">
+                          <th className="w-12 px-3 py-2.5 font-medium">#</th>
+                          <th className="whitespace-nowrap px-3 py-2.5 font-medium">단계</th>
+                          <th className="whitespace-nowrap px-3 py-2.5 font-medium">연산</th>
+                          <th className="px-3 py-2.5 font-medium">HashMap / dict 상태</th>
+                          <th className="px-3 py-2.5 font-medium">비고</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-rule">
+                        {problem.dryRun.steps.map((row) => (
+                          <tr key={row.step} className="align-top">
+                            <td className="px-3 py-2.5 font-mono text-muted tabular-nums">
+                              {row.step}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11.5px] text-ink">
+                              {row.phase}
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[12px] text-accent">
+                              {row.action}
+                            </td>
+                            <td className="px-3 py-2.5 font-mono text-[12px] text-ink">
+                              {row.state}
+                            </td>
+                            <td className="px-3 py-2.5 text-[12.5px] text-muted">
+                              {row.note}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
 
                 <p className="mt-3 rounded-[2px] border border-rule bg-surface px-4 py-2.5 text-[13.5px] text-ink">
                   {problem.dryRun.resultSummary}
@@ -1118,8 +1660,8 @@ export function AlgorithmDetailClient({
                   className="font-mono text-[11.5px] text-accent hover:underline"
                 >
                   {openFollowUps.size === problem.followUps.length
-                    ? "모범 답변 모두 접기"
-                    : "모범 답변 모두 펼치기"}
+                    ? "모두 접기"
+                    : "모두 펼치기"}
                 </button>
               </div>
 
@@ -1137,11 +1679,11 @@ export function AlgorithmDetailClient({
                         aria-expanded={isOpen}
                         className="flex w-full items-start justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-cover"
                       >
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                            <span className="text-accent">Q{idx + 1}</span>
+                            <span className="font-semibold text-accent">Q{idx + 1}</span>
                             <span className="text-rule">·</span>
-                            <span className="text-muted">{fu.title}</span>
+                            <span className="font-medium text-ink">{fu.title}</span>
                           </div>
                           <p className="mt-1.5 text-[15px] font-semibold leading-snug text-ink">
                             “{fu.interviewerQuestion}”
@@ -1149,6 +1691,18 @@ export function AlgorithmDetailClient({
                           <p className="mt-1 text-[12.5px] text-muted">
                             평가 의도: {fu.intent}
                           </p>
+                          {!isOpen && fu.keyPoints.length > 0 ? (
+                            <div className="mt-2.5 flex flex-wrap gap-1.5">
+                              {fu.keyPoints.map((pt) => (
+                                <span
+                                  key={pt}
+                                  className="rounded-[2px] border border-rule bg-cover px-2 py-0.5 font-mono text-[10.5px] text-body"
+                                >
+                                  {extractChipLabel(pt)}
+                                </span>
+                              ))}
+                            </div>
+                          ) : null}
                         </div>
                         {isOpen ? (
                           <ChevronDown className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
@@ -1168,7 +1722,10 @@ export function AlgorithmDetailClient({
                             </p>
                             <ul className="mt-2 space-y-1.5 text-[13.5px] leading-relaxed text-ink">
                               {fu.keyPoints.map((pt) => (
-                                <li key={pt}>• {pt}</li>
+                                <li key={pt} className="flex items-start gap-2">
+                                  <span className="font-mono text-accent" aria-hidden="true">·</span>
+                                  {renderKeyReasonItem(pt)}
+                                </li>
                               ))}
                             </ul>
                           </div>

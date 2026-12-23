@@ -45,6 +45,156 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "1번 노드에서 최단 경로 거리가 가장 먼 노드들의 개수를 구하세요.",
+    specSummary: {
+      goal: "1번 노드에서 최단 거리(간선 수)가 최대인 노드 개수 반환",
+      input: "정점 수 n (2 ≤ n ≤ 20,000), 양방향 edge (1 ≤ E ≤ 50,000)",
+      output: "1번 기준 최대 최단 거리를 갖는 노드의 총 개수 int",
+      keyConstraints: [
+        "2 ≤ V ≤ 20,000",
+        "1 ≤ E ≤ 50,000",
+        "무가중치 (가중치=1)",
+        "중복 간선 방어",
+      ],
+    },
+    deductionFormula: {
+      constraint: "V = 20,000, E = 50,000",
+      budget: "인접 행렬 ~400MB 초과 · ~10⁵ 연산 이내",
+      targetComplexity: "O(V + E) 인접 리스트 BFS",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "최소 정점 N=2",
+        sampleInput: "n=2, edge=[[1, 2]]",
+        handling: "거리 1인 2번 노드 1건만 집계해 1 반환",
+      },
+      {
+        caseName: "중복 간선 포함",
+        sampleInput: "edge=[[1,2],[2,1],[1,2],...]",
+        handling: "enqueue 시 dist[v] == -1 가드로 중복 삽입 차단",
+      },
+      {
+        caseName: "도달 불가 노드",
+        sampleInput: "단절 컴포넌트 존재 시",
+        handling: "dist 초기값 -1이 maxDist(≥0)에서 자동 배제",
+      },
+      {
+        caseName: "큐 삽입 vs 추출 시점",
+        sampleInput: "다이아몬드 그래프 합류점",
+        handling: "반드시 enqueue 시점 방문 마킹으로 큐 폭증 방지",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "초기화 · 시작 정점 1 삽입",
+        arrayTitle: "노드 1..6 BFS 탐색 상태",
+        items: [
+          { value: "1", state: "active" },
+          { value: "2", state: "idle" },
+          { value: "3", state: "idle" },
+          { value: "4", state: "idle" },
+          { value: "5", state: "idle" },
+          { value: "6", state: "idle" },
+        ],
+        mapState: [
+          { key: "dist[1]", count: 0, delta: "zero" },
+          { key: "queue", count: 1, delta: "inc" },
+        ],
+        note: "dist = [-1..], dist[1] = 0 설정 후 큐에 1번 삽입",
+      },
+      {
+        step: 2,
+        label: "u=1 pop · 거리 1 이웃 {3, 2} 발견",
+        arrayTitle: "노드 1..6 BFS 탐색 상태",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "active" },
+          { value: "3", state: "active" },
+          { value: "4", state: "idle" },
+          { value: "5", state: "idle" },
+          { value: "6", state: "idle" },
+        ],
+        mapState: [
+          { key: "dist[3]", count: 1, delta: "inc" },
+          { key: "dist[2]", count: 1, delta: "inc" },
+          { key: "queue", count: 2, delta: "inc" },
+        ],
+        note: "1번의 이웃 3, 2를 enqueue 시점에 거리 1로 확정",
+      },
+      {
+        step: 3,
+        label: "u=3 pop · 거리 2 이웃 {6, 4} 발견",
+        arrayTitle: "노드 1..6 BFS 탐색 상태",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "active" },
+          { value: "3", state: "done" },
+          { value: "4", state: "active" },
+          { value: "5", state: "idle" },
+          { value: "6", state: "active" },
+        ],
+        mapState: [
+          { key: "dist[6]", count: 2, delta: "inc" },
+          { key: "dist[4]", count: 2, delta: "inc" },
+          { key: "queue", count: 3, delta: "inc" },
+        ],
+        note: "1, 2는 이미 dist != -1이므로 스킵하고 6, 4만 큐 삽입",
+      },
+      {
+        step: 4,
+        label: "u=2 pop · 거리 2 이웃 {5} 발견",
+        arrayTitle: "노드 1..6 BFS 탐색 상태",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "done" },
+          { value: "3", state: "done" },
+          { value: "4", state: "active" },
+          { value: "5", state: "active" },
+          { value: "6", state: "active" },
+        ],
+        mapState: [
+          { key: "dist[5]", count: 2, delta: "inc" },
+          { key: "queue", count: 3, delta: "remain" },
+        ],
+        note: "3, 1, 4는 이미 방문 상태 → 미방문 5만 거리 2로 삽입",
+      },
+      {
+        step: 5,
+        label: "u=6, 4, 5 pop · BFS 탐색 종료",
+        arrayTitle: "노드 1..6 BFS 탐색 상태",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "done" },
+          { value: "3", state: "done" },
+          { value: "4", state: "done" },
+          { value: "5", state: "done" },
+          { value: "6", state: "done" },
+        ],
+        mapState: [
+          { key: "maxDist", count: 2, delta: "remain" },
+          { key: "queue", count: 0, delta: "zero" },
+        ],
+        note: "더 이상 미방문 이웃 없음 → 모든 노드 최단 거리 확정",
+      },
+      {
+        step: 6,
+        label: "결과 집계 · 최장 거리(2) 노드 3개",
+        arrayTitle: "최종 거리 비교 (dist == maxDist)",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "done" },
+          { value: "3", state: "done" },
+          { value: "4", state: "missing" },
+          { value: "5", state: "missing" },
+          { value: "6", state: "missing" },
+        ],
+        mapState: [
+          { key: "maxDist", count: 2 },
+          { key: "answer", count: 3, delta: "remain" },
+        ],
+        note: "거리 2인 노드 {4, 5, 6} 총 3개 반환",
+      },
+    ],
     signature: {
       java: "int solve(int n, int[][] edge)",
       python: "def solve(n: int, edge: list[list[int]]) -> int:",
@@ -113,11 +263,25 @@ export const problem: AlgorithmProblemDetail = {
         "V × V 2차원 배열로 그래프를 표현하고 매 정점마다 1..V를 전수 스캔하는 방식입니다. N=20,000에서는 4×10⁸ 셀 할당 및 순회로 시간·메모리 초과가 발생합니다.",
       interviewScript:
         "정점 번호만 보고 2차원 인접 행렬을 잡으면 20,000 × 20,000 = 4억 칸이 되어 메모리와 O(V²) 탐색 시간 모두 터집니다. 간선이 최대 50,000개인 희소 그래프이므로 반드시 인접 리스트로 표현하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "V=20,000에서 V×V 행렬은 ~400MB 메모리 및 4×10⁸ 연산으로 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "E ≤ 50,000 희소 그래프이므로 2E 크기 인접 리스트로 표현.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(V²) 시간·공간이라 V ≤ 1,000 밀집 그래프에서만 유효.",
+        },
+      ],
       pros: [
-        "소규모(V ≤ 1,000) 밀집 그래프에서는 간선 존재 여부 O(1) 조회 가능",
+        "상수 시간 간선 조회: V ≤ 1,000 밀집 그래프에서 연결 여부 O(1) 확인",
       ],
       cons: [
-        "V = 20,000에서 ~400 MB 이상 메모리 사용 및 4×10⁸ 루프 비용 발생",
+        "메모리·시간 초과: V=20,000에서 ~400MB 점유 및 4×10⁸ 순회 발생",
       ],
       snippetLang: "java",
       snippetCode: `// V=20,000에서는 400MB+ 및 O(V^2)로 부적합
@@ -134,11 +298,25 @@ boolean[][] adj = new boolean[n + 1][n + 1];`,
         "인접 리스트로 메모리를 O(V+E)로 줄였으나, 최단거리 습관으로 PriorityQueue 기반 다익스트라를 적용한 방식입니다. 가중치가 모두 1일 때는 불필요한 log V 힙 정렬 비용이 추가됩니다.",
       interviewScript:
         "최단 거리 문제이므로 다익스트라를 떠올릴 수도 있지만, 간선 가중치가 전부 1일 때는 우선순위 큐가 수행하는 log V 정렬이 완전히 불필요합니다. 일반 FIFO 큐를 쓰는 BFS로 O(V + E)에 낮추겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "모든 간선 가중치가 1인데도 힙 log V 정렬 비용이 중복 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "FIFO 큐 자체가 거리 단조성을 보장하므로 일반 BFS로 대체.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O((V+E) log V)로 통과는 하나 BFS 대비 Java 1.73x, Python 1.48x 느림.",
+        },
+      ],
       pros: [
-        "추후 간선 가중치가 양의 정수로 일반화될 때 그대로 확장 가능",
+        "가중치 확장성: 양의 정수 가중치 그래프로 변경 시 즉시 적용 가능",
       ],
       cons: [
-        "힙 삽입·추출 O(log V) 오버헤드로 BFS 대비 Java 1.73배, Python 1.48배 느림",
+        "불필요한 힙 비용: O(log V) 정렬로 BFS 대비 Java 1.73x, Python 1.48x 느림",
       ],
       snippetLang: "java",
       snippetCode: `PriorityQueue<int[]> pq = new PriorityQueue<>(Comparator.comparingInt(a -> a[0]));
@@ -156,13 +334,27 @@ pq.offer(new int[]{0, 1});
         "dist 배열을 -1로 초기화하고, enqueue 시점에 dist[v] = dist[u] + 1을 확정해 각 정점을 큐에 정확히 1번만 삽입합니다. Java에서는 원시 int[] 고정 큐로 객체 할당을 제거합니다.",
       interviewScript:
         "가중치 1 그래프에서는 FIFO 큐 자체가 거리 순서대로 정점을 내보내므로 BFS가 최단거리를 보장합니다. 반드시 큐에서 꺼낼 때(dequeue)가 아니라 큐에 넣는 순간(enqueue)에 `dist[v]`를 기록해 중복 삽입을 막겠습니다. Java에서는 `int[n]` 원시 배열 큐를 써서 GC 부하도 없애겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "가중치가 0이나 2 이상으로 달라지면 일반 BFS 단조성 붕괴.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "enqueue 시점 `dist[v]` 확정 + Java 원시 `int[n]` 큐로 GC 제거.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "이론 하한 O(V + E) 도달 · Java 2.11 ms, Python 19.97 ms 실측 최고.",
+        },
+      ],
       pros: [
-        "이론적 최적 O(V + E) 선형 시간 달성",
-        "Enqueue 시점 방문 마킹으로 중복 간선이 있어도 정점당 최대 1회만 큐 삽입",
-        "원시 배열 큐(Java) / collections.deque(Python)로 최저 상수 계수 구현",
+        "선형 하한 도달: O(V+E) · Dijkstra 대비 Java 1.73x, Python 1.48x 빠름",
+        "중복 삽입 차단: Enqueue 시점 방문 마킹으로 정점당 최대 1회 삽입",
+        "무박싱 큐: Java 원시 int[] 큐 / Python deque로 최소 오버헤드",
       ],
       cons: [
-        "간선 가중치가 1이 아닌 값(예: 2, 3 또는 0)이 섞이면 0-1 BFS 또는 Dijkstra로 전환 필요",
+        "가중치 제약: 간선 가중치가 0 또는 다중 값이면 0-1 BFS·Dijkstra 전환 필요",
       ],
       snippetLang: "java",
       snippetCode: `int[] queue = new int[n];
@@ -466,8 +658,8 @@ def solve(n: int, edge: list[list[int]]) -> int:
         "레이어당 분기가 2개씩만 겹쳐도 큐 크기와 반복 횟수가 지수적으로 폭증해 메모리 초과 및 시간 초과 유발",
       ],
       answerScript:
-        "큐에서 꺼낼 때 방문 체크를 하면, 거리 1인 노드 10개가 모두 거리 2인 같은 노드 X를 가리킬 때 X가 큐에 10번 중복으로 들어갑니다. 그래프 깊이 전체에 걸쳐 이런 다이아몬드 구조가 겹치면 큐 크기와 연산량이 O(V+E)를 넘어 급격히 팽창할 수 있습니다. 반드시 enqueue 직전에 `dist[v] == -1`을 확인하고 즉시 거리를 확정해야 정점당 최대 1회 삽입이 보장됩니다.",
-      tradeoffNote: "가중치가 0과 1인 0-1 BFS나 가중치가 서로 다른 Dijkstra에서는 더 짧은 거리가 나중에 발견될 수 있어 enqueue 시점 확정을 쓰면 안 되지만, 가중치 1 BFS에서는 enqueue 시점이 정석입니다.",
+        "dequeue 시점에 방문 체크를 하면 같은 거리 레벨의 여러 부모가 공통 자식 노드 X를 미방문으로 보고 큐에 중복 삽입합니다. 다이아몬드 구조가 겹치면 큐 크기와 연산량이 O(V+E)를 넘어 폭증하므로, 반드시 enqueue 직전에 `dist[v] == -1`을 확인하고 거리를 확정해야 합니다.",
+      tradeoffNote: "가중치가 0·1이거나 서로 다를 때는 더 짧은 경로가 나중에 발견될 수 있어 enqueue 확정을 쓰면 안 되지만, 가중치 1 BFS에서는 정석입니다.",
     },
     {
       id: "fu-2-zero-one-weights",
@@ -480,8 +672,8 @@ def solve(n: int, edge: list[list[int]]) -> int:
         "비용 0 간선은 `addFirst` / `appendleft`, 비용 1 간선은 `addLast` / `append`하여 큐의 거리 단조성 유지",
       ],
       answerScript:
-        "가중치가 0과 1뿐이라면 힙 없이 `Deque`를 쓰는 0-1 BFS로 여전히 O(V + E)에 해결할 수 있습니다. 비용이 0인 간선으로 완화되면 덱의 앞쪽(`appendleft`)에, 비용이 1인 간선으로 완화되면 덱의 뒤쪽(`append`)에 넣으면 덱 내부의 거리 단조성이 유지되므로 Dijkstra의 log V 비용을 피할 수 있습니다.",
-      tradeoffNote: "단 0-1 BFS에서는 동일 노드가 비용 1로 먼저 들어간 뒤 비용 0 경로로 갱신될 수 있으므로 `if newDist < dist[v]` 비교를 사용해야 합니다.",
+        "가중치가 0과 1뿐이라면 힙 없이 `Deque`를 쓰는 0-1 BFS로 여전히 O(V + E)에 해결할 수 있습니다. 비용 0 간선으로 완화되면 `appendleft`, 비용 1 간선으로 완화되면 `append`해 덱 내부의 거리 단조성을 유지합니다.",
+      tradeoffNote: "0-1 BFS에서는 비용 1로 먼저 들어간 노드가 비용 0으로 갱신될 수 있으므로 `if newDist < dist[v]` 비교가 필수입니다.",
     },
     {
       id: "fu-3-disconnected-and-shortest-count",
@@ -495,7 +687,7 @@ def solve(n: int, edge: list[list[int]]) -> int:
         "중복 간선이 입력에 존재할 수 있는 환경에서는 `ways`가 중복 가산되지 않도록 인접 리스트 중복 제거나 `Set` 정규화가 선행되어야 함",
       ],
       answerScript:
-        "도달 불가 노드가 있는 비연결 그래프라면 `dist` 배열을 `-1`로 초기화한 뒤 최댓값 집계 시 `dist[v] > 0`인 방문 노드만 비교하면 자연스럽게 단절 노드가 제외됩니다. 만약 최단 경로 개수까지 요구된다면, BFS 중 `dist[nxt] == dist[cur] + 1`로 재방문할 때 `ways[nxt] += ways[cur]`를 누적하되, 이 문제처럼 입력에 중복 간선이 있을 수 있는 경우 인접 리스트에서 중복 간선을 먼저 제거해야 경로 수가 부풀려지지 않습니다.",
+        "`dist`를 `-1`로 초기화한 뒤 최댓값 집계 시 `dist[v] > 0`인 방문 노드만 비교하면 단절 노드가 자연 배제됩니다. 최단 경로 개수까지 필요하면 `dist[nxt] == dist[cur] + 1`일 때 `ways[nxt] += ways[cur]`를 누적하되, 중복 간선은 먼저 제거해야 합니다.",
       tradeoffNote: "최단 거리만 구할 때는 중복 간선이 있어도 `dist[nxt] == -1` 가드 덕분에 정확성과 `O(V + E)` 시간 모두 영향받지 않습니다.",
     },
   ],

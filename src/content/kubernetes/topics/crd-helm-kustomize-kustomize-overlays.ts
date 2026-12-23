@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 9,
   preWatchSummary:
     "Helm이 `{{ .Values.replicas }}` 같은 Go 템플릿으로 YAML을 찍어낸다면, Kustomize는 원본 YAML을 그대로 둔 채 환경별 차이만 겹쳐서 합성합니다. `kubectl`에 기본 내장되어 별도 설치 없이 `kubectl kustomize <dir>`로 미리 보고 `kubectl apply -k <dir>`로 바로 반영할 수 있습니다. 핵심은 세 가지입니다. 첫째, 공통 원본인 `base`와 환경별 변형인 `overlays` 구조입니다. 둘째, 설정이 바뀔 때 이름 뒤에 해시를 붙여 자동 롤아웃을 유도하는 `Generator`입니다. 셋째, 구조적 병합(`Strategic Merge Patch`)과 정밀 경로 수정(`JSON 6902 Patch`)의 구분입니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "Kustomize는 템플릿 문법 없이 원본 YAML(`base/`) 위에 환경별 변경(`overlays/<env>/`)을 `kustomization.yaml`로 겹쳐 합성하며 `kubectl -k`에 기본 내장되어 있습니다.",
+    },
+    {
+      label: "합성·롤아웃",
+      text: "`configMapGenerator`·`secretGenerator`는 내용 해시 접미사를 붙이고 `Deployment` 참조까지 자동 치환해 설정 변경 시 안전한 롤아웃을 유도합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "적용·삭제는 `-f`가 아닌 `-k`를 쓰고, `apply -k` 전에 `kubectl kustomize`·`diff -k`로 해시 이름과 불변 `selector` 충돌 여부를 먼저 확인합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "kustomize-template-free-model",
@@ -20,10 +34,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "템플릿 분기가 늘어난 매니페스트는 원본 YAML 구조를 읽기 어렵고 IDE 문법 검사도 깨집니다. 템플릿 없는 합성을 쓰지 않으면 사소한 환경 차이에도 복잡한 템플릿 문법을 고쳐야 합니다.",
       howItWorks: [
-        "지정 디렉터리에서 `kustomization.yaml` 지시서 파일을 읽어 빌드 규칙을 파악합니다.",
-        "`resources`에 적힌 로컬 YAML과 상위 디렉터리 리소스를 메모리에 수집합니다.",
-        "공통 필드 변환과 패치를 순서대로 적용해 순수 Kubernetes YAML을 생성합니다.",
-        "`kubectl kustomize`로 결과를 확인하거나 `apply -k`로 클러스터에 적용합니다.",
+        "지시서 파싱 (Kustomize): 지정 디렉터리에서 `kustomization.yaml` 파일을 읽어 빌드 규칙을 파악합니다.",
+        "원본 리소스 수집 (Kustomize): `resources`에 적힌 로컬 YAML과 상위 디렉터리 리소스를 메모리에 모읍니다.",
+        "변환·패치 합성 (Kustomize): 공통 필드 변환과 패치를 순서대로 적용해 순수 Kubernetes YAML을 생성합니다.",
+        "미리보기 및 적용 (kubectl): `kubectl kustomize`로 결과를 확인한 뒤 `apply -k`로 클러스터에 반영합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -59,9 +73,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "환경마다 `Deployment`와 `Service`를 복사해 두면 포트 하나를 바꿀 때도 모든 폴더를 수정해야 합니다. 공통 `base`와 `overlays`를 나누지 않으면 환경 간 설정 불일치가 생깁니다.",
       howItWorks: [
-        "`base/`에 환경 공통 리소스를 두고 `base/kustomization.yaml`로 기준점을 만듭니다.",
-        "`overlays/<env>`가 `../../base`를 불러와 `namespace`와 `namePrefix`를 덮어씁니다.",
-        "환경별 이미지 태그와 패치를 추가 합성해 `dev`·`prod` 매니페스트를 분리 생성합니다.",
+        "공통 기준 정의 (base): `base/`에 환경 공통 리소스와 `base/kustomization.yaml` 기준점을 둡니다.",
+        "환경별 덮어쓰기 (overlay): `overlays/<env>`가 `../../base`를 불러와 `namespace`와 `namePrefix`를 덮어씁니다.",
+        "이미지·패치 분리 (overlay): 환경별 이미지 태그와 패치를 추가 합성해 `dev`·`prod` 매니페스트를 분리합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -97,10 +111,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "일반 `ConfigMap`을 같은 이름으로 수정해 `apply`해도 기존 `Pod`가 재시작되지 않아 새 설정이 바로 반영되지 않습니다. 해시 기반 이름 변경이 없으면 운영 중 설정 반영 누락이 발생합니다.",
       howItWorks: [
-        "제너레이터가 `literals`·`files`·`envs` 입력을 읽어 `ConfigMap`·`Secret`을 생성합니다.",
-        "내용 해시를 계산해 이름 뒤에 붙입니다(예: `app-config-8f4d9c2b1a`).",
-        "같은 범위의 `Deployment`가 참조하는 이름을 해시 포함 이름으로 자동 치환합니다.",
-        "`spec.template` 값이 바뀌므로 `apply -k` 시 안전하게 RollingUpdate가 일어납니다.",
+        "입력 소스 읽기 (Generator): `literals`·`files`·`envs` 입력을 읽어 `ConfigMap`·`Secret`을 생성합니다.",
+        "내용 해시 부여 (Generator): 데이터 해시를 계산해 이름 뒤에 붙입니다(예: `app-config-8f4d9c2b1a`).",
+        "참조 이름 자동 치환 (Kustomize): 같은 범위의 `Deployment`가 참조하는 이름을 해시 포함 이름으로 바꿉니다.",
+        "자동 롤아웃 트리거 (Controller): `spec.template` 값이 바뀌므로 `apply -k` 시 안전하게 `RollingUpdate`가 돕니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -131,9 +145,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "부분 YAML 덮어쓰기만으로는 배열 특정 인덱스를 지우거나 병합 키가 없는 `CR`을 고치기 어렵습니다. 반대로 단순 수정에 JSON 경로를 남발하면 가독성과 유지보수성이 떨어집니다.",
       howItWorks: [
-        "`patches:` 목록에서 `target` 또는 인라인 리소스 헤더로 패치 대상을 식별합니다.",
-        "부분 YAML은 병합 키 기준으로 합치고, `op`/`path` 목록은 지정 경로를 직접 수정합니다.",
-        "원본 `base` 리소스에 패치를 순서대로 덮어쓴 최종 매니페스트를 출력합니다.",
+        "패치 대상 식별 (Kustomize): `patches:` 목록에서 `target` 또는 인라인 리소스 헤더로 대상을 찾습니다.",
+        "전략별 병합 수행 (Kustomize): 부분 YAML은 병합 키 기준으로 합치고, `op`/`path` 목록은 지정 경로를 직접 바꿉니다.",
+        "최종 매니페스트 출력 (Kustomize): 원본 `base` 리소스에 패치를 순서대로 덮어쓴 최종 YAML을 출력합니다.",
       ],
       comparison: {
         title: "Strategic Merge Patch vs JSON 6902 Patch 비교 (`patches:`)",
@@ -183,6 +197,32 @@ export const topic: K8sTopicDetail = {
   class Warn warn`,
   diagramCaption:
     "공통 base 리소스와 환경별 overlay 규칙을 kubectl kustomize로 합성하면 해시 접미사와 패치가 반영된 순수 YAML이 클러스터에 적용됩니다.",
+  triageTable: [
+    {
+      symptom: '`no matches for kind "Kustomization"`',
+      stage: "클러스터 적용 시",
+      command: "kubectl apply -k overlays/prod",
+      cause: "디렉터리에 `-k` 대신 `-f`를 써서 `kustomization.yaml`을 일반 K8s 리소스로 파싱 시도",
+    },
+    {
+      symptom: "`spec.selector` `field is immutable`",
+      stage: "Overlay 재적용 시",
+      command: "kubectl kustomize overlays/prod | grep -A5 selector",
+      cause: "기존 `Deployment`에 `commonLabels`를 추가해 불변 셀렉터가 변경됨 — `labels:` 블록 사용",
+    },
+    {
+      symptom: "`ConfigMap` 수정 후 `Pod` 미재시작",
+      stage: "설정 변경 후",
+      command: "kubectl get cm -n <ns>",
+      cause: "일반 YAML 리소스나 `disableNameSuffixHash: true` 사용으로 해시 접미사 변경 및 롤아웃 미발생",
+    },
+    {
+      symptom: "`Secret` 인증 실패 (끝 개행 혼입)",
+      stage: "secretGenerator 사용 시",
+      command: "kubectl get secret <name> -o jsonpath='{.data}'",
+      cause: "`echo 'pw' > pass.txt`로 끝 개행(`\\n`)이 포함됨 — `echo -n`으로 줄바꿈 제거 필수",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. Base/Overlay 설계와 적용 전 검증",
@@ -219,6 +259,20 @@ export const topic: K8sTopicDetail = {
       description:
         "`base/` 디렉터리에서 공통 `Deployment`·`Service`와 설정용 `ConfigMap`을 묶어 선언하는 기본 지시서입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "kind: Kustomization",
+          note: "디렉터리 내 리소스 목록과 변환 규칙을 선언하는 Kustomize 지시서",
+        },
+        {
+          token: "resources:",
+          note: "`base/`에 포함할 공통 원본 YAML 파일 지정",
+        },
+        {
+          token: "configMapGenerator:",
+          note: "내용 기반 해시 접미사가 붙는 `ConfigMap` 자동 생성",
+        },
+      ],
       code: `# base/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -239,6 +293,20 @@ configMapGenerator:
       description:
         "`base`를 참조하면서 운영 네임스페이스, 이름 접두사, 이미지 태그, 레플리카 수, JSON 패치를 한 번에 합성하는 예시입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "namespace: / namePrefix:",
+          note: "`base`의 모든 리소스에 운영 네임스페이스와 이름 접두사 일괄 주입",
+        },
+        {
+          token: "images: / newTag:",
+          note: "별도 패치 파일 없이 컨테이너 이미지 태그만 간편하게 교체",
+        },
+        {
+          token: "patches: (Strategic / JSON 6902)",
+          note: "부분 YAML 병합과 `target`+`op`/`path` 정밀 패치를 하나의 `patches` 블록에서 혼용",
+        },
+      ],
       code: `# overlays/prod/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -278,6 +346,20 @@ patches:
       description:
         "클러스터 반영 전에 `kubectl kustomize`로 해시 이름과 패치 결과를 확인한 뒤 `-k`로 적용하는 루틴입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl kustomize",
+          note: "클러스터 반영 없이 합성된 해시 이름·네임스페이스·패치 결과 사전 출력",
+        },
+        {
+          token: "kubectl diff -k",
+          note: "현재 클러스터 상태와 Overlay 빌드 결과의 변경점만 미리 비교",
+        },
+        {
+          token: "kubectl apply -k",
+          note: "Kustomize 디렉터리는 `-f`가 아닌 `-k` 플래그로 생성 및 갱신",
+        },
+      ],
       code: `# 1. 실제 클러스터 변경 없이 병합된 최종 YAML 확인
 kubectl kustomize overlays/prod
 

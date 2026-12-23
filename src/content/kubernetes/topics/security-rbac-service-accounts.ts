@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 9,
   preWatchSummary:
     "사람이 `kubectl`로 클러스터에 접속할 때는 인증서나 로그인 계정(`User`)을 씁니다. 반대로 클러스터 안의 **`Pod`에서 돌아가는 프로그램**이 `kube-apiserver`를 부를 때는 `ServiceAccount`(`SA`)라는 신분증을 씁니다. 모든 네임스페이스에는 `default`라는 기본 `ServiceAccount`가 자동으로 만들어집니다. `Pod`에 `serviceAccountName`을 안 적으면 `default`가 배정되고 인증 토큰이 자동으로 들어갑니다. 하지만 API 서버를 부를 일이 없는 일반 웹 서버에까지 토큰을 넣어 두면 해킹 시 탈취 경로가 됩니다. 그래서 전용 `ServiceAccount`를 나누고 필요 없는 `Pod`에서는 `automountServiceAccountToken: false`로 막아야 합니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "`ServiceAccount`는 `Pod`가 `kube-apiserver`에 인증하는 네임스페이스 소속 신분증(`system:serviceaccount:<ns>:<name>`)입니다.",
+    },
+    {
+      label: "토큰 방식",
+      text: "1.24+부터는 영구 `Secret` 대신 `TokenRequest` 단기 JWT가 마운트됩니다. 충돌 시 `Pod.spec` 설정이 `SA` 설정을 덮어씁니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "API 호출이 없는 `Pod`는 `automountServiceAccountToken: false`로 잠그고, `SA` YAML에는 `spec:`을 쓰지 않도록 주의합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "service-account-identity-model",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "외부 인증서 체계 없이 클러스터 내부 `Pod`마다 독립된 API 신분증을 네임스페이스 단위로 빠르게 발급·회수하고 최소 권한만 부여해야 합니다.",
       howItWorks: [
-        "새 네임스페이스가 만들어지면 기본 `default` `ServiceAccount`가 자동으로 생성됩니다.",
-        "`Pod` 생성 시 `spec.serviceAccountName`을 비우면 `default`가 배정되며 이후 수정할 수 없습니다.",
-        "API 서버는 `Pod`의 요청을 `system:serviceaccount:<ns>:<name>` 주체로 인식해 RBAC에 넘깁니다.",
+        "1단계 — 기본 계정 생성 (Namespace Controller): 새 네임스페이스가 만들어지면 기본 `default` `ServiceAccount`가 자동 생성됩니다.",
+        "2단계 — 신분 배정 (Pod Admission): `Pod` 생성 시 `spec.serviceAccountName`을 비우면 `default`가 배정되며 이후 수정할 수 없습니다.",
+        "3단계 — 주체 매핑 (kube-apiserver): API 서버가 `Pod`의 요청을 `system:serviceaccount:<ns>:<name>` 주체로 인식해 RBAC에 넘깁니다.",
       ],
       comparison: {
         title: "Normal User vs ServiceAccount 비교",
@@ -57,9 +71,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "1.24 이전처럼 만료 기한 없는 토큰을 `Secret`에 영구 저장하면 토큰이 유출됐을 때 회수하기 어려워 장기 침해 위험이 남습니다.",
       howItWorks: [
-        "1.24+부터는 `ServiceAccount`를 만들어도 영구 토큰 `Secret`이 자동으로 생성되지 않습니다.",
-        "`Pod`가 뜰 때 `kubelet`이 `TokenRequest` API로 만료 시간이 정해진 단기 JWT를 발급받습니다.",
-        "토큰은 `projected` 볼륨(`/var/run/secrets/.../token`)으로 마운트되어 만료 전 자동 갱신됩니다.",
+        "1단계 — 영구 Secret 미생성 (Kubernetes 1.24+): `ServiceAccount`를 만들어도 영구 토큰 `Secret`이 자동으로 생성되지 않습니다.",
+        "2단계 — 단기 토큰 발급 (kubelet · TokenRequest): `Pod`가 뜰 때 `TokenRequest` API로 만료 시간이 정해진 단기 JWT를 발급받습니다.",
+        "3단계 — 자동 갱신 마운트 (Projected Volume): `/var/run/secrets/.../token` 경로로 마운트되어 만료 전 자동 갱신됩니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -90,9 +104,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "API 서버를 부를 일 없는 일반 `Pod`에 토큰이 마운트된 채 파일 읽기 취약점이 터지면 공격자가 그 토큰으로 클러스터 API를 호출할 수 있습니다.",
       howItWorks: [
-        "`kubelet`이 `Pod`를 띄울 때 `Pod.spec`과 연결된 `ServiceAccount`의 자동 마운트 설정을 읽습니다.",
-        "한쪽이라도 `automountServiceAccountToken: false`면 토큰 볼륨 마운트를 건너뜁니다.",
-        "양쪽 설정이 서로 충돌하면 항상 `Pod.spec`의 설정이 `ServiceAccount` 설정을 덮어씁니다.",
+        "1단계 — 마운트 정책 확인 (kubelet): `Pod`를 띄울 때 `Pod.spec`과 연결된 `ServiceAccount`의 자동 마운트 설정을 읽습니다.",
+        "2단계 — 비활성화 적용 (kubelet): 한쪽이라도 `automountServiceAccountToken: false`면 토큰 볼륨 마운트를 건너뜁니다.",
+        "3단계 — 우선순위 판정 (Pod 우선): 양쪽 설정이 서로 충돌하면 항상 `Pod.spec`의 설정이 `ServiceAccount` 설정을 덮어씁니다.",
       ],
       comparison: {
         title: "`ServiceAccount` vs `Pod` 토큰 자동 마운트 우선순위",
@@ -128,6 +142,32 @@ export const topic: K8sTopicDetail = {
   class NoMount warn`,
   diagramCaption:
     "ServiceAccount 토큰이 마운트된 Pod는 kubelet이 갱신해 주는 단기 JWT로 kube-apiserver에 인증하고, API 호출이 불필요한 Pod는 자동 마운트를 비활성화합니다.",
+  triageTable: [
+    {
+      symptom: "`ServiceAccount` 생성 시 `unknown field \"spec\"`",
+      stage: "API 서버 스키마 검증",
+      command: "kubectl explain serviceaccount",
+      cause: "`ServiceAccount`는 `spec` 블록이 없으므로 `automountServiceAccountToken`을 최상위에 적어야 함",
+    },
+    {
+      symptom: "`describe sa`에 `Tokens: <none>` 표시",
+      stage: "1.24+ 토큰 확인",
+      command: "kubectl create token <sa> --duration=1h",
+      cause: "1.24+ 정상 동작(영구 `Secret` 미생성) — 실행 중 `Pod` 안에는 단기 `projected` 토큰이 들어감",
+    },
+    {
+      symptom: "`Pod` 내 `/var/run/secrets/.../token` 없음",
+      stage: "컨테이너 볼륨 마운트",
+      command: "kubectl get pod,sa -n <ns> -o yaml",
+      cause: "`ServiceAccount` 또는 `Pod.spec`에 `automountServiceAccountToken: false`가 설정됨",
+    },
+    {
+      symptom: "`Pod`의 `serviceAccountName` 수정 거부",
+      stage: "실행 중 Pod 업데이트",
+      command: "kubectl replace --force -f pod.yaml",
+      cause: "`Pod.spec.serviceAccountName`은 불변 필드이므로 재생성하거나 `Deployment`에 `set serviceaccount` 적용",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. `ServiceAccount` 빠른 생성과 워크로드 연결",
@@ -164,6 +204,20 @@ export const topic: K8sTopicDetail = {
       description:
         "`ServiceAccount` 최상위 레벨과 `Pod` `spec` 레벨 각각에 `automountServiceAccountToken: false`를 두는 위치를 확인하세요.",
       language: "yaml",
+      highlights: [
+        {
+          token: "kind: ServiceAccount",
+          note: "`ServiceAccount`에는 `spec` 블록이 없어 최상위 레벨에 설정 배치",
+        },
+        {
+          token: "automountServiceAccountToken: false",
+          note: "이 계정을 쓰는 `Pod`에 불필요한 API 토큰 자동 마운트 차단",
+        },
+        {
+          token: "serviceAccountName: locked-sa",
+          note: "`Pod` `spec` 아래에서 생성 시 연결할 전용 `ServiceAccount` 지정",
+        },
+      ],
       code: `apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -188,6 +242,20 @@ spec:
       description:
         "1.24+ 클러스터에서 `kubectl create token`으로 토큰을 뽑고, `Pod` 안의 마운트 상태를 확인하는 명령입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl set serviceaccount",
+          note: "`Deployment` 템플릿의 `serviceAccountName`을 명령형으로 즉시 교체",
+        },
+        {
+          token: "kubectl create token",
+          note: "`TokenRequest` API로 만료 시간이 있는 단기 JWT 토큰 수동 발급",
+        },
+        {
+          token: "ls /var/run/secrets/kubernetes.io/serviceaccount",
+          note: "토큰 마운트 차단(`No such file`) 또는 정상 주입 여부 검증",
+        },
+      ],
       code: `# 1. ServiceAccount 생성
 kubectl create serviceaccount app-reader -n default
 
@@ -206,6 +274,20 @@ kubectl exec web-no-token -- ls /var/run/secrets/kubernetes.io/serviceaccount`,
       description:
         "외부 검증용이나 짧은 만료 시간(600초)이 필요할 때 `projected` 볼륨으로 토큰 속성을 직접 조절합니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "automountServiceAccountToken: false",
+          note: "기본 토큰 경로 마운트를 끄고 `projected` 볼륨으로만 한정",
+        },
+        {
+          token: "projected:",
+          note: "토큰의 `audience`와 만료 시간을 맞춤 제어하는 볼륨 유형",
+        },
+        {
+          token: "expirationSeconds: 600",
+          note: "토큰 유효 수명을 600초(10분) 단기 토큰으로 제한",
+        },
+      ],
       code: `apiVersion: v1
 kind: Pod
 metadata:

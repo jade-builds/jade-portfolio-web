@@ -51,6 +51,202 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "삽입('I x'), 최댓값 삭제('D 1'), 최솟값 삭제('D -1') 연산 시퀀스를 처리한 뒤 최종 [최댓값, 최솟값] (빈 큐는 [0, 0])을 반환하는 양방향 우선순위 큐 문제입니다.",
+    specSummary: {
+      goal: "삽입·최대삭제·최소삭제 시퀀스 처리 후 최종 [최댓값, 최솟값] (빈 큐 [0, 0]) 반환",
+      input: "명령어 문자열 배열 operations (1 ≤ N ≤ 1,000,000, 'I n' / 'D 1' / 'D -1')",
+      output: "[최댓값, 최솟값] 길이 2 정수 배열",
+      keyConstraints: [
+        "1 ≤ N ≤ 1,000,000",
+        "중복 값 삽입 허용",
+        "빈 큐 삭제 무시",
+        "32비트 부호 정수 극값",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 1,000,000",
+      budget: "명령당 O(log N) · 총 10⁷ 연산 이내",
+      targetComplexity: "O(N log N)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "중복 값 다중 삽입",
+        sampleInput: '["I 5", "I 5", "D 1"]',
+        handling: "Set 사용 시 1회 삭제로 소멸 → 삽입 ID(alive[]) 또는 빈도 맵으로 [5, 5] 유지",
+      },
+      {
+        caseName: "빈 큐 삭제 무시 & 단일 잔여",
+        sampleInput: '["D 1", "D -1", "I 42"]',
+        handling: "고아 원소 정리(purge) 후 비었으면 삭제 스킵 · 1개 남으면 [42, 42]",
+      },
+      {
+        caseName: "최종 반환 전 고아 정리 누락",
+        sampleInput: '["I 16", "I -5643", "D -1", "D 1", ...]',
+        handling: "루프 종료 후에도 양쪽 힙 top의 !alive 원소를 모두 pop해야 정확한 극값 조회",
+      },
+      {
+        caseName: "32비트 정수 극값 비교자",
+        sampleInput: '["I 2147483647", "I -2147483648", "I 0", "D -1"]',
+        handling: "(b - a) 뺄셈 오버플로 금지 → Integer.compare(b, a) 필수",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "op 1/7 · I 16 (id=0)",
+        arrayTitle: "operations 지연 삭제 힙 추적",
+        items: [
+          { value: "I 16", state: "active" },
+          { value: "I -5643", state: "idle" },
+          { value: "D -1", state: "idle" },
+          { value: "D 1", state: "idle" },
+          { value: "D 1", state: "idle" },
+          { value: "I 123", state: "idle" },
+          { value: "D -1", state: "idle" },
+        ],
+        mapState: [
+          { key: "alive count", count: 1, delta: "inc" },
+          { key: "minTop", count: 16 },
+          { key: "maxTop", count: 16 },
+        ],
+        note: "alive[0]=T · min_h=[(16,0)], max_h=[(-16,0)] 적재",
+      },
+      {
+        step: 2,
+        label: "op 2/7 · I -5643 (id=1)",
+        arrayTitle: "operations 지연 삭제 힙 추적",
+        items: [
+          { value: "I 16", state: "done" },
+          { value: "I -5643", state: "active" },
+          { value: "D -1", state: "idle" },
+          { value: "D 1", state: "idle" },
+          { value: "D 1", state: "idle" },
+          { value: "I 123", state: "idle" },
+          { value: "D -1", state: "idle" },
+        ],
+        mapState: [
+          { key: "alive count", count: 2, delta: "inc" },
+          { key: "minTop", count: -5643 },
+          { key: "maxTop", count: 16 },
+        ],
+        note: "alive[1]=T · 최솟값 -5643, 최댓값 16 양쪽 힙 동기 삽입",
+      },
+      {
+        step: 3,
+        label: "op 3/7 · D -1 (최솟값 -5643 삭제)",
+        arrayTitle: "operations 지연 삭제 힙 추적",
+        items: [
+          { value: "I 16", state: "done" },
+          { value: "I -5643", state: "missing" },
+          { value: "D -1", state: "active" },
+          { value: "D 1", state: "idle" },
+          { value: "D 1", state: "idle" },
+          { value: "I 123", state: "idle" },
+          { value: "D -1", state: "idle" },
+        ],
+        mapState: [
+          { key: "alive count", count: 1, delta: "dec" },
+          { key: "minTop", count: 16 },
+          { key: "stale (max_h)", count: 1, delta: "inc" },
+        ],
+        note: "min_h에서 (-5643,1) pop 후 alive[1]=F 마킹(max_h 내 잔류)",
+      },
+      {
+        step: 4,
+        label: "op 4/7 · D 1 (최댓값 16 삭제)",
+        arrayTitle: "operations 지연 삭제 힙 추적",
+        items: [
+          { value: "I 16", state: "missing" },
+          { value: "I -5643", state: "missing" },
+          { value: "D -1", state: "done" },
+          { value: "D 1", state: "active" },
+          { value: "D 1", state: "idle" },
+          { value: "I 123", state: "idle" },
+          { value: "D -1", state: "idle" },
+        ],
+        mapState: [
+          { key: "alive count", count: 0, delta: "zero" },
+          { key: "stale 총합", count: 2, delta: "inc" },
+        ],
+        note: "max_h에서 (-16,0) pop 후 alive[0]=F 마킹 → 유효 원소 0개",
+      },
+      {
+        step: 5,
+        label: "op 5/7 · D 1 (고아 청소 후 무시)",
+        arrayTitle: "operations 지연 삭제 힙 추적",
+        items: [
+          { value: "I 16", state: "missing" },
+          { value: "I -5643", state: "missing" },
+          { value: "D -1", state: "done" },
+          { value: "D 1", state: "done" },
+          { value: "D 1", state: "active" },
+          { value: "I 123", state: "idle" },
+          { value: "D -1", state: "idle" },
+        ],
+        mapState: [
+          { key: "alive count", count: 0, delta: "zero" },
+          { key: "max_h size", count: 0, delta: "zero" },
+        ],
+        note: "max_h top 고아 (5643,1) purge 후 빈 힙 확인 → D 1 무시",
+      },
+      {
+        step: 6,
+        label: "op 6/7 · I 123 (id=5)",
+        arrayTitle: "operations 지연 삭제 힙 추적",
+        items: [
+          { value: "I 16", state: "missing" },
+          { value: "I -5643", state: "missing" },
+          { value: "D -1", state: "done" },
+          { value: "D 1", state: "done" },
+          { value: "D 1", state: "done" },
+          { value: "I 123", state: "active" },
+          { value: "D -1", state: "idle" },
+        ],
+        mapState: [
+          { key: "alive count", count: 1, delta: "inc" },
+          { key: "minTop (고아)", count: 16 },
+          { key: "maxTop", count: 123 },
+        ],
+        note: "alive[5]=T 삽입 · min_h top엔 아직 고아 (16,0)이 존재",
+      },
+      {
+        step: 7,
+        label: "op 7/7 · D -1 (고아 16 건너뛰고 123 삭제)",
+        arrayTitle: "operations 지연 삭제 힙 추적",
+        items: [
+          { value: "I 16", state: "missing" },
+          { value: "I -5643", state: "missing" },
+          { value: "D -1", state: "done" },
+          { value: "D 1", state: "done" },
+          { value: "D 1", state: "done" },
+          { value: "I 123", state: "missing" },
+          { value: "D -1", state: "active" },
+        ],
+        mapState: [
+          { key: "alive count", count: 0, delta: "zero" },
+          { key: "min_h size", count: 0, delta: "zero" },
+        ],
+        note: "min_h top 고아 (16,0) purge 후 유효 원소 (123,5) 삭제 (alive[5]=F)",
+      },
+      {
+        step: 8,
+        label: "최종 정리 · max_h purge → [0, 0]",
+        arrayTitle: "최종 반환 결과 ([0, 0])",
+        items: [
+          { value: "I 16", state: "missing" },
+          { value: "I -5643", state: "missing" },
+          { value: "D -1", state: "done" },
+          { value: "D 1", state: "done" },
+          { value: "D 1", state: "done" },
+          { value: "I 123", state: "missing" },
+          { value: "D -1", state: "done" },
+        ],
+        mapState: [
+          { key: "alive count", count: 0, delta: "zero" },
+          { key: "반환 [max,min]", count: 0, delta: "zero" },
+        ],
+        note: "max_h 고아 (-123,5) 청소 후 두 힙 모두 비어 [0, 0] 반환",
+      },
+    ],
     signature: {
       java: "int[] solve(String[] operations)",
       python: "def solve(operations: list[str]) -> list[int]:",
@@ -130,11 +326,27 @@ export const problem: AlgorithmProblemDetail = {
         "정렬된 배열을 유지하면서 삽입 시 이진 탐색 위치에 끼워 넣고, D 1은 맨 뒤, D -1은 맨 앞에서 제거합니다.",
       interviewScript:
         "정렬된 배열에 bisect.insort로 삽입하고 양 끝을 pop하면 양방향 극값 접근은 간단합니다. 하지만 배열 중간 삽입과 맨 앞 원소 pop(0)이 O(N) 시프트를 발생시켜 N=1,000,000에서 O(N²)으로 시간 초과합니다. 따라서 힙이나 균형 트리로 전환하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "배열 중간 삽입·pop(0)마다 O(N) 시프트가 발생해 N=10⁶에서 O(N²) 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "연속 배열 대신 균형 BST(TreeMap) 또는 지연 삭제 이중 힙으로 O(log N)화.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²) · Python 100k에서도 201.87 ms로 이중 힙(66.46 ms) 대비 3.04배 느림.",
+        },
+      ],
       pros: [
-        "개념이 단순하고 소규모(N ≤ 10,000)에서 검증용으로 활용 가능",
+        "단순 구현: bisect + pop()만으로 양끝 극값 접근 구현 가능",
+        "소규모 기준선: N ≤ 10,000 테스트에서 정답 교차 검증용으로 유용",
       ],
       cons: [
-        "Python 100k 건에서도 201.87 ms로 이중 힙(66.46 ms)보다 3.04배 느리며, 100만 건에서 시간 초과",
+        "시프트 병목: Python 100k에서도 201.87 ms (이중 힙 대비 3.04x 느림)",
+        "시간 초과 확정: 최대 N=1,000,000에서 O(N²) 연산으로 제출 불가",
       ],
       snippetLang: "python",
       snippetCode: `# Baseline (O(N^2) 시프트 비용)
@@ -159,13 +371,27 @@ for op in operations:
         "Red-Black Tree 기반 TreeMap에 값별 등장 횟수를 저장해 firstKey(최솟값)와 lastKey(최댓값)를 단일 자료구조에서 즉시 조회·감산합니다.",
       interviewScript:
         "Java에서는 TreeMap에 값별 빈도를 저장하는 방식이 가장 깔끔합니다. 지연 삭제용 보조 배열이나 동기화 정리가 전혀 필요 없고, 중복값도 빈도 카운트로 자연스럽게 처리되며 firstKey/lastKey 모두 O(log N)입니다. 다만 노드 객체 오버헤드가 있어 고성능 힙과 실측 비교해 보겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Python 표준 라이브러리엔 TreeMap이 없고, Java에선 Entry 노드 객체 오버헤드 존재.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "TreeMap<값, 빈도> 단일 트리로 firstKey/lastKey를 O(log N) 동기 조회·삭제.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N) 시간 · O(U) 공간으로 Java 100k 15.87 ms (이중 힙 15.22 ms와 대등).",
+        },
+      ],
       pros: [
-        "코드가 가장 짧고 지연 삭제 동기화 버그 가능성이 0%",
-        "고유 값 수 U만큼만 노드를 유지해 중복이 많을수록 메모리 절약",
+        "동기화 버그 0%: 지연 삭제 정리 누락 없이 단일 자료구조로 완결",
+        "중복 메모리 절감: 고유 값 수 U만큼만 트리 노드 유지",
       ],
       cons: [
-        "Python 표준 라이브러리에는 TreeMap이 없어 직접 구현해야 함",
-        "Java에서는 각 키당 TreeMap.Entry 노드 객체 + 박싱 비용으로 이중 힙과 유사/소폭 느림(15.87 ms vs 15.22 ms)",
+        "언어 종속성: Python 표준 라이브러리에 균형 BST가 없어 범용 적용 불가",
+        "트리 노드 비용: Java 노드 할당·박싱으로 이중 힙(15.22ms) 대비 소폭 느림(15.87ms)",
       ],
       snippetLang: "java",
       snippetCode: `TreeMap<Integer, Integer> map = new TreeMap<>();
@@ -184,12 +410,27 @@ for op in operations:
         "매 삽입에 연산 인덱스 i를 ID로 부여해 `alive[i] = true`로 표시하고, 최소 힙과 최대 힙 양쪽에 `(값, i)`를 동시에 넣습니다. 삭제 또는 최종 조회 전 각 힙 top의 `!alive[id]`를 모두 pop해 동기화합니다.",
       interviewScript:
         "Python과 Java 모두에서 동일 패턴으로 쓸 수 있는 해법은 최소 힙과 최대 힙에 (값, 삽입ID)를 함께 넣고 alive 불리언 배열로 지연 삭제하는 것입니다. 각 원소는 각 힙에 최대 1번 들어가고 최대 1번 나오므로 전체 시간복잡도는 정확히 O(N log N)입니다. 특히 값 자체의 빈도 맵 대신 삽입 ID를 쓰면 중복값 구분이 O(1) 배열 인덱싱으로 끝나 해시 조회조차 필요 없습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "삭제 직전(2곳)과 최종 반환 직전(1곳) 총 3곳의 stale purge 누락 주의 및 최악 2N 공간.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "삽입 인덱스 id + boolean[] alive로 중복 원소까지 1:1 식별하며 최소·최대 힙 동기화.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "분할상환 O(N log N)으로 Java(15.22 ms)·Python(66.46 ms) 모두 최속.",
+        },
+      ],
       pros: [
-        "Java(15.22 ms)와 Python(66.46 ms) 모두에서 가장 빠르며 언어 비의존적",
-        "HashMap 없이 `boolean[] alive` 배열만으로 중복 원소까지 완벽하게 1:1 식별",
+        "언어 비의존 최속: Java 15.22 ms, Python 66.46 ms로 양쪽 모두 최속",
+        "O(1) 중복 식별: 해시 맵 대신 boolean[] alive 인덱싱만으로 중복 원소 구분",
       ],
       cons: [
-        "삭제 명령 직전과 최종 결과 반환 직전 총 3곳에서 stale 원소 정리(purge)를 빠뜨리면 안 됨",
+        "3곳 동기화 필수: 최대 삭제, 최소 삭제, 최종 반환 전 고아 정리 누락 시 오답",
+        "공간 팽창 가능: 한쪽 극값만 삭제하면 반대쪽 힙에 죽은 원소가 최대 N개 잔존",
       ],
       snippetLang: "python",
       snippetCode: `alive[idx] = True
@@ -529,8 +770,8 @@ def solve_bisect(operations: list[str]) -> list[int]:
         "실무 타협안: 이중 힙을 쓰되 죽은 원소 비율이 50%를 넘으면 살아있는 원소만으로 양쪽 힙을 O(K) 재구축(Compaction)",
       ],
       answerScript:
-        "지연 삭제 이중 힙은 D 1만 편향 호출될 경우 반대쪽 힙에 죽은 엔트리가 계속 쌓이는 단점이 있습니다. 메모리 상한을 현재 생존 원소 수 K로 묶으려면 TreeMap 같은 균형 이진 탐색 트리를 쓰거나, 짝수 깊이를 최소·홀수 깊이를 최대로 유지하는 단일 배열 Min-Max Heap을 구현할 수 있습니다. 만약 기존 이중 힙을 유지해야 한다면 유효 원소 수 대비 힙 크기가 2배를 초과할 때만 O(K) heapify로 컴팩션(재구축)하는 실용적 전략을 쓰겠습니다.",
-      tradeoffNote: "대칭 최소-최대 힙(SMMH)이나 구간 힙(Interval Heap)도 Min-Max Heap과 마찬가지로 O(log N) 양방향 삭제를 O(N) 단일 배열로 지원합니다.",
+        "한쪽 극값만 반복 삭제하면 반대쪽 힙에 죽은 원소가 누적되므로, 메모리 상한을 생존 원소 수 K로 묶으려면 TreeMap 같은 균형 BST나 단일 배열 Min-Max Heap을 사용합니다. 이중 힙을 유지해야 한다면 죽은 원소 비율이 50%를 넘을 때 살아있는 원소만으로 O(K) 재구축(Compaction)합니다.",
+      tradeoffNote: "대칭 최소-최대 힙(SMMH)이나 Interval Heap도 단일 배열 O(N) 공간으로 O(log N) 양방향 삭제를 지원합니다.",
     },
     {
       id: "fu-2-comparator-overflow",
@@ -544,8 +785,8 @@ def solve_bisect(operations: list[str]) -> list[int]:
         "반드시 `Integer.compare(b, a)` 또는 `Comparator.reverseOrder()`를 사용해야 안전",
       ],
       answerScript:
-        "`b - a`는 두 값의 차가 32비트 signed int 범위를 넘으면 부호가 반전됩니다. 예를 들어 `Integer.MIN_VALUE`와 양수를 비교하면 음수로 오버플로되어 비교 순서가 뒤집히고 힙 불변식이 망가집니다. 따라서 Java에서는 항상 `Integer.compare(b, a)`나 `Comparator.reverseOrder()`를 사용해 뺄셈 없이 크기 비교만 수행해야 합니다.",
-      tradeoffNote: "Arrays.sort에서 `(a, b) -> a - b`를 쓸 경우 TimSort가 비교 계약 위반을 감지해 `Comparison method violates its general contract` 런타임 예외를 던지기도 합니다.",
+        "`b - a`는 두 값의 차가 32비트 정수 범위를 넘으면 부호가 반전되어(예: `1 - Integer.MIN_VALUE < 0`) 힙 불변식이 붕괴됩니다. Java에서는 반드시 `Integer.compare(b, a)`나 `Comparator.reverseOrder()`로 오버플로 없는 크기 비교를 해야 합니다.",
+      tradeoffNote: "Arrays.sort에서 뺄셈 비교자를 쓰면 TimSort가 비교 계약 위반을 감지해 런타임 예외(`IllegalArgumentException`)를 던지기도 합니다.",
     },
     {
       id: "fu-3-kth-query",
@@ -558,8 +799,8 @@ def solve_bisect(operations: list[str]) -> list[int]:
         "임의의 K번째 값 조회 및 삭제까지 필요하면 각 서브트리 크기(size)를 저장하는 Order Statistic Tree(Treap / PBDS / Fenwick Tree + 좌표압축) 필요",
       ],
       answerScript:
-        "단순 중앙값 조회만 추가된다면 하단 최대 힙과 상단 최소 힙의 원소 수 차이를 1 이하로 유지해 O(1) 조회가 가능합니다. 반면 임의의 K번째 원소 조회·삭제까지 요구되면 일반 TreeMap으로는 K번째 접근이 O(N)이 되므로, 서브트리 크기를 유지하는 Order Statistic Tree나 값 범위가 제한적일 때 세그먼트 트리 / 펜윅 트리(Binary Lifting)로 전환해 O(log N)으로 처리하겠습니다.",
-      tradeoffNote: "좌표 압축 + 펜윅 트리는 삽입 가능한 정수 후보가 사전에 알려져 있거나 오프라인 처리가 가능할 때 가장 구현이 빠릅니다.",
+        "중앙값 조회만 추가되면 하단 최대 힙과 상단 최소 힙의 크기 균형을 1 이하로 유지해 O(1)에 조회합니다. 임의의 K번째 값 조회·삭제가 필요하면 서브트리 크기를 관리하는 Order Statistic Tree나 좌표 압축 + 펜윅 트리로 O(log N)에 처리합니다.",
+      tradeoffNote: "좌표 압축 + 펜윅 트리는 삽입 가능한 값 후보가 사전에 알려져 있거나 오프라인 처리가 가능할 때 구현이 가장 간결합니다.",
     },
   ],
 };

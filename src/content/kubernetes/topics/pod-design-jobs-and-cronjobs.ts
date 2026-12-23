@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 11,
   preWatchSummary:
     "`Deployment`는 죽은 컨테이너를 끝없이 다시 살리는 상시 서비스용 컨트롤러입니다. 반면 DB 마이그레이션이나 백업처럼 **작업이 끝나면 `Completed` 상태로 멈춰야 하는 배치 작업**에는 `Job`과 `CronJob`을 씁니다. `Job`에서는 `restartPolicy`로 절대 `Always`를 쓸 수 없으며(`Never` 또는 `OnFailure`만 가능), `completions`, `parallelism`, `backoffLimit`, `activeDeadlineSeconds`로 완료 조건과 안전장치를 잡습니다. `CronJob`은 여기에 5필드 cron 스케줄과 `concurrencyPolicy`가 더해집니다.",
+  summaryPoints: [
+    {
+      label: "완료·재시도",
+      text: "`Job`은 `completions`·`parallelism`으로 완료 수와 동시성을 정하며, `restartPolicy`는 `Never` 또는 `OnFailure`만 허용됩니다.",
+    },
+    {
+      label: "안전장치",
+      text: "`backoffLimit`(기본 6), `activeDeadlineSeconds`, `ttlSecondsAfterFinished`로 실패 반복·타임아웃·잔여 객체 누적을 막습니다.",
+    },
+    {
+      label: "CronJob·실전",
+      text: "`CronJob`은 `concurrencyPolicy`(`Allow`/`Forbid`/`Replace`)와 히스토리 제한(`3`/`1`)을 가지며 `--from=cronjob`으로 즉시 테스트합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "job-completion-and-parallelism",
@@ -20,10 +34,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`Deployment`처럼 `restartPolicy: Always`를 쓰면 배치 작업이 성공(`exit 0`) 뒤에도 무한 재실행됩니다. 또한 순차 반복이나 병렬 워커 처리에 맞춰 완료 수와 동시성을 제한할 수 있어야 합니다.",
       howItWorks: [
-        "**병렬 상한 실행:** `Job`이 `parallelism` 개수만큼 `Pod`를 동시에 띄워 작업을 시작합니다.",
-        "**성공 누적 카운트:** `Pod` 하나가 `exit 0`으로 끝나면 다음 `Pod`를 띄워 `completions` 횟수를 채웁니다.",
-        "**실패 재시도 분기:** `OnFailure`는 같은 `Pod` 내 컨테이너를, `Never`는 실패 `Pod`를 남긴 채 새 `Pod`를 띄웁니다.",
-        "**완료 전환:** 목표 성공 횟수에 도달하면 `Job`이 `Complete` 상태가 되어 더 이상 `Pod`를 만들지 않습니다.",
+        "병렬 상한 실행 (Job Controller): `Job`이 `parallelism` 개수만큼 `Pod`를 동시에 띄워 작업을 시작합니다.",
+        "성공 누적 카운트 (Job Controller): `Pod` 하나가 `exit 0`으로 끝나면 다음 `Pod`를 띄워 `completions` 횟수를 채웁니다.",
+        "실패 재시도 분기 (kubelet · Job Controller): `OnFailure`는 같은 `Pod` 내 컨테이너를, `Never`는 실패 `Pod`를 남긴 채 새 `Pod`를 띄웁니다.",
+        "완료 전환 (Job Controller): 목표 성공 횟수에 도달하면 `Job`이 `Complete` 상태가 되어 더 이상 `Pod`를 만들지 않습니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -59,9 +73,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "잘못된 `Job`을 무한 재시도하게 두면 실패 `Pod`가 수백 개 쌓여 노드 자원과 `etcd`를 고갈시킵니다. 재시도 상한, 전체 타임아웃, 종료 후 자동 삭제 기준이 없으면 클러스터가 오염됩니다.",
       howItWorks: [
-        "**지수 백오프 재시도:** 실패 시 10초→20초→40초(최대 6분) 간격으로 재시도하다 `backoffLimit`에 닿으면 중단합니다.",
-        "**데드라인 강제 종료:** `activeDeadlineSeconds`를 넘기면 횟수가 남아도 실행 중인 `Pod`를 모두 끄고 `Failed` 처리합니다.",
-        "**TTL 자동 청소:** `Complete`나 `Failed` 후 `ttlSecondsAfterFinished`가 지나면 `Job`과 하위 `Pod`를 자동 삭제합니다.",
+        "지수 백오프 재시도 (Job Controller): 실패 시 10초→20초→40초(최대 6분) 간격으로 재시도하다 `backoffLimit`에 닿으면 중단합니다.",
+        "데드라인 강제 종료 (Job Controller): `activeDeadlineSeconds`를 넘기면 횟수가 남아도 실행 중인 `Pod`를 모두 끄고 `Failed` 처리합니다.",
+        "TTL 자동 청소 (TTL-after-finished): `Complete`나 `Failed` 후 `ttlSecondsAfterFinished`가 지나면 `Job`과 하위 `Pod`를 자동 삭제합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -92,9 +106,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "1분 주기 배치가 90초 걸리면 이전 `Job`과 실행이 겹쳐 데이터가 꼬이거나 `Pod`가 폭증합니다. 겹침 처리 정책과 지연 허용 한계를 정하지 않으면 장애 복구 직후 밀린 배치가 한꺼번에 터집니다.",
       howItWorks: [
-        "**스케줄 평가:** 컨트롤러가 `spec.schedule`(기본 UTC, `timeZone` 지정 가능)에 맞춰 주기마다 `Job` 생성을 확인합니다.",
-        "**동시성 제어:** 이전 `Job`이 남아 있으면 `concurrencyPolicy`(`Allow`/`Forbid`/`Replace`)에 따라 겹침을 처리합니다.",
-        "**지연 허용 판정:** 정각을 놓친 경우 `startingDeadlineSeconds` 내라면 따라잡되 100회 이상 누락 시 중단합니다.",
+        "스케줄 평가 (CronJob Controller): 컨트롤러가 `spec.schedule`(기본 UTC, `timeZone` 지정 가능)에 맞춰 주기마다 `Job` 생성을 확인합니다.",
+        "동시성 제어 (CronJob Controller): 이전 `Job`이 남아 있으면 `concurrencyPolicy`(`Allow`/`Forbid`/`Replace`)에 따라 겹침을 처리합니다.",
+        "지연 허용 판정 (CronJob Controller): 정각을 놓친 경우 `startingDeadlineSeconds` 내라면 따라잡되 100회 이상 누락 시 중단합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -130,9 +144,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "주기적으로 도는 `CronJob`의 완료 기록을 제한하지 않으면 네임스페이스에 종료 `Pod`가 수천 개 쌓입니다. 또한 정각까지 기다리지 않고 즉시 1회 테스트하거나 임시 중단할 제어 수단이 필요합니다.",
       howItWorks: [
-        "**히스토리 제한:** 실행이 쌓이면 `successfulJobsHistoryLimit`(기본 3)과 `failedJobsHistoryLimit`(기본 1) 초과분을 지웁니다.",
-        "**일시 중지:** `spec.suspend: true`로 바꾸면 실행 중인 `Job`은 유지한 채 다음 스케줄 생성만 멈춥니다.",
-        "**수동 즉시 트리거:** `kubectl create job --from=cronjob/<name>`을 치면 `jobTemplate`으로 즉시 1회 실행합니다.",
+        "히스토리 제한 (CronJob Controller): 실행이 쌓이면 `successfulJobsHistoryLimit`(기본 3)과 `failedJobsHistoryLimit`(기본 1) 초과분을 지웁니다.",
+        "일시 중지 (CronJob Spec): `spec.suspend: true`로 바꾸면 실행 중인 `Job`은 유지한 채 다음 스케줄 생성만 멈춥니다.",
+        "수동 즉시 트리거 (kubectl): `kubectl create job --from=cronjob/<name>`을 치면 `jobTemplate`으로 즉시 1회 실행합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -171,6 +185,32 @@ export const topic: K8sTopicDetail = {
   class Pod2,Failed warn`,
   diagramCaption:
     "CronJob이 주기적으로 Job을 만들고, Job은 completions·parallelism·restartPolicy·backoffLimit 규칙에 따라 Pod를 실행하고 종료합니다.",
+  triageTable: [
+    {
+      symptom: "`BackoffLimitExceeded`",
+      stage: "`Job` 실패 중단",
+      command: "kubectl describe job <name> && kubectl logs job/<name>",
+      cause: "종료 코드 `0` 미반환 반복이 `backoffLimit`(기본 6)에 도달",
+    },
+    {
+      symptom: "`DeadlineExceeded`",
+      stage: "실행 시간 초과",
+      command: "kubectl describe job <name>",
+      cause: "`activeDeadlineSeconds` 초과로 실행 중 `Pod` 강제 종료 및 `Failed` 전환",
+    },
+    {
+      symptom: "`CronJob` 신규 `Job` 미생성",
+      stage: "스케줄 정각 경과",
+      command: "kubectl describe cronjob <name>",
+      cause: "`suspend: true`, `Forbid` 중 이전 `Job` 잔류, 또는 `startingDeadlineSeconds` 100회 누락",
+    },
+    {
+      symptom: "`restartPolicy: Always` 거부",
+      stage: "`Job` 매니페스트 적용",
+      command: "kubectl create job <n> --image=... --dry-run=client -o yaml",
+      cause: "`Job`/`CronJob`은 유한 작업 보장을 위해 `Never` 또는 `OnFailure`만 허용",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. --dry-run=client로 Job · CronJob YAML 10초 생성",
@@ -198,6 +238,24 @@ export const topic: K8sTopicDetail = {
       description:
         "총 4회 성공이 필요하고 최대 2개씩 병렬 실행되며, 실패 한도 3회와 전체 제한 120초가 걸린 `Job` 예제입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "completions: 4 / parallelism: 2",
+          note: "2개씩 동시 실행해 총 4개 `Pod`가 `exit 0` 성공해야 완료",
+        },
+        {
+          token: "backoffLimit: 3",
+          note: "최대 3회 실패 시 지수 백오프 재시도를 멈추고 `Failed` 처리",
+        },
+        {
+          token: "activeDeadlineSeconds: 120",
+          note: "전체 실행 시간이 120초를 넘기면 강제 종료",
+        },
+        {
+          token: "restartPolicy: Never",
+          note: "`Job`에서 실패 로그를 남기며 새 `Pod`로 재시도하는 필수 정책",
+        },
+      ],
       code: `apiVersion: batch/v1
 kind: Job
 metadata:
@@ -222,6 +280,20 @@ spec:
       description:
         "`kubectl create cronjob`으로 뼈대를 만든 뒤, 스케줄을 기다리지 않고 `--from=cronjob`으로 바로 검증하는 흐름입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: '--schedule="*/10 * * * *"',
+          note: "5필드 cron 식을 따옴표로 감싸 `jobTemplate` 중첩 YAML 자동 생성",
+        },
+        {
+          token: "--from=cronjob/log-cleanup",
+          note: "정각을 기다리지 않고 `CronJob` 템플릿 그대로 즉시 1회 `Job` 실행",
+        },
+        {
+          token: "kubectl logs job/manual-cleanup-test",
+          note: "`Job` 이름으로 완료된 `Pod`의 로그 바로 조회",
+        },
+      ],
       code: `# 1. CronJob 매니페스트 빠르게 생성 (--schedule 작은따옴표 주의)
 kubectl create cronjob log-cleanup \\
   --image=busybox:1.36 \\

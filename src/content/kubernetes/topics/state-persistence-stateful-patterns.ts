@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 9,
   preWatchSummary:
     "볼륨을 붙일 때 실무에서 가장 자주 부딪히는 문제가 두 가지 있습니다. 첫째, `/etc/nginx/conf.d/custom.conf` 파일 1개만 바꾸려다 폴더 전체에 볼륨을 덮어씌워 기존 설정 파일들이 통째로 사라지는 문제입니다. 이때 `subPath`와 `readOnly: true`를 함께 씁니다. 둘째, `Deployment`는 모든 복제본 `Pod`가 하나의 `PVC`를 같이 쓰려 듭니다. 하지만 DB처럼 인스턴스(`db-0`, `db-1`)마다 자기만의 디스크와 고정 주소가 필요할 때는 `StatefulSet`의 `volumeClaimTemplates`와 Headless `Service`를 써야 합니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "`subPath`는 기존 폴더 파일을 덮어쓰지 않고 단일 파일만 마운트합니다. `StatefulSet`은 순번별 전용 `PVC`와 고정 DNS를 부여합니다.",
+    },
+    {
+      label: "선택 기준",
+      text: "여러 `Pod`가 같은 폴더를 쓰면 `RWX`를 쓰고, `Deployment`+`RWO`는 `Multi-Attach` 충돌이 나므로 `Recreate`나 `StatefulSet`을 선택합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "`subPath` 마운트는 `ConfigMap` 수정이 자동 반영되지 않으며, `StatefulSet` 삭제 후 남은 `PVC`는 수동 정리가 필요합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "subpath-and-readonly-mount",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "기존 폴더에 볼륨을 그대로 마운트하면 이미지 안의 설정 파일들이 전부 가려져 사라지고, 사이드카가 공용 볼륨을 실수로 덮어쓸 위험이 있습니다.",
       howItWorks: [
-        "`kubelet`이 볼륨 전체가 아닌 `subPath`(또는 `subPathExpr`) 지정 항목만 꺼내 `mountPath`에 바인딩합니다.",
-        "대상 디렉터리의 기존 파일은 그대로 살아남으며 `readOnly: true`를 붙이면 쓰기가 차단됩니다.",
-        "단, `subPath`로 붙인 `ConfigMap`·`Secret`은 값을 수정해도 자동 갱신되지 않아 `Pod` 재시작이 필요합니다.",
+        "1단계 — 부분 바인딩 (kubelet): 볼륨 전체가 아닌 `subPath`(또는 `subPathExpr`) 지정 항목만 꺼내 `mountPath`에 연결합니다.",
+        "2단계 — 기존 파일 보존 (Linux VFS): 대상 디렉터리의 기존 파일은 그대로 살아남으며 `readOnly: true`를 붙이면 쓰기가 차단됩니다.",
+        "3단계 — 갱신 제약 (kubelet): `subPath`로 붙인 `ConfigMap`·`Secret`은 값을 수정해도 자동 갱신되지 않아 `Pod` 재시작이 필요합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -53,10 +67,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`Deployment`는 무작위 `Pod` 이름과 공용 `PVC`를 쓰므로 DB 복제본처럼 인스턴스별 고유 디스크(`db-0`, `db-1`)와 고정 주소를 유지할 수 없습니다.",
       howItWorks: [
-        "`StatefulSet`이 `0`번부터 `web-0`, `web-1` 순으로 `Pod`를 순차 생성하고 역순으로 삭제합니다.",
-        "각 `Pod`가 뜰 때 `volumeClaimTemplates`로 전용 `PVC`(`<tpl>-<sts>-<순번>`)를 자동 생성해 연결합니다.",
-        "Headless `Service`가 각 `Pod`에 개별 DNS 주소(`<pod>.<svc>.<ns>.svc.cluster.local`)를 부여합니다.",
-        "`Pod`가 장애로 재시작되더라도 같은 순번에 묶인 기존 `PVC`를 그대로 다시 마운트합니다.",
+        "1단계 — 순차 스케줄링 (StatefulSet Controller): `0`번부터 `web-0`, `web-1` 순으로 `Pod`를 순차 생성하고 역순으로 삭제합니다.",
+        "2단계 — 전용 PVC 발급 (StatefulSet Controller): 각 `Pod`가 뜰 때 `volumeClaimTemplates`로 전용 `PVC`(`<tpl>-<sts>-<순번>`)를 자동 생성해 연결합니다.",
+        "3단계 — 고정 DNS 부여 (Headless Service): 각 `Pod`에 개별 DNS 주소(`<pod>.<svc>.<ns>.svc.cluster.local`)를 부여합니다.",
+        "4단계 — 상태 재연결 (kubelet): `Pod`가 장애로 재시작되더라도 같은 순번에 묶인 기존 `PVC`를 그대로 다시 마운트합니다.",
       ],
       comparison: {
         title: "`Deployment` vs `StatefulSet` 스토리지 · 네트워크 비교",
@@ -91,9 +105,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`Deployment` 레플리카를 늘리거나 `RollingUpdate`를 돌릴 때 `RWO` `PVC`가 다른 노드에 붙으려다 `Multi-Attach error`로 멈추는 장애가 잦습니다.",
       howItWorks: [
-        "`Deployment` + `RWO` + `RollingUpdate` 조합에서는 새 `Pod`가 타 노드에 뜨며 디스크 잠금 충돌이 납니다.",
-        "단일 레플리카에서 `RWO`를 쓰려면 `strategy.type: Recreate`로 기존 `Pod`를 먼저 내린 뒤 교체합니다.",
-        "여러 `Pod`가 같은 폴더를 공유하면 `RWX` 스토리지를, 각자 독립 상태면 `StatefulSet`을 선택합니다.",
+        "1단계 — 잠금 충돌 (Deployment + RWO): `RollingUpdate` 중 새 `Pod`가 타 노드에 뜨며 디스크 잠금 충돌이 납니다.",
+        "2단계 — 순차 교체 (Recreate 전략): 단일 레플리카에서 `RWO`를 쓰려면 `strategy.type: Recreate`로 기존 `Pod`를 먼저 내린 뒤 교체합니다.",
+        "3단계 — 패턴 분리 (아키텍처 선택): 여러 `Pod`가 같은 폴더를 공유하면 `RWX` 스토리지를, 각자 독립 상태면 `StatefulSet`을 선택합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -128,6 +142,32 @@ export const topic: K8sTopicDetail = {
   class WarnReload warn`,
   diagramCaption:
     "subPath는 기존 디렉터리 파일을 보존한 채 단일 파일만 읽기 전용으로 끼워 넣으며, StatefulSet은 Headless Service와 volumeClaimTemplates로 각 Pod에 전용 PVC를 연결합니다.",
+  triageTable: [
+    {
+      symptom: "마운트 폴더의 기존 설정 파일 사라짐",
+      stage: "컨테이너 볼륨 마운트",
+      command: "kubectl describe pod <name>",
+      cause: "`subPath` 없이 디렉터리에 마운트해 이미지 내부 기본 파일들이 가려짐",
+    },
+    {
+      symptom: "`ConfigMap` 수정 후에도 앱 설정 불변",
+      stage: "실행 중 설정 갱신",
+      command: "kubectl get pod <name> -o yaml",
+      cause: "`subPath` 마운트는 `kubelet`의 `ConfigMap` 자동 동기화 대상에서 제외됨(`Pod` 재시작 필요)",
+    },
+    {
+      symptom: "`Deployment` 롤링 중 `Multi-Attach error`",
+      stage: "Pod 스케줄링 · 마운트",
+      command: "kubectl describe pod <new-pod>",
+      cause: "`replicas >= 2` 또는 `RollingUpdate`에 `RWO` 볼륨 사용(`Recreate`·`RWX`·`StatefulSet` 전환)",
+    },
+    {
+      symptom: "`StatefulSet` `Pod` DNS 해석 불가",
+      stage: "Headless Service 조회",
+      command: "kubectl get svc <svc> -o yaml",
+      cause: "`spec.serviceName` 오타 또는 서비스에 `clusterIP: None` 설정 누락",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. `subPath`와 `readOnly: true` 위치 헷갈리지 않기",
@@ -164,6 +204,20 @@ export const topic: K8sTopicDetail = {
       description:
         "기존 `/etc/nginx/conf.d` 폴더를 가리지 않고 `custom.conf` 파일 1개만 읽기 전용으로 끼워 넣는 예제입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "mountPath: /etc/nginx/conf.d/custom.conf",
+          note: "디렉터리가 아닌 삽입할 파일의 전체 경로까지 지정",
+        },
+        {
+          token: "subPath: custom.conf",
+          note: "`ConfigMap` 내 특정 키만 꺼내 기존 폴더 파일을 보존",
+        },
+        {
+          token: "readOnly: true",
+          note: "컨테이너 내부에서 해당 마운트 파일 수정 차단",
+        },
+      ],
       code: `apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -199,6 +253,20 @@ spec:
       description:
         "`web-0`과 `web-1` 각각에 `1Gi` 전용 `PVC`(`www-web-0`, `www-web-1`)와 개별 DNS 주소를 붙여 주는 구성입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "clusterIP: None",
+          note: "`Pod`별 개별 DNS 레코드를 발급하는 Headless `Service` 선언",
+        },
+        {
+          token: "serviceName: web-headless",
+          note: "`StatefulSet`이 네트워크 ID를 묶을 Headless `Service` 연결",
+        },
+        {
+          token: "volumeClaimTemplates:",
+          note: "`web-0`, `web-1` 순번마다 전용 `PVC`를 자동 생성하는 템플릿",
+        },
+      ],
       code: `apiVersion: v1
 kind: Service
 metadata:
@@ -250,6 +318,20 @@ spec:
       description:
         "각 `Pod`에 전용 `PVC`가 순서대로 연결되었는지와 `Pod`별 DNS 이름이 풀리는지 확인합니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl get pods -l app=web-sts -w",
+          note: "`web-0`이 `Ready`된 뒤 `web-1`이 순차 생성되는 과정 관찰",
+        },
+        {
+          token: "kubectl get pvc",
+          note: "`www-web-0`, `www-web-1` 패턴으로 자동 발급된 `PVC` 확인",
+        },
+        {
+          token: "nslookup web-0.web-headless.default.svc.cluster.local",
+          note: "특정 순번 `Pod`의 고유 Headless DNS 주소 해석 검증",
+        },
+      ],
       code: `# Pod 생성 순서(web-0 -> web-1) 및 상태 확인
 kubectl get pods -l app=web-sts -w
 

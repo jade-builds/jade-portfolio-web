@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 9,
   preWatchSummary:
     "메인 앱을 띄우기 전에 DB 연결 대기, 설정 파일 생성, 초기 파일 다운로드 같은 사전 작업이 필요할 때 `spec.initContainers`를 씁니다. 일반 `spec.containers`는 동시에 병렬로 시작합니다. 반면 일반 Init 컨테이너는 적은 순서대로 **하나씩 실행되어 `exit 0`으로 끝나야** 다음 단계로 넘어갑니다. 또한 스케줄링 시 `Pod`의 전체 리소스 계산 공식(`max(sum(app), max(init))`)이 시험과 설계에서 자주 나오므로 원리를 정확히 익혀 두어야 합니다.",
+  summaryPoints: [
+    {
+      label: "실행 규칙",
+      text: "일반 `initContainers`는 정의된 순서대로 하나씩 `exit 0`으로 완료되어야 메인 `containers`가 병렬 기동합니다.",
+    },
+    {
+      label: "리소스 공식",
+      text: "스케줄러는 일반 Init 최댓값(`max`)과 앱 합계(`sum`) 중 큰 값(`max(sum(app), max(init))`)을 `Pod` 유효 자원으로 씁니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "일반 Init에는 Probe를 쓸 수 없으며, `Init:0/2` 정체 시 `describe`와 `logs <pod> -c <init>`로 원인을 찾습니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "init-sequential-execution-lifecycle",
@@ -20,10 +34,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "메인 이미지에 `nc`, `curl`, `git` 같은 초기화 도구를 넣으면 이미지가 무거워지고 보안 위험이 커집니다. 선행 조건이 갖춰지기 전에 메인 앱이 먼저 뜨면 초기화 오류로 반복 재시작됩니다.",
       howItWorks: [
-        "**볼륨 준비 후 시작:** `Pod` 네트워크와 볼륨이 준비되면 `kubelet`이 `initContainers[0]`부터 실행합니다.",
-        "**순차 완료 전이:** 앞선 Init이 `exit 0`으로 종료되어야 다음 Init 컨테이너가 순서대로 시작됩니다.",
-        "**메인 병렬 기동:** 모든 Init이 성공하면 `Initialized: True`가 되고 `containers`가 동시에 뜹니다.",
-        "**실패 시 처리:** `0`이 아닌 코드로 끝나면 `Pod`의 `restartPolicy`에 따라 재시도하거나 `Failed`가 됩니다.",
+        "볼륨 준비 후 시작 (kubelet): `Pod` 네트워크와 볼륨이 준비되면 `kubelet`이 `initContainers[0]`부터 실행합니다.",
+        "순차 완료 전이 (Init Container): 앞선 Init이 `exit 0`으로 종료되어야 다음 Init 컨테이너가 순서대로 시작됩니다.",
+        "메인 병렬 기동 (containers): 모든 Init이 성공하면 `Initialized: True`가 되고 `containers`가 동시에 뜹니다.",
+        "실패 시 처리 (restartPolicy): `0`이 아닌 코드로 끝나면 `Pod`의 `restartPolicy`에 따라 재시도하거나 `Failed`가 됩니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -54,9 +68,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "순차 실행되는 Init 자원을 모두 합산하면 노드 여유 용량을 과도하게 낭비합니다. 반대로 초기화 때 일시적으로 큰 메모리를 쓰는 Init을 무시하면 기동 중 `OOMKilled`가 발생합니다.",
       howItWorks: [
-        "**Init 최댓값 산출:** 일반 Init은 동시에 돌지 않으므로 각 `requests`/`limits` 중 최댓값(`max`)을 고릅니다.",
-        "**App 합계 산출:** 동시 실행되는 일반 `containers`와 네이티브 Sidecar의 자원을 모두 더합니다(`sum`).",
-        "**스케줄링 기준 확정:** `kube-scheduler`와 `ResourceQuota`는 두 값 중 더 큰 쪽을 `Pod` 유효 자원으로 씁니다.",
+        "Init 최댓값 산출 (kube-scheduler): 일반 Init은 동시에 돌지 않으므로 각 `requests`/`limits` 중 최댓값(`max`)을 고릅니다.",
+        "App 합계 산출 (kube-scheduler): 동시 실행되는 일반 `containers`와 네이티브 Sidecar의 자원을 모두 더합니다(`sum`).",
+        "스케줄링 기준 확정 (ResourceQuota): `kube-scheduler`와 `ResourceQuota`는 두 값 중 더 큰 쪽을 `Pod` 유효 자원으로 씁니다.",
       ],
       comparison: {
         title: "Init Container vs 일반 App Container 차이",
@@ -96,9 +110,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`Pod`가 `Init:0/1`에서 멈췄을 때 대기 로그가 없으면 DNS 오류인지 DB 미기동인지 구분하기 어렵습니다. 일반 Init은 Probe가 허용되지 않으므로 스크립트 종료 조건을 직접 제어해야 합니다.",
       howItWorks: [
-        "**대기 루프 실행:** Init 컨테이너가 `until nslookup` 같은 셸 루프를 돌며 의존 `Service` 응답을 기다립니다.",
-        "**공유 파일 준비:** 조건이 맞으면 `emptyDir`에 설정이나 HTML을 생성한 뒤 `exit 0`으로 종료합니다.",
-        "**상태·로그 추적:** 정체 시 `Init:0/2` 상태를 보고 해당 Init 이름으로 로그를 조회해 원인을 찾습니다.",
+        "대기 루프 실행 (Init Container): Init 컨테이너가 `until nslookup` 같은 셸 루프를 돌며 의존 `Service` 응답을 기다립니다.",
+        "공유 파일 준비 (emptyDir): 조건이 맞으면 `emptyDir`에 설정이나 HTML을 생성한 뒤 `exit 0`으로 종료합니다.",
+        "상태·로그 추적 (kubectl): 정체 시 `Init:0/2` 상태를 보고 해당 Init 이름으로 로그를 조회해 원인을 찾습니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -137,6 +151,32 @@ export const topic: K8sTopicDetail = {
   class Retry warn`,
   diagramCaption:
     "모든 initContainers가 순서대로 exit 0 종료를 마쳐야 Initialized 상태가 되고, 이후 메인 컨테이너들이 동시에 기동하는 흐름입니다.",
+  triageTable: [
+    {
+      symptom: "`Init:0/2` (대기 정체)",
+      stage: "Init 실행 중",
+      command: "kubectl logs <pod> -c <init-name>",
+      cause: "의존 `Service`/DB 미기동 또는 무한 루프(`sleep` 미종료)로 `exit 0` 미도달",
+    },
+    {
+      symptom: "`Init:CrashLoopBackOff`",
+      stage: "Init 실패 반복",
+      command: "kubectl logs <pod> -c <init-name> --previous",
+      cause: "초기화 스크립트 오류(`exit != 0`) 또는 볼륨 마운트 경로 오타",
+    },
+    {
+      symptom: "`PodInitializing` 영구 정체",
+      stage: "Init 종료 안 됨",
+      command: "kubectl describe pod <pod>",
+      cause: "상시 프로세스를 일반 `initContainers`에 배치 (`restartPolicy: Always` 누락)",
+    },
+    {
+      symptom: "스키마 검증 거부 (`Probe`)",
+      stage: "매니페스트 적용 시",
+      command: "kubectl explain pod.spec.initContainers",
+      cause: "일반 Init에 `livenessProbe`/`readinessProbe` 지정 (`Always` Sidecar만 허용)",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. CKAD 빈출 Init Container 2대 패턴",
@@ -165,6 +205,20 @@ export const topic: K8sTopicDetail = {
       description:
         "두 개의 Init 컨테이너(`init-file` → `wait-svc`)가 순서대로 끝난 뒤, 메인 `nginx`가 준비된 파일을 서빙하는 YAML입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "initContainers:",
+          note: "메인 `containers`보다 먼저 선언 순서대로 1개씩 실행",
+        },
+        {
+          token: "mountPath: /work",
+          note: "Init이 생성한 파일을 `emptyDir`에 저장해 메인 앱에 전달",
+        },
+        {
+          token: "until nslookup backend-svc",
+          note: "선행 `Service`가 DNS에 등록될 때까지 대기 후 `exit 0` 종료",
+        },
+      ],
       code: `apiVersion: v1
 kind: Pod
 metadata:
@@ -201,6 +255,20 @@ spec:
       description:
         "`Pod`가 `Running`이 되지 않고 `Init:*` 상태에 머무를 때 어느 Init 컨테이너에서 막혔는지 확인하는 명령입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl describe pod",
+          note: "`Init:1/2` 정체 단계의 `Events`와 `initContainerStatuses` 확인",
+        },
+        {
+          token: "kubectl logs ... -c wait-svc",
+          note: "대기 중인 특정 Init 컨테이너의 표준 출력 로그만 지정 조회",
+        },
+        {
+          token: "kubectl get pod ... -w",
+          note: "의존 `Service` 생성 직후 `Running` 전환 실시간 관찰",
+        },
+      ],
       code: `# 1. Pod 상태 및 Init 진행률 확인 (예: Init:1/2)
 kubectl get pod web-with-init
 

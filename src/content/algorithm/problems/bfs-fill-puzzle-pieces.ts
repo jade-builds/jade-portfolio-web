@@ -44,6 +44,147 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "N×N(3 ≤ N ≤ 50) 보드의 빈칸(0) 연결 요소와 테이블의 조각(1) 연결 요소를 추출해 90도 회전(반전 불가)으로 정확히 일치하는 쌍을 최대한 매칭하고 총 채운 칸 수를 반환하세요. (원문 복제 대신 엔지니어링 스펙으로 재구성했으며, 정확한 조건은 하단 프로그래머스 원문 링크를 참고하세요.)",
+    specSummary: {
+      goal: "보드의 0-컴포넌트와 테이블의 1-컴포넌트를 90도 회전(반전 금지)으로 1:1 매칭해 채운 칸 수 최대화",
+      input: "N×N 격자 game_board(0: 빈칸), table(1: 조각) (3 ≤ N ≤ 50)",
+      output: "규칙에 맞게 채운 총 칸 수의 최댓값 (int)",
+      keyConstraints: [
+        "3 ≤ N ≤ 50 (셀 ≤ 2,500)",
+        "4방향 연결 (대각선 제외)",
+        "90도 4회전만 허용 (반전 금지)",
+        "인접 빈칸 잔여 금지 (1:1 일치)",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 50 (셀 ≤ 2,500)",
+      budget: "10⁶ 연산 이내",
+      targetComplexity: "O(N² + H·P·K log K) / O(N² + (H+P)·K log K)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "거울상(L vs J) 반전 트랩",
+        sampleInput: "L형 빈칸 vs J형 4칸 조각",
+        handling: "반전 금지이므로 4회전 불일치 → 0 반환",
+      },
+      {
+        caseName: "회전 후 음수 좌표 발생",
+        sampleInput: "(r, c) → (c, −r) 회전 직후",
+        handling: "매 회전마다 minR, minC 재차감 및 사전순 정렬 수행",
+      },
+      {
+        caseName: "보드·테이블 타깃 값 반전",
+        sampleInput: "board(0 추출) vs table(1 추출)",
+        handling: "공통 extract(board, targetVal) 파라미터화로 추출 통합",
+      },
+      {
+        caseName: "270도 회전 매칭",
+        sampleInput: "3번째 회전에서 일치하는 L형",
+        handling: "0°·90°·180°·270° 4회 루프에서 조기 break 매칭",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "보드 빈칸(0) 추출 · 6개 컴포넌트",
+        arrayTitle: "game_board 0-컴포넌트 목록",
+        items: [
+          { value: "hole1(2칸)", state: "idle" },
+          { value: "hole2(5칸)", state: "idle" },
+          { value: "hole3(3칸)", state: "idle" },
+          { value: "hole4(4칸)", state: "idle" },
+          { value: "hole5(3칸)", state: "idle" },
+          { value: "hole6(1칸)", state: "idle" },
+        ],
+        mapState: [
+          { key: "holes", count: 6, delta: "inc" },
+          { key: "total", count: 0, delta: "zero" },
+        ],
+        note: "BFS로 보드 빈칸 6개를 추출 후 (0,0) 원점 정규화",
+      },
+      {
+        step: 2,
+        label: "테이블 조각(1) 추출 · 5개 컴포넌트",
+        arrayTitle: "table 1-컴포넌트 목록",
+        items: [
+          { value: "p1(2칸)", state: "idle" },
+          { value: "p2(5칸)", state: "idle" },
+          { value: "p3(4칸)", state: "idle" },
+          { value: "p4(3칸)", state: "idle" },
+          { value: "p5(2칸)", state: "idle" },
+        ],
+        mapState: [
+          { key: "holes", count: 6 },
+          { key: "pieces", count: 5, delta: "inc" },
+          { key: "total", count: 0 },
+        ],
+        note: "테이블 조각 5개를 추출 후 (0,0) 원점 정규화",
+      },
+      {
+        step: 3,
+        label: "hole1(2칸) 매칭 · p1과 0° 일치 (+2)",
+        arrayTitle: "회전 정규화 1:1 매칭",
+        items: [
+          { value: "hole1(2칸)", state: "done" },
+          { value: "hole2(5칸)", state: "idle" },
+          { value: "hole3(3칸)", state: "idle" },
+          { value: "hole4(4칸)", state: "idle" },
+        ],
+        mapState: [
+          { key: "matched", count: 1, delta: "inc" },
+          { key: "total", count: 2, delta: "inc" },
+        ],
+        note: "p1(2칸) 0°에서 즉시 일치 → used[p1]=true, +2칸",
+      },
+      {
+        step: 4,
+        label: "hole2(5칸) 매칭 · p2와 0° 일치 (+5)",
+        arrayTitle: "회전 정규화 1:1 매칭",
+        items: [
+          { value: "hole1(2칸)", state: "done" },
+          { value: "hole2(5칸)", state: "done" },
+          { value: "hole3(3칸)", state: "idle" },
+          { value: "hole4(4칸)", state: "idle" },
+        ],
+        mapState: [
+          { key: "matched", count: 2, delta: "inc" },
+          { key: "total", count: 7, delta: "inc" },
+        ],
+        note: "p2(5칸) 0°에서 일치 → used[p2]=true, 누적 7칸",
+      },
+      {
+        step: 5,
+        label: "hole3(3칸) 매칭 · p4를 270° 회전 (+3)",
+        arrayTitle: "회전 정규화 1:1 매칭",
+        items: [
+          { value: "hole1(2칸)", state: "done" },
+          { value: "hole2(5칸)", state: "done" },
+          { value: "hole3(3칸)", state: "done" },
+          { value: "hole4(4칸)", state: "idle" },
+        ],
+        mapState: [
+          { key: "matched", count: 3, delta: "inc" },
+          { key: "total", count: 10, delta: "inc" },
+        ],
+        note: "p4(3칸) 270° 회전 후 정규화 일치 → 누적 10칸",
+      },
+      {
+        step: 6,
+        label: "hole4(4칸) 매칭 · p3을 90° 회전 (+4 → 14)",
+        arrayTitle: "최종 매칭 결과 (총 14칸)",
+        items: [
+          { value: "hole1(2)", state: "done" },
+          { value: "hole2(5)", state: "done" },
+          { value: "hole3(3)", state: "done" },
+          { value: "hole4(4)", state: "done" },
+          { value: "잔여(3,1)", state: "missing" },
+        ],
+        mapState: [
+          { key: "matched", count: 4, delta: "inc" },
+          { key: "total", count: 14, delta: "remain" },
+        ],
+        note: "p3(4칸) 90° 회전 일치(+4) 후 잔여 불일치 → 총 14 반환",
+      },
+    ],
     signature: {
       java: "int solve(int[][] game_board, int[][] table)",
       python: "def solve(game_board: list[list[int]], table: list[list[int]]) -> int:",
@@ -119,13 +260,27 @@ export const problem: AlgorithmProblemDetail = {
         "각 BFS 컴포넌트의 min/max 행·열로 직사각형 2D 0/1 부분행렬을 만든 뒤, 빈칸 행렬과 크기가 같은 조각 행렬을 최대 4회 행렬 회전(`mat[h-1-r][c]`)해 비교합니다.",
       interviewScript:
         "가장 직관적인 접근은 각 빈칸과 조각을 최소 바운딩 박스 크기의 2차원 0/1 배열로 잘라내어 비교하는 것입니다. 다만 매번 2차원 배열을 새로 할당해 90도 회전 행렬을 만들어야 하고, 직사각형 모양에 따라 가로·세로가 바뀔 때마다 배열 차원 처리에 신경 써야 합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "매 회전마다 2D 배열을 새로 할당해야 하며 계단형 도형은 바운딩 박스 면적 B² 낭비.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "각 컴포넌트의 최소 바운딩 박스 2D 0/1 행렬을 잘라 최대 4회 행렬 회전 비교.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N² + H·P·B²) · 좌표 리스트 정규화로 빈칸 할당을 제거해 구현 간소화.",
+        },
+      ],
       pros: [
-        "시각적으로 도형 회전(`newMat[c][h-1-r] = mat[r][c]`)을 직관적으로 이해하기 쉬움",
-        "Python에서는 작은 2D 리스트 동등 비교(`==`)가 C 레벨에서 빠르게 동작",
+        "직관적 회전: 2D 행렬 회전(newMat[c][h-1-r])을 시각적으로 이해하기 쉬움",
+        "Python C-가속: 작은 2D 리스트 == 비교가 C 레벨에서 빠르게 동작(1.41 ms)",
       ],
       cons: [
-        "조각이 대각선 계단형이면 실제 셀 수 K에 비해 바운딩 박스 면적 B²가 커져 낭비 발생",
-        "2차원 배열 할당이 매 회전마다 반복됨",
+        "바운딩 박스 낭비: 계단형 도형에서 실제 셀 수 K 대비 B² 공간 낭비",
+        "반복 배열 할당: 회전마다 새 2차원 행렬 생성 비용 발생",
       ],
       snippetLang: "python",
       snippetCode: `def to_matrix(cells):
@@ -151,13 +306,27 @@ def rotate_matrix(mat):
         "2D 부분행렬 대신 실제 셀 좌표 목록만 보관합니다. 모든 좌표를 `(r - minR, c - minC)`로 평행이동 후 정렬해 정규화하고, 90도 회전은 `(r, c) -> (c, -r)` 변환 뒤 다시 정규화하여 비교합니다.",
       interviewScript:
         "2차원 부분행렬 대신 실제 칸들의 좌표 목록으로 다루면 바운딩 박스 빈칸 낭비를 없애고 코드가 훨씬 깔끔해집니다. 핵심 헬퍼 3개—BFS 추출, 원점 정규화(minR/minC 빼고 정렬), 90도 회전((c, -r) 후 재정규화)—만 작성하면 되므로 면접 중 버그 없이 10분 내 구현 가능하며, Java 실측 기준 0.218ms로 가장 빨랐습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "같은 크기·다른 모양 조각이 수백 개 몰리면 O(H·P) 쌍별 비교가 병목으로 상승.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "실제 셀 좌표만 (r−minR, c−minC) 원점 정규화 후 (c, −r) 회전·재정규화로 비교.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N² + H·P·K log K) · 조기 break 덕분에 N≤50 Java 실측 최저(0.218 ms).",
+        },
+      ],
       pros: [
-        "희소하거나 길쭉한 조각에서도 실제 셀 수 K개만 저장·회전",
-        "공통 BFS 추출 함수 1개로 game_board(0)와 table(1)을 동일하게 처리",
-        "일치하는 순간 즉시 break하여 불필요한 나머지 회전을 생략 (Java 0.218 ms 실측 최저)",
+        "희소 표현 효율: 실제 셀 K개만 저장·회전해 바운딩 박스 낭비 제거",
+        "모듈 재사용: targetVal 파라미터 BFS 1개로 보드(0)·테이블(1) 통합 처리",
+        "최저 실측 지연: 조기 break 덕분에 Java 0.218 ms 실측 최저 기록",
       ],
       cons: [
-        "서로 다른 모양인데 크기 K가 같은 빈칸·조각이 수백 개씩 있는 최악 입력에서는 O(H · P) 쌍별 비교 발생",
+        "쌍별 비교 병목: 동일 크기·상이 모양 조각 대량 입력 시 O(H·P) 비교 발생",
       ],
       snippetLang: "java",
       snippetCode: `List<int[]> normalize(List<int[]> cells) {
@@ -186,12 +355,26 @@ List<int[]> rotate(List<int[]> cells) {
         "각 빈칸과 퍼즐 조각의 0°·90°·180°·270° 정규화 좌표 중 사전순으로 가장 앞선 대표 형태(Canonical Form) 하나만을 해시 키로 삼아, HashMap 빈도 차감으로 O(1)에 매칭합니다.",
       interviewScript:
         "만약 보드가 500×500 이상으로 커져 조각이 수천 개에 달한다면, 빈칸마다 모든 조각을 대조하는 O(H · P) 비교가 병목이 됩니다. 이를 해결하려면 도형의 4가지 회전 상태 중 사전순으로 가장 작은 정규화 좌표를 '캐노니컬 시그니처'로 정의하고, 빈칸들의 시그니처 빈도를 HashMap에 저장한 뒤 테이블의 조각 시그니처가 맵에 있으면 O(1)에 차감하면 됩니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "모든 조각을 무조건 4회전+직렬화하므로 소규모 N≤50에선 쌍별 비교보다 약간 느림(0.394 vs 0.218 ms).",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "4회전 정규화 좌표 중 사전순 최소 시그니처를 해시 키로 삼아 HashMap O(1) 매칭.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N² + (H+P)·K log K) · O(H·P) 곱 연산을 선형 합으로 제거해 대규모 확장성 보장.",
+        },
+      ],
       pros: [
-        "빈칸 수 H와 조각 수 P의 곱(O(H·P))을 선형 합(O(H+P))으로 완전히 제거",
-        "동일 크기·상이 모양 조각이 대량으로 섞인 최악 케이스에 대한 완벽한 방어",
+        "선형 매칭 달성: O(H·P) 쌍별 비교를 O(H+P) HashMap 차감으로 단축",
+        "최악 입력 방어: 동일 크기·상이 모양 조각이 수천 개여도 안정적",
       ],
       cons: [
-        "모든 조각에 대해 매칭 여부와 무관하게 항상 4회 회전 + 시그니처 직렬화를 수행하므로, N ≤ 50 소규모·조기 매칭 케이스에서는 오히려 소폭 느림 (Java 0.394 ms vs 0.218 ms)",
+        "고정 전처리 비용: 항상 4회 회전+직렬화를 수행해 N≤50에선 Java 0.394 ms로 소폭 느림",
       ],
       snippetLang: "python",
       snippetCode: `def canonical_signature(cells):
@@ -708,8 +891,8 @@ def solution(game_board: list[list[int]], table: list[list[int]]) -> int:
         "캐노니컬 해싱 구현에서는 `canonicalSignature` 함수 내부에서 4회전 + 반전 후 4회전 총 8개 중 최솟값만 고르면 매칭 로직 수정 없이 그대로 동작",
       ],
       answerScript:
-        "반전이 허용되면 기존 4회전 외에 `(r, -c)`로 한 번 뒤집은 상태에서 다시 90도씩 4회전을 돌아 총 8가지 형태를 검사하면 됩니다. 특히 캐노니컬 해싱 구조를 썼다면 `canonicalSignature` 헬퍼에서 8가지 변환 중 사전순 최솟값만 뽑도록 4줄만 추가하면 전체 매칭 로직은 손대지 않고 확장됩니다.",
-      tradeoffNote: "대칭이 있는 도형(정사각형, 일자 막대)은 8가지 중 중복이 많지만 정규화 결과는 동일하므로 빈도 집계에 영향이 없습니다.",
+        "반전이 허용되면 기존 4회전에 더해 (r, -c)로 뒤집은 상태에서 다시 90도씩 4회전해 총 8가지 D4 대칭 형태를 검사합니다. 특히 캐노니컬 해싱 구조에서는 canonicalSignature 내부에서 8가지 변환 중 사전순 최솟값만 선택하면 나머지 매칭 로직은 그대로 재사용됩니다.",
+      tradeoffNote: "정사각형·일자 막대 같은 대칭 도형은 8가지 중 중복이 많지만 정규화 결과는 동일해 빈도 집계에 무관합니다.",
     },
     {
       id: "fu-2-sub-hole-packing",
@@ -722,8 +905,8 @@ def solution(game_board: list[list[int]], table: list[list[int]]) -> int:
         "이 문제는 NP-Complete에 속하는 폴리노미노 타일링(Exact Cover / Packing) 문제가 되어, 비트마스크 상태 백트래킹 또는 Knuth의 Algorithm X(Dancing Links)로 전환해야 함",
       ],
       answerScript:
-        "인접 빈칸 금지와 1:1 조건이 사라져 한 빈칸에 여러 조각을 넣을 수 있다면 그리디 매칭은 성립하지 않습니다. 조합 최적화(폴리노미노 패킹) 문제가 되므로 보드의 빈칸 상태를 비트마스크나 격자로 관리하면서 조각별 배치 가능 위치를 시도하는 백트래킹이나 Dancing Links(Algorithm X)로 전환해야 합니다.",
-      tradeoffNote: "이 문제에서 '새로 채워 넣은 퍼즐 조각과 인접한 칸이 비어있으면 안 된다'는 조건이 바로 NP-Complete를 P(다항 시간)로 만들어 주는 핵심 제약입니다.",
+        "한 빈칸에 여러 조각 조합이 허용되면 먼저 놓는 조각과 각도에 따라 남은 빈칸 모양이 달라져 그리디가 성립하지 않습니다. 조합 최적화(폴리노미노 패킹, NP-Complete) 문제가 되므로 격자·비트마스크 상태 기반 백트래킹이나 Knuth의 Algorithm X(Dancing Links)로 전환해야 합니다.",
+      tradeoffNote: "'인접 빈칸 잔여 금지' 조건이 이 문제를 NP-Complete에서 다항 시간 1:1 매칭으로 단순화하는 핵심 제약입니다.",
     },
     {
       id: "fu-3-canonical-worst-case",
@@ -737,8 +920,8 @@ def solution(game_board: list[list[int]], table: list[list[int]]) -> int:
         "반면 캐노니컬 해싱은 조각당 정확히 4회전만 하고 HashMap 조회 1번으로 끝내므로 O((H+P) · 4K) 유지",
       ],
       answerScript:
-        "실측 데이터셋은 3~4칸짜리 같은 모양이 반복되어 첫 1~2번 비교 만에 break가 걸렸기 때문에 쌍별 비교가 빨랐습니다. 반대로 크기 10짜리 서로 다른 모양의 조각과 빈칸이 100개씩 있고 대부분 매칭되지 않는 입력이라면, 쌍별 비교는 100×100×4 = 4만 번 회전해야 하지만 캐노니컬 해싱은 200×4 = 800번 회전만 수행해 수십 배 빨라집니다.",
-      tradeoffNote: "실전에서는 크기 K별로 버킷을 먼저 나누고, 버킷 내 개수가 임계치 이상일 때만 캐노니컬 해싱을 적용하는 하이브리드 전략도 유효합니다.",
+        "실측 셋은 3~4칸 동일 도형이 반복되어 조기 break로 쌍별 비교가 빨랐습니다. 반대로 크기 10짜리 서로 다른 모양의 빈칸·조각이 100개씩 있고 대부분 불일치하는 입력이라면, 쌍별 비교는 100×100×4=4만 번 회전하지만 캐노니컬 해싱은 200×4=800번만 회전해 수십 배 빨라집니다.",
+      tradeoffNote: "크기 K별 버킷 분할 후 원소 수가 임계치를 넘을 때만 캐노니컬 해싱을 적용하는 하이브리드 전략도 유효합니다.",
     },
   ],
 };

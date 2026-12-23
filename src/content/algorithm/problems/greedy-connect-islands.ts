@@ -43,6 +43,136 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "무방향 가중치 그래프에서 모든 섬을 연결하는 최소 비용(MST)을 Kruskal(Union-Find)과 Prim으로 구현하고 비교하는 문제입니다.",
+    specSummary: {
+      goal: "모든 섬을 직·간접으로 연결하는 최소 다리 건설 총비용(MST) 반환",
+      input: "섬 개수 n (1 ≤ n ≤ 100), 간선 비용 costs[u, v, cost]",
+      output: "사이클 없이 n-1개 간선으로 연결하는 최소 비용 int",
+      keyConstraints: [
+        "1 ≤ n ≤ 100",
+        "E ≤ n(n-1)/2",
+        "무방향 연결 그래프",
+        "n=1, costs=[] 방어",
+      ],
+    },
+    deductionFormula: {
+      constraint: "n ≤ 100, E ≤ 4,950",
+      budget: "정렬 ~6×10⁴ 연산 · 수 ms 내",
+      targetComplexity: "O(E log E) Kruskal + Union-Find",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "N=1 최소 경계",
+        sampleInput: "n=1, costs=[]",
+        handling: "다리 건설 불필요 · n <= 1 조기 분기로 즉시 0 반환",
+      },
+      {
+        caseName: "동일 가중치 사이클",
+        sampleInput: "가중치 같은 삼각형 간선 다수",
+        handling: "find(u) == find(v) 검사로 사이클 형성 간선 안전 스킵",
+      },
+      {
+        caseName: "분리 컴포넌트 브릿지",
+        sampleInput: "(0-1), (2-3-4) 후 브릿지 병합",
+        handling: "비용 순 정렬 + Union-Find로 최소 브릿지(5 vs 10) 선택",
+      },
+      {
+        caseName: "호출자 배열 변형",
+        sampleInput: "Arrays.sort(costs, ...)",
+        handling: "원본 불변 필요 시 인덱스 정렬 또는 Python sorted() 사용",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "초기화 · 간선 비용 오름차순 정렬",
+        arrayTitle: "정렬된 간선 costs ([u, v]:w)",
+        items: [
+          { value: "[0,1]:1", state: "idle" },
+          { value: "[1,3]:1", state: "idle" },
+          { value: "[0,2]:2", state: "idle" },
+          { value: "[1,2]:5", state: "idle" },
+          { value: "[2,3]:8", state: "idle" },
+        ],
+        mapState: [
+          { key: "total", count: 0, delta: "zero" },
+          { key: "picked", count: 0, delta: "zero" },
+          { key: "components", count: 4 },
+        ],
+        note: "5개 간선을 비용 오름차순 정렬 · 4개 독립 집합으로 시작",
+      },
+      {
+        step: 2,
+        label: "간선 1 · [0, 1, 1] 채택",
+        arrayTitle: "정렬된 간선 costs ([u, v]:w)",
+        items: [
+          { value: "[0,1]:1", state: "active" },
+          { value: "[1,3]:1", state: "idle" },
+          { value: "[0,2]:2", state: "idle" },
+          { value: "[1,2]:5", state: "idle" },
+          { value: "[2,3]:8", state: "idle" },
+        ],
+        mapState: [
+          { key: "total", count: 1, delta: "inc" },
+          { key: "picked", count: 1, delta: "inc" },
+          { key: "components", count: 3, delta: "dec" },
+        ],
+        note: "find(0) != find(1) → union(0, 1) 병합 ({0,1}, {2}, {3})",
+      },
+      {
+        step: 3,
+        label: "간선 2 · [1, 3, 1] 채택",
+        arrayTitle: "정렬된 간선 costs ([u, v]:w)",
+        items: [
+          { value: "[0,1]:1", state: "done" },
+          { value: "[1,3]:1", state: "active" },
+          { value: "[0,2]:2", state: "idle" },
+          { value: "[1,2]:5", state: "idle" },
+          { value: "[2,3]:8", state: "idle" },
+        ],
+        mapState: [
+          { key: "total", count: 2, delta: "inc" },
+          { key: "picked", count: 2, delta: "inc" },
+          { key: "components", count: 2, delta: "dec" },
+        ],
+        note: "find(1) != find(3) → union(1, 3) 병합 ({0,1,3}, {2})",
+      },
+      {
+        step: 4,
+        label: "간선 3 · [0, 2, 2] 채택 (n-1개 완성)",
+        arrayTitle: "정렬된 간선 costs ([u, v]:w)",
+        items: [
+          { value: "[0,1]:1", state: "done" },
+          { value: "[1,3]:1", state: "done" },
+          { value: "[0,2]:2", state: "active" },
+          { value: "[1,2]:5", state: "idle" },
+          { value: "[2,3]:8", state: "idle" },
+        ],
+        mapState: [
+          { key: "total", count: 4, delta: "inc" },
+          { key: "picked", count: 3, delta: "inc" },
+          { key: "components", count: 1, delta: "dec" },
+        ],
+        note: "find(0) != find(2) → union(0, 2) 병합 · picked == 3 (n-1) 도달",
+      },
+      {
+        step: 5,
+        label: "조기 종료 · 잔여 간선 2건 생략",
+        arrayTitle: "최종 MST 간선 선택 결과",
+        items: [
+          { value: "[0,1]:1", state: "done" },
+          { value: "[1,3]:1", state: "done" },
+          { value: "[0,2]:2", state: "done" },
+          { value: "[1,2]:5", state: "missing" },
+          { value: "[2,3]:8", state: "missing" },
+        ],
+        mapState: [
+          { key: "total", count: 4, delta: "remain" },
+          { key: "picked", count: 3, delta: "remain" },
+          { key: "skipped", count: 2 },
+        ],
+        note: "컴포넌트 1개로 통합 완료 → [1,2]:5, [2,3]:8 확인 없이 4 반환",
+      },
+    ],
     signature: {
       java: "int solve(int n, int[][] costs)",
       python: "def solve(n: int, costs: list[list[int]]) -> int:",
@@ -111,8 +241,22 @@ export const problem: AlgorithmProblemDetail = {
         "트리에서 각 정점까지의 최소 간선 비용 배열 `minEdge[v]`를 유지하며 매 스텝 최소 비용 정점을 선형 탐색으로 뽑습니다.",
       interviewScript:
         "정점 수가 100 이하이고 완전 그래프에 가까울 때는 우선순위 큐 없이 V×V 인접 행렬로 Prim을 짜도 O(V²)=10,000 연산으로 충분히 빠릅니다. 다만 그래프가 희소해지거나 V가 10,000 이상으로 커지면 인접 리스트+힙 Prim 또는 Kruskal로 전환해야 합니다.",
-      pros: ["밀집 그래프(E ≈ V²)에서 힙 오버헤드 없이 O(V²)"],
-      cons: ["정점이 많아지고 희소 그래프일 때 비효율적"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "V ≥ 10,000 희소 그래프에서는 O(V²) 행렬 공간과 선형 스캔이 병목.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "간선 리스트가 이미 주어졌으므로 인접 행렬 대신 Kruskal 또는 힙 Prim 사용.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(V²) 시간·공간 · E ≈ V² 초밀집 소규모 그래프에서만 적합.",
+        },
+      ],
+      pros: ["밀집 힙 생략: E ≈ V² 밀집 그래프에서 우선순위 큐 오버헤드 없이 O(V²)"],
+      cons: ["희소·대규모 비효율: 정점이 늘고 간선이 적을수록 O(V²) 스캔·공간 낭비"],
       snippetLang: "python",
       snippetCode: `# min_edge[v]를 V번 선형 스캔해 방문하지 않은 최소 비용 정점 선택`,
     },
@@ -127,8 +271,22 @@ export const problem: AlgorithmProblemDetail = {
         "0번 섬에서 시작해 인접 간선을 최소 힙에 넣고, 아직 트리에 포함되지 않은 가장 저렴한 섬을 반복 확장합니다.",
       interviewScript:
         "인접 리스트와 PriorityQueue를 이용한 Prim 알고리즘입니다. 간선이 입력으로 이미 리스트 형태(`costs`)로 주어졌기 때문에 인접 리스트를 새로 구축하는 비용과 힙 삽입 비용이 추가로 듭니다.",
-      pros: ["정점 기준 탐색이 직관적이며 간선 정렬이 필요 없음"],
-      cons: ["인접 리스트 및 힙 노드 할당으로 Kruskal 대비 실측 느림 (Java 1.92x, Python 2.86x)"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "간선 목록 입력을 인접 리스트로 변환하고 힙 노드를 할당하는 부하 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "입력 간선 배열을 그대로 정렬해 Union-Find로 합치는 Kruskal로 전환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(E log V) · Kruskal 대비 Java 1.92x(1.29 ms), Python 2.86x(1.21 ms) 느림.",
+        },
+      ],
+      pros: ["정점 기준 확장: 간선 전체 정렬 없이 0번 정점부터 직관적 확장"],
+      cons: ["할당 오버헤드: 인접 리스트·힙 노드 생성으로 Kruskal 대비 1.92~2.86x 느림"],
       snippetLang: "java",
       snippetCode: `PriorityQueue<int[]> pq = new PriorityQueue<>(Comparator.comparingInt(a -> a[0]));
 pq.offer(new int[]{0, 0});
@@ -152,11 +310,25 @@ while (!pq.isEmpty() && count < n) {
         "간선 배열 `costs`를 비용 오름차순으로 정렬한 뒤, Union-Find로 서로 다른 집합에 속한 두 섬을 잇는 간선만 선택하며 `n - 1`개가 채워지면 즉시 종료합니다.",
       interviewScript:
         "입력 자체가 간선 리스트 `[u, v, cost]` 형태이므로 인접 리스트를 다시 만들지 않고 Kruskal을 쓰는 것이 가장 깔끔합니다. 경로 압축(halving)과 union-by-rank를 적용한 Union-Find로 사이클을 O(α(V))에 판별하고, 간선을 n-1개 고르면 즉시 break하겠습니다.",
-      pros: [
-        "인접 리스트/힙 할당 없이 간선 배열만 정렬해 실측 최고 성능 (Java 0.6733 ms, Python 0.4218 ms)",
-        "간선 n-1개 선택 즉시 조기 종료(Early Exit) 가능",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Arrays.sort(costs)가 입력 2차원 배열 순서를 in-place로 변경함.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "비용 정렬 후 Path-Halving + Union-by-Rank로 n-1개 선택 시 조기 종료.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(E log E) · Java 0.6733 ms(Prim 1.92x↑), Python 0.4218 ms(2.86x↑) 최고.",
+        },
       ],
-      cons: ["Arrays.sort(costs, ...)가 입력 배열 순서를 변경하므로 불변성 필요 시 인덱스/복사본 정렬 필요"],
+      pros: [
+        "인접 리스트 생략: 간선 배열만 정렬해 Java 0.6733 ms, Python 0.4218 ms 최고속",
+        "조기 종료 가능: 간선 n-1개 선택 즉시 break해 불필요한 스캔 생략",
+      ],
+      cons: ["원본 변형 주의: Arrays.sort가 호출자 costs 순서를 바꾸므로 불변 시 복사 필요"],
       snippetLang: "java",
       snippetCode: `Arrays.sort(costs, Comparator.comparingInt(a -> a[2]));
 int total = 0, picked = 0;
@@ -469,8 +641,8 @@ def solve_prim(n: int, costs: list[list[int]]) -> int:
         "이미 일부 간선이 필수 연결(고정 도로)로 주어졌을 때: Kruskal에서 사전 union으로 바로 확장 가능",
       ],
       answerScript:
-        "입력 형태와 간선 밀도에 따라 다릅니다. 간선 리스트가 주어지고 희소 그래프라면 Kruskal이 인접 리스트나 힙 할당 없이 정렬 한 번으로 끝나 가장 효율적입니다. 반대로 평면 위 N개 점의 유클리드 거리처럼 정점 쌍마다 암묵적 가중치가 있고 E=V²인 초밀집 그래프라면, E개 간선을 전부 메모리에 생성해 정렬하는 Kruskal은 O(V² log V) 시간·공간이 들지만, 인접 행렬/동적 거리 계산 기반의 O(V²) Prim은 O(V) 공간만으로 해결할 수 있어 훨씬 유리합니다.",
-      tradeoffNote: "또한 '기존에 이미 연결된 도로망 위에 최소 추가 비용으로 연결'하는 변형 문제는 Kruskal의 Union-Find 초기 상태로 몇 줄 만에 해결됩니다.",
+        "간선 목록이 주어지는 희소 그래프에서는 인접 리스트나 힙 할당 없이 정렬만 하는 Kruskal이 가장 효율적입니다. 반면 평면 좌표 거리처럼 E=V²인 초밀집 그래프에서는 E개 간선을 모두 저장해 정렬하는 Kruskal보다 `O(V)` 공간만으로 동작하는 `O(V²)` Prim이 메모리·시간 모두 압도적으로 유리합니다.",
+      tradeoffNote: "이미 일부 도로가 건설된 상태라면 Kruskal의 Union-Find에 사전 `union`만 적용해 몇 줄 만에 확장할 수 있습니다.",
     },
     {
       id: "fu-2-second-best-mst",
@@ -483,8 +655,8 @@ def solve_prim(n: int, costs: list[list[int]]) -> int:
         "차선 MST: MST에 포함되지 않은 간선 (u, v, w) 하나를 추가하면 u-v 경로에 사이클이 생기며, 그 경로상 최대 가중치 간선 w_max를 제거한 비용 차이 (w - w_max)의 최솟값을 찾음",
       ],
       answerScript:
-        "차선 MST는 MST의 사이클 성질을 이용합니다. 먼저 MST를 구한 뒤, MST에 들어가지 못한 비트리 간선 (u, v, w)를 하나 추가하면 u~v 경로에 유일한 사이클이 생깁니다. 여기서 u~v 경로 상의 최대 간선 가중치 w_max(LCA로 O(log V) 또는 BFS로 O(V) 조회)를 빼고 w를 넣는 비용 증가분 `w - w_max` 중 최솟값을 찾으면 차선 MST를 구할 수 있고, 이 증가분이 0인 간선이 존재하면 MST가 유일하지 않음을 알 수 있습니다.",
-      tradeoffNote: "n≤100 규모에서는 MST 각 간선을 1개씩 제외하고 Kruskal을 돌리는 O(V · E) 방식도 실용적입니다.",
+        "MST의 사이클 성질을 이용해, 비트리 간선 `(u, v, w)`를 하나 넣었을 때 생기는 u~v 경로상 최대 간선 `w_max`를 제거하는 비용 차이 `w - w_max`의 최솟값으로 차선 MST를 구합니다. `w - w_max == 0`인 비트리 간선이 존재하면 MST가 유일하지 않음을 판별할 수 있습니다.",
+      tradeoffNote: "n ≤ 100 소규모라면 MST 간선을 1개씩 빼고 Kruskal을 재실행하는 O(V·E) 구현도 간단하고 실용적입니다.",
     },
     {
       id: "fu-3-preinstalled-edges-and-disconnected",
@@ -498,8 +670,8 @@ def solve_prim(n: int, costs: list[list[int]]) -> int:
         "이미 `components === 1`이면 정렬된 간선 루프를 즉시 `break`해 불필요한 탐색 생략",
       ],
       answerScript:
-        "Union-Find에서 `components = n`으로 시작한 뒤, 기존에 연결된 간선들을 먼저 `union`해 `components`를 줄여 두고 나머지 후보 간선만 비용 순으로 정렬해 Kruskal을 진행하면 됩니다. 루프 도중 `components == 1`이 되면 즉시 조기 종료하고, 모든 간선을 소진했는데도 `components > 1`이면 연결 불가능한 그래프이므로 `-1`을 반환하겠습니다.",
-      tradeoffNote: "Prim 알고리즘으로 비연결을 판별할 때는 방문 정점 카운트 `visitedCount < n`이거나 힙이 먼저 비었을 때 `-1`을 반환합니다.",
+        "Union-Find에서 `components = n`으로 시작해 기존 간선들을 먼저 `union`으로 병합하고, 나머지 후보 간선을 비용 순 정렬해 Kruskal을 진행합니다. `components == 1`이 되면 즉시 종료하고, 모든 간선 소진 후에도 `components > 1`이면 연결 불가이므로 `-1`을 반환합니다.",
+      tradeoffNote: "Prim에서 비연결을 판별할 때는 루프 종료 시 방문 정점 수 `count < n` 여부로 `-1`을 반환합니다.",
     },
   ],
 };

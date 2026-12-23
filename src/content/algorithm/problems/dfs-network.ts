@@ -43,6 +43,130 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "컴퓨터 수 n(1 ≤ n ≤ 200)과 n×n 연결 행렬 computers가 주어질 때, 그래프 내 연결 요소(네트워크)의 총 개수를 구하세요. (원문 복제 대신 엔지니어링 스펙으로 재구성했으며, 정확한 조건은 하단 프로그래머스 원문 링크를 참고하세요.)",
+    specSummary: {
+      goal: "무방향 연결 그래프에서 독립된 연결 요소(네트워크) 총 개수 반환",
+      input: "컴퓨터 수 n (1 ≤ n ≤ 200), n × n 대칭 이진 인접 행렬 computers",
+      output: "독립된 네트워크 개수 int",
+      keyConstraints: [
+        "n ≤ 200 (n² ≤ 40,000)",
+        "대칭 인접 행렬",
+        "대각선 항상 1",
+        "자기 루프 스킵",
+      ],
+    },
+    deductionFormula: {
+      constraint: "n = 200, 행렬 크기 40,000",
+      budget: "행렬 전체 스캔 하한 Ω(n²) = 4×10⁴",
+      targetComplexity: "O(n²) ~ O(n² · α(n))",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "최소 입력 n=1",
+        sampleInput: "n=1, [[1]]",
+        handling: "상삼각 루프 0회 수행 후 초기 컴포넌트 수 1 즉시 반환",
+      },
+      {
+        caseName: "완전 단절 (단위 행렬)",
+        sampleInput: "n=200, 대각선만 1",
+        handling: "병합 0회 발생으로 초기 컴포넌트 수 n(200) 그대로 반환",
+      },
+      {
+        caseName: "완전 연결 그래프",
+        sampleInput: "n=200, 모든 원소 1",
+        handling: "n-1회 병합 후 컴포넌트 1 반환",
+      },
+      {
+        caseName: "길이 200 일직선 체인",
+        sampleInput: "0-1-2-...-199 직선",
+        handling: "n ≥ 1,000 확장 시 재귀 스택 오버플로 방지를 위해 반복 BFS/UF 사용",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "초기화 · 3개 독립 노드 [0, 1, 2]",
+        arrayTitle: "컴퓨터 정점 (상삼각 Union-Find 추적)",
+        items: [
+          { value: "0", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "2", state: "idle" },
+        ],
+        mapState: [
+          { key: "parent[0]", count: 0 },
+          { key: "parent[1]", count: 1 },
+          { key: "parent[2]", count: 2 },
+          { key: "components", count: 3, delta: "inc" },
+        ],
+        note: "각 노드가 자기 자신을 루트로 초기화, 초기 네트워크 수 3으로 시작",
+      },
+      {
+        step: 2,
+        label: "상삼각 (0, 1) · computers[0][1] == 1",
+        arrayTitle: "컴퓨터 정점 (상삼각 Union-Find 추적)",
+        items: [
+          { value: "0", state: "active" },
+          { value: "1", state: "active" },
+          { value: "2", state: "idle" },
+        ],
+        mapState: [
+          { key: "parent[0]", count: 0 },
+          { key: "parent[1]", count: 0, delta: "dec" },
+          { key: "parent[2]", count: 2 },
+          { key: "components", count: 2, delta: "dec" },
+        ],
+        note: "0-1 직접 연결 확인 → union(0, 1) 병합 후 components 3 → 2 감소",
+      },
+      {
+        step: 3,
+        label: "상삼각 (0, 2) · computers[0][2] == 0",
+        arrayTitle: "컴퓨터 정점 (상삼각 Union-Find 추적)",
+        items: [
+          { value: "0", state: "done" },
+          { value: "1", state: "done" },
+          { value: "2", state: "active" },
+        ],
+        mapState: [
+          { key: "parent[0]", count: 0 },
+          { key: "parent[1]", count: 0 },
+          { key: "parent[2]", count: 2 },
+          { key: "components", count: 2, delta: "zero" },
+        ],
+        note: "0-2 간선 없음(0) → 병합 없이 스킵",
+      },
+      {
+        step: 4,
+        label: "상삼각 (1, 2) · computers[1][2] == 0",
+        arrayTitle: "컴퓨터 정점 (상삼각 Union-Find 추적)",
+        items: [
+          { value: "0", state: "done" },
+          { value: "1", state: "active" },
+          { value: "2", state: "active" },
+        ],
+        mapState: [
+          { key: "parent[0]", count: 0 },
+          { key: "parent[1]", count: 0 },
+          { key: "parent[2]", count: 2 },
+          { key: "components", count: 2, delta: "zero" },
+        ],
+        note: "1-2 간선 없음(0) → 대각선·하삼각 생략으로 스캔 종료",
+      },
+      {
+        step: 5,
+        label: "결과 반환 · 최종 2개 네트워크 확정",
+        arrayTitle: "최종 연결 요소 ({0, 1}, {2})",
+        items: [
+          { value: "0", state: "done" },
+          { value: "1", state: "done" },
+          { value: "2", state: "missing" },
+        ],
+        mapState: [
+          { key: "net_{0,1}", count: 2 },
+          { key: "net_{2}", count: 1 },
+          { key: "answer", count: 2, delta: "remain" },
+        ],
+        note: "{0, 1}과 {2} 총 2개의 독립 네트워크 확인 → 2 반환",
+      },
+    ],
     signature: {
       java: "int solve(int n, int[][] computers)",
       python: "def solve(n: int, computers: list[list[int]]) -> int:",
@@ -118,13 +242,27 @@ export const problem: AlgorithmProblemDetail = {
         "0번부터 n-1번 정점을 순회하며 미방문 정점을 만날 때마다 네트워크 카운트를 +1 하고, 재귀 DFS로 연결된 모든 정점을 방문 처리합니다.",
       interviewScript:
         "인접 행렬이 주어지므로 별도 그래프 변환 없이 바로 visited 배열을 두고 미방문 정점에서 DFS를 시작하겠습니다. 연결된 정점을 모두 방문 처리하고 나면 네트워크 개수를 1 증가시킵니다. 모든 정점은 최대 1번 방문되고 행당 N개의 열을 1번씩만 확인하므로 O(N²)입니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "대칭 행렬의 양쪽 셀을 모두 확인하며 N ≥ 1,000 체인에선 재귀 스택 오버플로 위험.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "미방문 정점마다 재귀 DFS를 1회 실행해 연결 요소 전체를 visited 마킹.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²) 시간 · O(N) 공간으로 N≤200 통과 · 라이브코딩 첫 기준선으로 적합.",
+        },
+      ],
       pros: [
-        "가장 직관적이며 코드가 짧아 라이브코딩 초기 구현에 최적",
-        "추가 큐나 부모 배열 없이 visited boolean 배열 하나만 사용",
+        "직관적 구현: 코드가 가장 짧고 visited boolean 배열 하나만 사용",
+        "변환 비용 없음: 인접 리스트 생성 없이 입력 행렬 직접 순회",
       ],
       cons: [
-        "정점 수 N이 1,000 이상인 체인 그래프에서 Python 기본 재귀 한도(1,000) 초과 위험",
-        "대칭 행렬의 양쪽(u→v, v→u)을 모두 확인함",
+        "재귀 깊이 위험: N ≥ 1,000 일직선 체인에서 Python RecursionError 가능",
+        "대칭 중복 스캔: 상·하삼각 원소를 모두 검사",
       ],
       snippetLang: "java",
       snippetCode: `void dfs(int u, int n, int[][] computers, boolean[] visited) {
@@ -147,12 +285,26 @@ export const problem: AlgorithmProblemDetail = {
         "재귀 호출 대신 고정 크기 int[n] 큐(또는 deque)를 사용하는 BFS로 전환해 스택 오버플로 위험을 완전히 제거하고 enqueue 시점에 방문 체크를 수행합니다.",
       interviewScript:
         "만약 N이 수천 이상으로 늘어나 재귀 깊이 제한이 우려된다면 반복문 기반 BFS로 전환하겠습니다. 정점을 큐에 넣는 즉시 visited[v] = true로 마킹하면 동일 정점이 큐에 중복 삽입되지 않아 큐 크기가 최대 N으로 제한됩니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "DFS와 동일하게 대칭 인접 행렬의 상·하삼각 전체(N² 셀)를 모두 검사함.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "재귀 대신 고정 길이 원시 int[n] 큐를 쓰고 enqueue 즉시 방문 마킹.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²) 시간 · O(N) 공간으로 재귀 한계 제거 · Java 실측 0.114 ms (DFS 대비 1.17x).",
+        },
+      ],
       pros: [
-        "재귀 깊이 제한(StackOverflowError / RecursionError)으로부터 완전히 안전",
-        "enqueue 시점 방문 처리로 중복 삽입 차단",
+        "스택 안전성: 반복문 큐 사용으로 StackOverflowError / RecursionError 원천 차단",
+        "중복 삽입 방지: enqueue 시점 visited 마킹으로 큐 크기 ≤ N 보장",
       ],
       cons: [
-        "DFS와 마찬가지로 행렬의 모든 원소(상·하삼각 모두)를 검사함",
+        "대칭 중복 스캔: 행렬 전체 원소를 훑어 상삼각만 읽는 방식 대비 2배 검사",
       ],
       snippetLang: "python",
       snippetCode: `from collections import deque
@@ -182,13 +334,27 @@ for i in range(n):
         "대칭 행렬의 위쪽 삼각형(j > i)만 순회하면서 연결된 두 정점을 Union하고, 실제 병합이 일어날 때마다 컴포넌트 수(초기값 n)를 1씩 감소시킵니다.",
       interviewScript:
         "무방향 그래프이므로 행렬이 대칭이라는 성질을 활용하면 Union-Find로 상삼각(j > i) 절반만 스캔할 수 있습니다. 초기 컴포넌트 수를 n으로 두고, 다른 집합이 합쳐질 때마다 1씩 빼면 마지막에 별도 루트 카운트 없이 바로 정답을 얻습니다. 실제 벤치마크에서도 Java 0.068ms, Python 0.393ms로 세 방식 중 가장 빨랐습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "집합 개수 집계에 최적이라 특정 네트워크의 멤버 목록이나 경로 조회는 별도 루프 필요.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "대칭 행렬의 상삼각(j > i)만 순회해 Union하고 병합마다 components-- 감소.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²·α(N)) 절반 스캔 · Java 0.068 ms / Python 0.393 ms로 3종 중 최속.",
+        },
+      ],
       pros: [
-        "대각선과 하삼각을 건너뛰어 행렬 읽기 횟수를 절반으로 절감 (실측 가장 빠름)",
-        "간선이 동적으로 스트리밍 추가되는 환경으로 즉시 확장 가능",
-        "재귀 호출이나 큐 할당이 전혀 없음",
+        "절반 스캔 최속: 대각선·하삼각 생략으로 Java 1.97x, Python 1.36x 가속",
+        "스트리밍 확장성: 동적 간선 추가 입력에도 O(α(N))로 즉시 병합 가능",
+        "재귀·큐 불필요: Path halving 반복문으로 스택 오버플로 없음",
       ],
       cons: [
-        "특정 네트워크에 속한 정점 목록이나 경로를 바로 순회하기는 불편",
+        "멤버 조회 불편: 네트워크별 정점 목록 출력 시 루트별 그룹핑 후처리 필요",
       ],
       snippetLang: "java",
       snippetCode: `int components = n;
@@ -518,8 +684,8 @@ return components;`,
         "만약 정점별 이웃 순회까지 필요하다면 ArrayList[]/list[list] 인접 리스트를 구성해 반복 BFS/DFS 수행",
       ],
       answerScript:
-        "N=100,000이면 인접 행렬은 40GB가 넘어 사용할 수 없습니다. 간선 리스트만 주어진 상태에서 연결 요소 개수만 세는 것이라면, 별도 인접 리스트조차 만들지 않고 parent/rank 배열 O(N)만 할당해 간선을 읽는 즉시 Union-Find로 병합하는 것이 시간 O(E·α(N)), 공간 O(N)으로 가장 효율적입니다.",
-      tradeoffNote: "네트워크 멤버 리스트를 출력해야 한다면 각 루트별로 정점을 묶는 그룹핑 단계 O(N)만 마지막에 추가하면 됩니다.",
+        "N=100,000이면 인접 행렬은 40GB가 넘어 OOM이 발생합니다. 간선 리스트만 주어지고 개수만 센다면 인접 리스트조차 만들지 않고 O(N) 크기의 parent/rank 배열로 간선 입력 즉시 Union-Find 병합하는 것이 O(E·α(N)) 시간·O(N) 공간으로 최적입니다.",
+      tradeoffNote: "네트워크 멤버 리스트 출력이 필요하면 마지막에 루트별 그룹핑 O(N)만 추가합니다.",
     },
     {
       id: "fu-2-dynamic-disconnect",
@@ -533,8 +699,8 @@ return components;`,
         "실시간 온라인 삭제가 필수라면 Link-Cut Tree나 Euler Tour Tree가 필요하며 실무에서는 그래프 크기·갱신 빈도에 따라 재계산이나 BFS 캐싱을 선택",
       ],
       answerScript:
-        "표준 Union-Find는 경로 압축 구조상 간선 삭제를 되돌릴 수 없습니다. 만약 장애 발생/복구 로그가 미리 주어진 배치 분석이라면 쿼리를 시간 역순으로 실행해 '삭제'를 '추가'로 뒤집어 Union-Find로 처리하거나 시간축 세그먼트 트리를 쓸 수 있습니다. 반면 실시간 온라인 질의라면 N 규모가 작을 땐 증분 BFS, 대규모면 Euler Tour Tree 등 동적 연결성 자료구조가 필요합니다.",
-      tradeoffNote: "Union-Find의 'Undo'가 필요할 때는 경로 압축을 끄고 Union-by-Rank만 사용해 스택으로 롤백하는 Rollback DSU를 씁니다.",
+        "표준 Union-Find는 경로 압축 구조상 간선 삭제를 되돌릴 수 없습니다. 오프라인 배치 분석이라면 쿼리를 시간 역순으로 실행해 삭제를 삽입으로 뒤집는 Offline Dynamic Connectivity를, 실시간 온라인 질의라면 Euler Tour Tree 등 동적 자료구조를 사용합니다.",
+      tradeoffNote: "간선 롤백이 필요할 땐 경로 압축을 끄고 Union-by-Rank만 쓰는 Rollback DSU를 활용합니다.",
     },
     {
       id: "fu-3-directed-scc",
@@ -548,8 +714,8 @@ return components;`,
         "Tarjan 알고리즘(단일 DFS + low-link 스택) 또는 Kosaraju 알고리즘(정방향 DFS 후 역방향 그래프 DFS)을 사용해 O(V + E)에 해결",
       ],
       answerScript:
-        "단방향 그래프에서 양방향 왕복이 가능한 최대 집합은 연결 요소가 아니라 강한 연결 요소(SCC)입니다. 이 경우 Union-Find나 단순 BFS로는 구할 수 없고, Kosaraju 또는 Tarjan 알고리즘으로 O(V + E) 시간에 SCC를 분해해야 합니다.",
-      tradeoffNote: "Tarjan은 그래프를 한 번만 순회해 역그래프 생성이 불필요하고, Kosaraju는 구현이 단순해 실수가 적습니다.",
+        "단방향 그래프에서 상호 왕복 가능한 최대 집합은 연결 요소가 아닌 강한 연결 요소(SCC)입니다. Union-Find·단순 BFS로는 판별할 수 없으므로 Tarjan 또는 Kosaraju 알고리즘으로 O(V + E) 시간에 SCC를 분해해야 합니다.",
+      tradeoffNote: "Tarjan은 단일 순회로 역그래프가 불필요하고, Kosaraju는 구현이 단순해 실수가 적습니다.",
     },
   ],
 };

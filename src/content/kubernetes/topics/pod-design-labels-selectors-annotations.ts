@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 8,
   preWatchSummary:
     "`Pod`, `Service`, `Deployment`, `NetworkPolicy`는 객체 이름으로 직접 연결되지 않습니다. 대신 전부 `metadata.labels`와 `selector`의 느슨한 매칭으로 묶입니다. 검색과 그룹핑 대상에는 길이 제한(63자 이하)을 따르는 **Label**을 쓰고, 빌드 번호나 설명처럼 셀렉터로 찾지 않을 정보는 **Annotation**에 둡니다. 또한 `kubectl get -l`에서 등치(`=`, `!=`)와 집합(`in`, `notin`, `!key`) 표현식을 자유롭게 조합해 원하는 객체만 빠르게 골라낼 수 있어야 합니다.",
+  summaryPoints: [
+    {
+      label: "역할 분리",
+      text: "`Labels`는 `Service`·컨트롤러·`kubectl -l`이 객체를 묶는 63자 색인 키이고, `Annotations`는 셀렉터 대상이 아닌 비식별 메모입니다.",
+    },
+    {
+      label: "셀렉터 문법",
+      text: "CLI `-l`과 `Deployment` `matchExpressions`는 집합(`in`, `notin`, `!key`)을 지원하지만, `Service` `spec.selector`는 단순 맵만 지원합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "셸에서 Set 셀렉터는 `'...'`로 감싸고, 기존 라벨 수정은 `--overwrite`, 장애 `Pod` 격리는 라벨 변경으로 처리합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "labels-vs-annotations-purpose",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "색인용 태그와 긴 JSON 메모를 한 필드에 섞으면 `etcd` 검색 효율이 떨어지고 셀렉터 문법이 깨집니다. 식별 키와 비식별 참고 정보를 나누지 않으면 컨트롤러 필터링 속도를 보장할 수 없습니다.",
       howItWorks: [
-        "**Label 부착:** 63자 이하·영숫자 시작/끝 규격의 키-값을 `metadata.labels`에 달아 색인을 만듭니다.",
-        "**다대다 매칭:** `Service`, `Deployment`, `NetworkPolicy`가 각자 필요한 Label 조합으로 같은 `Pod`를 선택합니다.",
-        "**Annotation 기록:** 크기 제한(256KB) 안에서 JSON, 릴리스 노트, 변경 사유를 `annotations`에 따로 적습니다.",
+        "Label 부착 (metadata.labels): 63자 이하·영숫자 시작/끝 규격의 키-값을 `metadata.labels`에 달아 색인을 만듭니다.",
+        "다대다 매칭 (Service · Controller): `Service`, `Deployment`, `NetworkPolicy`가 각자 필요한 Label 조합으로 같은 `Pod`를 선택합니다.",
+        "Annotation 기록 (metadata.annotations): 크기 제한(256KB) 안에서 JSON, 릴리스 노트, 변경 사유를 `annotations`에 따로 적습니다.",
       ],
       comparison: {
         title: "Labels vs Annotations 핵심 비교",
@@ -57,9 +71,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "여러 환경(`dev`, `staging`, `prod`)과 티어가 섞인 `Namespace`에서는 단일 `=` 비교만으로 원하는 그룹을 묶거나 제외할 수 없습니다. 집합 조건이 없으면 다수 리소스를 여러 번 나눠 조회·삭제해야 합니다.",
       howItWorks: [
-        "**등치·집합 결합:** `=`, `!=`와 `in`, `notin`, `!key`를 쉼표(`,`)로 이어 모든 조건을 AND로 평가합니다.",
-        "**셸 특수문자 보호:** `!`나 `()` 치환 오류를 막기 위해 Set 기반 표현식은 작은따옴표(`'...'`)로 감쌉니다.",
-        "**필드 필터 분리:** 라벨이 아닌 `status.phase` 같은 객체 자체 필드는 `--field-selector`로 거릅니다.",
+        "등치·집합 결합 (kubectl -l): `=`, `!=`와 `in`, `notin`, `!key`를 쉼표(`,`)로 이어 모든 조건을 AND로 평가합니다.",
+        "셸 특수문자 보호 (Shell): `!`나 `()` 치환 오류를 막기 위해 Set 기반 표현식은 작은따옴표(`'...'`)로 감쌉니다.",
+        "필드 필터 분리 (kube-apiserver): 라벨이 아닌 `status.phase` 같은 객체 자체 필드는 `--field-selector`로 거릅니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -95,9 +109,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "API 버전에 따라 `Service`와 `Deployment`의 셀렉터 스펙 구조가 다릅니다. 이를 혼동해 `Service`에 `matchLabels`를 적거나 `template.labels`와 어긋나면 적용이 거부됩니다.",
       howItWorks: [
-        "**`Service` 단순 매칭:** `spec.selector` 바로 아래 키-값 맵을 적어 등치 AND 조건으로 엔드포인트를 찾습니다.",
-        "**워크로드 복합 매칭:** `Deployment`·`NetworkPolicy`는 `matchLabels`와 `matchExpressions`를 모두 평가합니다.",
-        "**템플릿 일치 검증:** `Deployment`는 `selector` 조건이 `spec.template.metadata.labels`를 반드시 포함해야 합니다.",
+        "Service 단순 매칭 (Service): `spec.selector` 바로 아래 키-값 맵을 적어 등치 AND 조건으로 엔드포인트를 찾습니다.",
+        "워크로드 복합 매칭 (Deployment · NetworkPolicy): `Deployment`·`NetworkPolicy`는 `matchLabels`와 `matchExpressions`를 모두 평가합니다.",
+        "템플릿 일치 검증 (kube-apiserver): `Deployment`는 `selector` 조건이 `spec.template.metadata.labels`를 반드시 포함해야 합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -163,6 +177,24 @@ export const topic: K8sTopicDetail = {
       description:
         "집합 연산 필터링, 특정 라벨 컬럼 출력, 라벨 변경으로 `Pod`를 수정·정리하는 기본 명령 모음입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "-L app,env,version",
+          note: "지정한 라벨 키들을 출력 테이블의 독립 컬럼으로 표시",
+        },
+        {
+          token: "-l 'env in (prod,staging),tier!=db,!canary'",
+          note: "작은따옴표로 셸 치환을 막은 Set + Equality 복합 AND 필터",
+        },
+        {
+          token: "--field-selector status.phase=Running",
+          note: "라벨이 아닌 객체 상태 필드로 서버 측 필터링",
+        },
+        {
+          token: "--overwrite / temp-",
+          note: "기존 키 값 덮어쓰기(`--overwrite`) 및 키 삭제(`key-`)",
+        },
+      ],
       code: `# 1. 라벨 전체 보기 및 특정 키만 컬럼으로 출력
 kubectl get pods --show-labels
 kubectl get pods -L app,env,version
@@ -186,6 +218,20 @@ kubectl delete pods -l env=test,temporary=true`,
       description:
         "`In` 연산자를 써서 `track`이 `stable`이거나 `canary`인 `Pod`를 함께 선택하도록 구성한 예제입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "kubernetes.io/change-cause",
+          note: "셀렉터 대상이 아닌 롤아웃 이력 기록용 `Annotation`",
+        },
+        {
+          token: "matchExpressions:",
+          note: "`In`/`NotIn`/`Exists` 등 집합 기반 `Deployment` 셀렉터",
+        },
+        {
+          token: "labels: { app: web-app, track: stable }",
+          note: "상위 `matchLabels`와 `matchExpressions` 조건을 모두 만족해야 생성 허용",
+        },
+      ],
       code: `apiVersion: apps/v1
 kind: Deployment
 metadata:

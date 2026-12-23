@@ -44,6 +44,176 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "0~9 정수 배열에서 인접해 연속 반복되는 숫자만 하나로 압축하고 순서를 유지해 반환합니다. (엔지니어링 스펙으로 재구성했으며 원문은 하단 프로그래머스 링크를 참고하세요.)",
+    specSummary: {
+      goal: "인접해 연속 중복되는 숫자만 1개로 압축하고 원래 순서 보존",
+      input: "arr: 0~9 사이 정수 배열 (1 ≤ N ≤ 1,000,000)",
+      output: "연속 중복이 제거된 순서 보존 int[]",
+      keyConstraints: [
+        "1 ≤ N ≤ 1,000,000",
+        "원소 값 0 ≤ x ≤ 9",
+        "Set 중복 제거 금지",
+        "sentinel prev = -1",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 1,000,000",
+      budget: "O(N) 단일 스캔 · 박싱 제거",
+      targetComplexity: "O(N) 시간 · O(1) 보조 공간",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "최소 입력 N=1 (값 0)",
+        sampleInput: "[0]",
+        handling: "prev를 0이 아닌 -1 sentinel로 초기화해 첫 원소 0 누락 방지",
+      },
+      {
+        caseName: "전원 동일 숫자",
+        sampleInput: "[9, 9, 9, 9, 9]",
+        handling: "첫 9만 채택 후 나머지 4개 연속 스킵 → [9] 반환",
+      },
+      {
+        caseName: "비연속 동일 값 재등장",
+        sampleInput: "[1, 1, 0, 1]",
+        handling: "Set 사용 금지 · 직전 값(prev)과만 비교해 [1, 0, 1] 유지",
+      },
+      {
+        caseName: "중복 없는 교대 입력",
+        sampleInput: "[0, 1, 0, 1, ...]",
+        handling: "결과 길이 == N이므로 Java 2-Pass로 리사이징 없는 1회 할당",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "스캔 1/7 · i=0 x=1 (신규 추가)",
+        arrayTitle: "arr = [1, 1, 3, 3, 0, 1, 1] (prev = -1 시작)",
+        items: [
+          { value: "1", state: "active" },
+          { value: "1", state: "idle" },
+          { value: "3", state: "idle" },
+          { value: "3", state: "idle" },
+          { value: "0", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "prev", count: 1 },
+          { key: "out len", count: 1, delta: "inc" },
+        ],
+        note: "1 != prev(-1) → 결과에 1 추가 후 prev = 1 갱신",
+      },
+      {
+        step: 2,
+        label: "스캔 2/7 · i=1 x=1 (연속 중복 스킵)",
+        arrayTitle: "arr = [1, 1, 3, 3, 0, 1, 1]",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "active" },
+          { value: "3", state: "idle" },
+          { value: "3", state: "idle" },
+          { value: "0", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "prev", count: 1 },
+          { key: "out len", count: 1, delta: "zero" },
+        ],
+        note: "x(1) == prev(1) → 연속 중복이므로 건너뜀",
+      },
+      {
+        step: 3,
+        label: "스캔 3/7 · i=2 x=3 (신규 추가)",
+        arrayTitle: "arr = [1, 1, 3, 3, 0, 1, 1]",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "3", state: "active" },
+          { value: "3", state: "idle" },
+          { value: "0", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "prev", count: 3 },
+          { key: "out len", count: 2, delta: "inc" },
+        ],
+        note: "3 != prev(1) → 결과 [1, 3] 추가, prev = 3",
+      },
+      {
+        step: 4,
+        label: "스캔 4/7 · i=3 x=3 (연속 중복 스킵)",
+        arrayTitle: "arr = [1, 1, 3, 3, 0, 1, 1]",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "3", state: "done" },
+          { value: "3", state: "active" },
+          { value: "0", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "prev", count: 3 },
+          { key: "out len", count: 2, delta: "zero" },
+        ],
+        note: "x(3) == prev(3) → 연속 중복이므로 건너뜀",
+      },
+      {
+        step: 5,
+        label: "스캔 5/7 · i=4 x=0 (신규 추가)",
+        arrayTitle: "arr = [1, 1, 3, 3, 0, 1, 1]",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "3", state: "done" },
+          { value: "3", state: "done" },
+          { value: "0", state: "active" },
+          { value: "1", state: "idle" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "prev", count: 0 },
+          { key: "out len", count: 3, delta: "inc" },
+        ],
+        note: "0 != prev(3) → 결과 [1, 3, 0] 추가, prev = 0",
+      },
+      {
+        step: 6,
+        label: "스캔 6/7 · i=5 x=1 (비연속 재등장 추가)",
+        arrayTitle: "arr = [1, 1, 3, 3, 0, 1, 1]",
+        items: [
+          { value: "1", state: "done" },
+          { value: "1", state: "done" },
+          { value: "3", state: "done" },
+          { value: "3", state: "done" },
+          { value: "0", state: "done" },
+          { value: "1", state: "active" },
+          { value: "1", state: "idle" },
+        ],
+        mapState: [
+          { key: "prev", count: 1 },
+          { key: "out len", count: 4, delta: "inc" },
+        ],
+        note: "1 != prev(0) → 비연속 1이므로 결과 [1, 3, 0, 1]에 유지",
+      },
+      {
+        step: 7,
+        label: "스캔 7/7 · i=6 스킵 & [1, 3, 0, 1] 반환",
+        arrayTitle: "최종 압축 결과 [1, 3, 0, 1]",
+        items: [
+          { value: "1", state: "missing" },
+          { value: "3", state: "missing" },
+          { value: "0", state: "missing" },
+          { value: "1", state: "missing" },
+        ],
+        mapState: [
+          { key: "prev", count: 1 },
+          { key: "최종 길이", count: 4, delta: "remain" },
+        ],
+        note: "마지막 i=6(1) 스킵 후 순서 보존된 [1, 3, 0, 1] 반환",
+      },
+    ],
     signature: {
       java: "int[] solution(int[] arr)",
       python: "def solution(arr: list[int]) -> list[int]:",
@@ -111,11 +281,25 @@ export const problem: AlgorithmProblemDetail = {
         "가변 리스트에 원소를 다 담은 뒤 arr[i] == arr[i-1]일 때마다 remove(i)로 지우고 뒤 원소들을 한 칸씩 당깁니다. 100만 건에서 배열 시프트 비용으로 시간 초과합니다.",
       interviewScript:
         "만약 가변 리스트에서 연속 중복 원소를 만날 때마다 remove(i)로 지우면 뒤쪽 원소들을 매번 시프트해야 해서 최악 O(N²)가 됩니다. N=1,000,000에서는 시간 초과이므로, 삭제 대신 새 버퍼에 필요한 원소만 append하는 방식으로 O(N)으로 바꾸겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "remove(i) 호출마다 뒤 원소 전체 시프트가 일어나 O(N²) 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "제자리 삭제를 버리고 새 버퍼에 비중복 원소만 append하는 방식으로 전환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "N=1,000,000에서 수십 초 이상 소요 → 제출 불가 개념 기준선.",
+        },
+      ],
       pros: [
-        "개념적으로 '제거'라는 문제 설명을 그대로 반영",
+        "직관적 의미: 문제의 '중복 제거' 서술을 그대로 반영",
       ],
       cons: [
-        "연속 중복이 많은 100만 건 입력에서 O(N²) 시프트로 시간 초과",
+        "시프트 폭발: 100만 건 연속 중복 시 O(N²) 시간 초과",
       ],
       snippetLang: "java",
       snippetCode: `// Baseline (ArrayList.remove 시프트로 O(N²) 시간 초과 위험)
@@ -135,12 +319,26 @@ for (int i = 1; i < list.size(); ) {
         "스택이 비어 있거나 stack.peek() != x일 때만 push해 연속 중복을 제거합니다. 스택 자료구조의 직전 원소 비교 특성을 그대로 보여줍니다.",
       interviewScript:
         "스택/큐 유형의 의도에 맞춰 풀면 ArrayDeque<Integer>를 스택으로 두고, 비어 있거나 peek()와 다를 때만 push한 뒤 최종 결과를 역순(또는 Deque pollFirst)으로 꺼내 O(N)에 해결할 수 있습니다. 다만 Java에서는 Deque<Integer>가 100만 건 모두를 Integer로 박싱하므로, 실전 최적화로는 원시 int[]와 직전 값 변수 prev로 박싱을 완전히 없애겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Java Integer 오토박싱 100만 건과 덱 할당·역순 복사 비용(23.14 ms).",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "스택 top(peek)과 현재 원소가 다를 때만 push해 연속 중복 차단.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N) 시간 · O(N) 공간 통과 · 음수 등 임의 정수 범위에 범용 안전.",
+        },
+      ],
       pros: [
-        "스택 불변식(직전 상태 비교)을 명확히 표현하며 코드가 직관적",
-        "Python에서는 list가 동적 배열 스택이므로 별도 박싱 비교가 단순",
+        "도메인 독립: 음수 포함 임의 정수 범위에서도 sentinel 없이 안전",
+        "명확한 불변식: 스택 top 비교 패턴을 직관적으로 표현",
       ],
       cons: [
-        "Java에서 Integer 오토박싱 + Deque 노드/배열 할당 + 최종 int[] 복사까지 오버헤드 큼(실측 23.14 ms)",
+        "박싱 비용: Java Integer 100만 개 생성으로 23.14 ms 및 GC 지터 발생",
       ],
       snippetLang: "java",
       snippetCode: `Deque<Integer> stack = new ArrayDeque<>();
@@ -163,12 +361,26 @@ for (int i = out.length - 1; i >= 0; i--) out[i] = stack.pop();`,
         "1차 패스로 결과 길이 count만 계산하고, 2차 패스로 정확히 크기 count의 int[]에 채웁니다(또는 Python에서는 prev 변수 비교로 list[-1] 인덱스 참조를 제거). Java 실측상 6.37배 빠릅니다.",
       interviewScript:
         "100만 건에서 최고의 성능을 내려면 Deque<Integer> 박싱과 동적 리사이징을 없애야 합니다. 원소 값이 0~9로 정해져 있으므로 sentinel을 -1로 두고 첫 번째 패스에서 고유 연속 구간의 개수 count만 셉니다. 그다음 정확히 `new int[count]`를 한 번만 할당해 두 번째 패스에서 값을 채우면 불필요한 객체 생성이나 Arrays.copyOf 재복사가 전혀 없어 Java 기준 3.63 ms에 완료됩니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Java 2-Pass는 전체 길이를 알아야 해서 무한 스트림에는 직접 적용 불가.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "0~9 범위 밖 prev=-1로 1패스 크기 측정 후 정확한 int[count] 1회 할당.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N) 시간 · O(1) 보조 공간 · Java 6.37x(3.63 ms), Python 1.91x(22.72 ms).",
+        },
+      ],
       pros: [
-        "Java 기준 박싱·리사이징 0건으로 23.14 ms → 3.63 ms(6.37x 고속화)",
-        "Python에서도 `not stack or stack[-1] != x` 대신 `x != prev` 단일 조건 비교로 43.29 ms → 22.72 ms(1.91x 고속화)",
+        "무박싱 최고속: Java 3.63 ms(6.37x), Python 22.72 ms(1.91x) 달성",
+        "정확한 메모리: 결과 배열 int[count] 단 1회만 할당해 낭비 0",
       ],
       cons: [
-        "Java 2-pass는 입력 배열을 2회 순회하지만 순차 메모리 접근이라 CPU 프리페처 친화적",
+        "2회 순회: 스트림 입력에는 1-pass emit 방식으로 전환 필요",
       ],
       snippetLang: "java",
       snippetCode: `int count = 0, prev = -1;
@@ -402,8 +614,8 @@ public class Solution {
         "반면 짝이 맞으면 연쇄 폭발(Remove All Adjacent Duplicates)하는 문제는 pop 이후 직전 원소와 새 원소가 다시 맞닿으므로 반드시 실제 Stack에 `(값, 연속 카운트)`를 쌓아야 O(N) 처리 가능",
       ],
       answerScript:
-        "단순 연속 압축은 원소를 하나 남기기 때문에 앞뒤가 새로 만나는 일이 없어 prev 변수 하나로 끝납니다. 하지만 '연속된 K개를 아예 지워서 남은 앞뒤를 다시 합친다'는 연쇄 제거 규칙이 들어오면, pop 이후 그 아래에 있던 원소와 다음 원소가 새로 충돌할 수 있으므로 반드시 실제 스택에 `(값, 빈도)` 쌍을 유지해야 O(N)으로 처리할 수 있습니다.",
-      tradeoffNote: "왜 이 문제가 스택 카테고리에 있으면서도 prev만으로 풀리는지, 그리고 언제 진짜 스택이 필수인지 비교하면 매우 설득력 있습니다.",
+        "단순 연속 압축은 원소 하나를 남겨 새 인접 충돌이 없으므로 prev 변수만으로 충분합니다. 반면 연속 K개를 지워 앞뒤를 다시 합치는 연쇄 제거는 pop 후 새 인접 쌍이 맞닿을 수 있어 반드시 스택에 `(값, 연속 카운트)`를 유지해야 O(N)에 풀립니다.",
+      tradeoffNote: "이 문제는 스택 개념을 차용하지만 prev 1개로 O(1) 축약이 가능한 예외적 케이스임을 짚으면 설득력이 높습니다.",
     },
     {
       id: "fu-2-arbitrary-int",
@@ -417,8 +629,8 @@ public class Solution {
         "해결 2: `boolean hasPrev = false` 플래그 또는 `long prev = Long.MIN_VALUE` (단 long 전체 범위면 플래그/인덱스1 방식이 유일하게 안전)",
       ],
       answerScript:
-        "첫 원소가 -1일 때 누락되는 버그가 발생합니다. 임의의 정수 범위에서는 sentinel 값을 절대 가정하지 말고, 빈 배열만 먼저 방어한 뒤 첫 원소 `arr[0]`은 무조건 결과에 넣고 `i = 1`부터 `arr[i] != arr[i - 1]`를 비교하도록 고치겠습니다. 그러면 어떤 자료형이나 값 범위에서도 추가 변수 없이 안전합니다.",
-      tradeoffNote: "`arr[i] != arr[i - 1]` 방식은 2-pass에서도 별도 `prev` 변수나 sentinel 자체가 아예 필요 없어 가장 깔끔한 일반화입니다.",
+        "첫 원소가 -1이면 누락되는 치명적 버그가 납니다. 임의 정수 범위에서는 빈 배열 가드 후 `arr[0]`을 무조건 채택하고 `i = 1`부터 `arr[i] != arr[i - 1]`를 비교하도록 고치면 sentinel 없이 모든 범위에서 안전합니다.",
+      tradeoffNote: "`arr[i] != arr[i - 1]` 비교는 2-pass에서도 별도 변수나 sentinel이 전혀 필요 없는 가장 깔끔한 일반화입니다.",
     },
     {
       id: "fu-3-streaming-iterator",
@@ -431,8 +643,8 @@ public class Solution {
         "Python 제너레이터(`yield x`)나 Java `Iterator` / Stream 연산으로 O(1) 메모리에 무한 스트림 처리 가능",
       ],
       answerScript:
-        "연속 중복 압축은 직전 원소 단 1개만 기억하면 되므로 전체 데이터를 메모리에 올릴 필요가 전혀 없습니다. Python이라면 제너레이터로 직전 값 `prev`만 들고 있다가 달라질 때만 `yield`하고, Java라면 `Iterator` 래퍼로 O(1) 공간에서 청크·스트림 단위로 바로 다음 파이프라인으로 흘려보내겠습니다.",
-      tradeoffNote: "다만 2-pass 배열 크기 선계산 방식은 전체 길이를 미리 알아야 하므로 스트리밍에서는 쓸 수 없고, 1-pass 스트림 emit 방식으로 전환해야 함을 짚어야 합니다.",
+        "직전 원소 1개만 유지하면 되므로 전체 적재 없이 O(1) 공간 온라인 처리가 가능합니다. Python 제너레이터(`yield`)나 Java `Iterator` 래퍼로 직전 값 `prev`와 다를 때만 다음 단계로 방출하도록 구현합니다.",
+      tradeoffNote: "단, 2-pass 배열 크기 선계산은 전체 길이를 알아야 하므로 스트리밍 환경에서는 1-pass 방출 방식으로 전환해야 합니다.",
     },
   ],
 };

@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 10,
   preWatchSummary:
     "`Pod`는 늘어나거나 재시작될 때마다 IP가 바뀝니다. 회사 내선 번호가 매일 바뀌면 전화를 걸 수 없습니다. 그래서 고정 대표 번호(`ClusterIP`)와 사내 이름을 붙여 주는 리소스가 `Service`입니다. 여기서 가장 먼저 확인해야 할 연결 구조는 `Service.spec.selector` → `EndpointSlice` → `Pod`입니다. `Service`는 `Pod` 이름이 아니라 **라벨(Label)**로 대상을 찾습니다. 또한 `ReadinessProbe`를 통과해 `Ready`가 된 `Pod`만 주소록(`EndpointSlice`)에 등록됩니다. 마지막으로 `port`, `targetPort`, `nodePort`의 방향을 구분해야 연결 오류를 막을 수 있습니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "`Service`는 라벨(`spec.selector`)로 `Ready` 상태 `Pod`만 `EndpointSlice`에 모아 고정 가상 IP(`ClusterIP`)를 제공합니다.",
+    },
+    {
+      label: "트래픽 흐름",
+      text: "요청은 `port`(또는 `nodePort`: `30000-32767`)로 들어와 `kube-proxy`를 거쳐 실제 컨테이너의 `targetPort`로 전달됩니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "기존 워크로드는 `kubectl expose`로 생성하고, 접속 실패 시 `kubectl get endpoints`로 주소록 공백부터 확인합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "service-selector-endpoints-endpointslice",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "준비되지 않은 `Pod`에 요청이 들어가면 502 에러가 나고, `Pod` IP가 바뀔 때마다 클라이언트가 직접 주소를 추적해야 합니다.",
       howItWorks: [
-        "컨트롤러가 `Service`의 `spec.selector`와 같은 네임스페이스의 `Pod` 라벨을 대조합니다.",
-        "`ReadinessProbe`를 통과해 `Ready`가 된 `Pod` IP만 `EndpointSlice`에 등록합니다.",
-        "`kube-proxy`가 `EndpointSlice`(100개 단위 분할)를 읽어 노드 트래픽 규칙을 갱신합니다.",
+        "1단계 — 라벨 대조 (EndpointSlice Controller): `Service`의 `spec.selector`와 같은 네임스페이스의 `Pod` 라벨을 대조합니다.",
+        "2단계 — Ready 필터링 (Readiness Gate): `ReadinessProbe`를 통과해 `Ready`가 된 `Pod` IP만 `EndpointSlice`에 등록합니다.",
+        "3단계 — 라우팅 갱신 (kube-proxy): `EndpointSlice`(100개 단위 분할)를 읽어 노드 트래픽 규칙을 갱신합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -48,9 +62,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "컨테이너는 보안상 `8080` 포트를 쓰는데 호출부가 `80` 표준 포트를 기대하면 포트 변경마다 클라이언트 코드를 고쳐야 합니다.",
       howItWorks: [
-        "내부 요청은 `Service`의 대표 `port`, 외부 요청은 `nodePort`(30000-32767)로 진입해 `kube-proxy`에 전달됩니다.",
-        "`kube-proxy`가 `EndpointSlice`에서 `Ready` 상태의 목적지 `Pod` IP를 골라 DNAT 규칙으로 연결합니다.",
-        "패킷이 최종 `Pod`의 `targetPort`(번호 또는 포트 `name`)에 도달해 컨테이너가 처리합니다.",
+        "1단계 — 포트 진입 (Service · NodePort): 내부 요청은 `port`, 외부 요청은 `nodePort`(30000-32767)로 진입해 `kube-proxy`에 전달됩니다.",
+        "2단계 — 목적지 선택 (kube-proxy): `EndpointSlice`에서 `Ready` 상태의 목적지 `Pod` IP를 골라 DNAT 규칙으로 연결합니다.",
+        "3단계 — 컨테이너 전달 (Pod): 패킷이 최종 `Pod`의 `targetPort`(번호 또는 포트 `name`)에 도달해 컨테이너가 처리합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -81,10 +95,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "내부 DB까지 공인 IP로 열면 보안 위험과 비용이 커지고, 반대로 내부 전용만 두면 외부 사용자가 접속할 수 없습니다.",
       howItWorks: [
-        "`ClusterIP` 생성 시 내부 전용 가상 IP(또는 `clusterIP: None`일 때 Headless)가 할당됩니다.",
-        "`NodePort`는 `ClusterIP`를 먼저 만든 뒤 모든 워커 노드에 동일 `nodePort`를 개방합니다.",
-        "`LoadBalancer`는 `NodePort` 위에 클라우드 외부 로드밸런서를 요청해 공인 IP를 연결합니다.",
-        "`ExternalName`은 IP 할당 없이 `CoreDNS`가 외부 도메인 `CNAME` 레코드를 반환하게 합니다.",
+        "1단계 — 내부 가상 IP 할당 (ClusterIP): 생성 시 내부 전용 가상 IP(또는 `clusterIP: None`일 때 Headless)가 할당됩니다.",
+        "2단계 — 노드 포트 개방 (NodePort): `ClusterIP`를 먼저 만든 뒤 모든 워커 노드에 동일 `nodePort`를 개방합니다.",
+        "3단계 — 외부 LB 연동 (LoadBalancer): `NodePort` 위에 클라우드 외부 로드밸런서를 요청해 공인 IP를 연결합니다.",
+        "4단계 — DNS 별칭 반환 (ExternalName): IP 할당 없이 `CoreDNS`가 외부 도메인 `CNAME` 레코드를 반환하게 합니다.",
       ],
       comparison: {
         title: "Service 4가지 타입 비교",
@@ -124,9 +138,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "기본 설정에서는 `NodePort` 요청이 다른 노드로 건너갈 때 SNAT로 원본 사용자 IP가 사라지고 로그인 세션도 끊길 수 있습니다.",
       howItWorks: [
-        "트래픽이 워커 노드에 도착하면 `kube-proxy`(`iptables`·`IPVS`)가 목적지 `Pod`를 선택합니다.",
-        "`sessionAffinity: ClientIP`면 같은 출발지 IP를 기본 10800초 동안 동일 `Pod`로 고정합니다.",
-        "`externalTrafficPolicy: Local`이면 타 노드 이동 없이 로컬 `Pod`로만 보내 원본 IP를 보존합니다.",
+        "1단계 — 백엔드 선택 (kube-proxy): 트래픽이 워커 노드에 도착하면 `iptables`·`IPVS` 규칙으로 목적지 `Pod`를 선택합니다.",
+        "2단계 — 세션 고정 (sessionAffinity): `ClientIP` 설정 시 같은 출발지 IP를 기본 10800초 동안 동일 `Pod`로 고정합니다.",
+        "3단계 — 로컬 전달 (externalTrafficPolicy): `Local` 설정 시 타 노드 이동 없이 로컬 `Pod`로만 보내 원본 IP를 보존합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -163,6 +177,32 @@ export const topic: K8sTopicDetail = {
   class Pod2 warn`,
   diagramCaption:
     "외부 요청은 kube-proxy를 거쳐 Service가 EndpointSlice에 등록한 Ready 상태의 Pod로만 전달됩니다.",
+  triageTable: [
+    {
+      symptom: "`Endpoints` 비어 있음 (`<none>`)",
+      stage: "주소록 등록 단계",
+      command: "kubectl get ep <svc> -n <ns>",
+      cause: "`spec.selector` 라벨 오타, 네임스페이스 불일치, 또는 `Pod` `ReadinessProbe` 실패",
+    },
+    {
+      symptom: "`Connection refused`",
+      stage: "DNAT → 컨테이너 연결",
+      command: "kubectl describe svc <svc>",
+      cause: "`targetPort`가 컨테이너 포트와 불일치하거나 앱이 `127.0.0.1`에만 바인딩됨",
+    },
+    {
+      symptom: "`NodePort` 생성 거부",
+      stage: "API 서버 유효성 검증",
+      command: "kubectl apply -f svc.yaml",
+      cause: "`nodePort` 번호가 허용 범위(`30000-32767`)를 벗어남",
+    },
+    {
+      symptom: "외부 요청 타임아웃",
+      stage: "노드 트래픽 전달",
+      command: "kubectl get svc <svc> -o yaml",
+      cause: "`externalTrafficPolicy: Local` 상태에서 요청을 받은 노드에 `Ready` `Pod`가 없음",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. `kubectl expose`로 5초 만에 `Service` 만들기",
@@ -199,6 +239,20 @@ export const topic: K8sTopicDetail = {
       description:
         "`Deployment`나 `Pod`에 연결되는 `ClusterIP`·`NodePort` `Service`를 빠르게 만들고 `Endpoints`를 바로 확인하는 흐름입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--target-port=8080",
+          note: "`Service` `port`(80)와 다른 실제 컨테이너 포트 지정",
+        },
+        {
+          token: "--dry-run=client -o yaml",
+          note: "`nodePort` 지정이 필요할 때 생성 전 YAML 초안만 추출",
+        },
+        {
+          token: "kubectl get svc,endpoints",
+          note: "`Service` 주소록에 `Ready` `Pod` IP 등록 여부 즉시 검증",
+        },
+      ],
       code: `# 1. Deployment를 노출하는 ClusterIP Service 생성 (port 80 -> targetPort 8080)
 kubectl expose deployment api-server \\
   --name=api-svc --port=80 --target-port=8080
@@ -217,6 +271,20 @@ kubectl get svc,endpoints web-np`,
       description:
         "`Pod`의 `ports[*].name`과 `Service`의 `targetPort: http`를 연결하고 `nodePort: 30080`을 지정한 표준 구성입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "type: NodePort",
+          note: "모든 워커 노드 포트를 개방하는 외부 노출 타입",
+        },
+        {
+          token: "targetPort: http",
+          note: "번호 대신 `Pod` 컨테이너에 지정한 포트 이름 참조",
+        },
+        {
+          token: "nodePort: 30080",
+          note: "허용 범위(`30000-32767`) 내 고정 노드 포트 지정",
+        },
+      ],
       code: `apiVersion: v1
 kind: Service
 metadata:
@@ -243,6 +311,20 @@ spec:
       description:
         "임시 `Pod`로 내부 `ClusterIP`를 부르거나 노드 IP로 `NodePort`를 확인하고 `kubectl port-forward`로 빠르게 점검합니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--rm -it --restart=Never",
+          note: "내부 DNS와 `ClusterIP` 호출 후 자동 삭제되는 임시 진단 `Pod`",
+        },
+        {
+          token: "status.addresses",
+          note: "`jsonpath`로 노드의 `InternalIP`를 추출해 `NodePort` 호출",
+        },
+        {
+          token: "kubectl port-forward",
+          note: "로컬 포트와 `Service` 포트를 즉시 연결해 동작 확인",
+        },
+      ],
       code: `# 임시 Pod에서 Service 이름 및 포트 호출
 kubectl run curl-check --image=curlimages/curl:8.10.1 --rm -it --restart=Never \\
   -- curl -sS http://web-nodeport:80

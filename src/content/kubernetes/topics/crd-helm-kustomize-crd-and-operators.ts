@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 8,
   preWatchSummary:
     "`Pod`나 `Deployment` 같은 기본 리소스만으로는 DB 백업이나 TLS 인증서 자동 갱신 같은 복잡한 운영을 표현하기 어렵습니다. Kubernetes는 `CustomResourceDefinition(CRD)`으로 `kube-apiserver`에 새 API 경로와 리소스 종류(`Kind`)를 등록합니다. 이 규칙에 맞춰 만든 실제 객체가 `CustomResource(CR)`입니다. 다만 `CRD`와 `CR`만 등록하면 `etcd`에 설정 데이터만 저장될 뿐 아무 동작도 일어나지 않습니다. `CR`의 변화를 감시해 실제 `Pod`와 `Service`를 만들고 장애를 복구하는 상주 컨트롤러가 바로 `Operator`입니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "`CRD`(`apiextensions.k8s.io/v1`)는 `kube-apiserver`에 새 리소스 종류와 REST 경로를 등록하는 설계도이고, `CR`은 그 규격으로 `etcd`에 저장되는 객체입니다.",
+    },
+    {
+      label: "동작 흐름",
+      text: "`CR`만 저장하면 아무 일도 일어나지 않으며, `Operator` `Pod`가 `List-Watch`로 `CR` 변경을 감지해 하위 `Deployment`·`Service`를 생성·복구합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "낯선 커스텀 리소스는 `get crd` → `api-resources` → `explain` 3단계로 파악하고, `CRD` 삭제 시 모든 `CR`이 연쇄 삭제됨에 유의합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "crd-api-extension",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "CRD가 없으면 도메인 전용 객체를 추가할 때마다 Kubernetes 코어나 API 서버를 직접 고쳐 재빌드해야 합니다. 서드파티 리소스도 기본 `kubectl`과 `RBAC` 체계 안에서 통일해 다룰 수 없게 됩니다.",
       howItWorks: [
-        "관리자가 `CRD` 매니페스트를 `kubectl apply`로 `kube-apiserver`에 제출합니다.",
-        "API 서버가 이름·스코프·스키마 규칙을 검증한 뒤 재시작 없이 새 REST 경로를 엽니다.",
-        "사용자가 `CR`을 생성하면 `openAPIV3Schema` 검증을 거쳐 `etcd`에 저장됩니다.",
+        "CRD 매니페스트 제출 (관리자): `CRD` YAML을 `kubectl apply`로 `kube-apiserver`에 등록합니다.",
+        "REST 경로 동적 개방 (kube-apiserver): 이름·스코프·스키마 검증 통과 시 재시작 없이 새 REST 경로를 엽니다.",
+        "CR 스키마 검증 및 저장 (kube-apiserver · etcd): 사용자가 `CR`을 생성하면 `openAPIV3Schema` 검증 후 `etcd`에 저장합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -58,10 +72,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "외부 도구가 설치된 클러스터에서 리소스 그룹·스코프·필드를 모르면 `CR` 작성과 조회마다 오류가 발생합니다. API 서버 메타데이터를 바로 조회하지 않으면 문서 검색에 시간을 허비합니다.",
       howItWorks: [
-        "`kubectl get crd`로 클러스터에 등록된 `<plural>.<group>` 목록을 먼저 파악합니다.",
-        "`api-resources`로 정확한 `APIVERSION`, `NAMESPACED` 여부, 단축명을 확인합니다.",
-        "`kubectl explain <kind>.spec`으로 등록된 스키마의 필수 필드와 타입을 읽습니다.",
-        "생성된 `CR`을 `get`·`describe`로 조회해 `spec`과 `status`를 점검합니다.",
+        "CRD 목록 파악 (kubectl): `kubectl get crd`로 클러스터에 등록된 `<plural>.<group>` 목록을 먼저 확인합니다.",
+        "API 그룹·스코프 조회 (kubectl): `api-resources`로 정확한 `APIVERSION`, `NAMESPACED` 여부, 단축명을 파악합니다.",
+        "스키마 필드 확인 (kubectl): `kubectl explain <kind>.spec`으로 OpenAPI v3 기준 필수 필드와 타입을 읽습니다.",
+        "CR 상태 점검 (kubectl): 생성된 `CR`을 `get`·`describe`로 조회해 `spec`과 `status`를 검증합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -92,10 +106,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "범용 `Deployment`나 `StatefulSet`만으로는 DB 프라이머리 선출, 안전 백업, 인증서 자동 재발급 같은 도메인 운영을 자동화할 수 없습니다. 컨트롤러 없이 `CR`만 두면 `etcd`에 설정만 남고 아무 동작도 일어나지 않습니다.",
       howItWorks: [
-        "`Operator` `Pod`가 `RBAC` 권한으로 `kube-apiserver`에 붙어 `CR` 이벤트를 감시합니다.",
-        "`CR`이 생성·수정되면 `Reconcile` 루프가 현재 상태와 원하는 `spec`의 차이를 계산합니다.",
-        "컨트롤러가 API 서버를 통해 하위 `Deployment`, `Service`, `Secret`을 생성·조율합니다.",
-        "결과를 `CR`의 `status`에 기록하고, 하위 리소스가 지워지면 감시 루프가 즉시 복구합니다.",
+        "CR 이벤트 감시 (Operator): `Operator` `Pod`가 `RBAC` 권한으로 `kube-apiserver`의 `CR` 변경 스트림을 구독합니다.",
+        "상태 차이 계산 (Reconcile Loop): `CR` 생성·수정 시 현재 클러스터 상태와 원하는 `spec`의 차이를 계산합니다.",
+        "하위 리소스 조율 (Operator · API Server): API 서버를 통해 `Deployment`, `Service`, `Secret`을 생성·조율합니다.",
+        "상태 기록 및 자가 복구 (Operator): 결과를 `CR`의 `status`에 기록하고, 하위 리소스가 지워지면 즉시 복구합니다.",
       ],
       comparison: {
         title: "CRD 단독 vs Operator(CRD + Custom Controller) 역할 비교",
@@ -130,9 +144,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "버전 전환 장치가 없으면 스펙이 바뀔 때마다 기존 사용자 매니페스트가 한꺼번에 깨집니다. 또한 `storage` 버전을 하나로 통일하지 않으면 `etcd` 데이터가 충돌해 `CRD` 등록 자체가 거부됩니다.",
       howItWorks: [
-        "`CRD`에 구버전과 신버전을 함께 등록하고 `served: true`로 REST 엔드포인트를 엽니다.",
-        "들어온 요청은 단일 `storage: true` 버전 스키마로 변환되어 `etcd`에 저장됩니다.",
-        "구버전 트래픽 전환이 끝나면 `served: false`로 닫아 구버전을 안전하게 폐기합니다.",
+        "다중 버전 서빙 (CRD · API Server): `served: true`로 구버전과 신버전 REST 엔드포인트를 동시에 엽니다.",
+        "단일 스토리지 변환 (etcd): 들어온 요청은 `storage: true`로 지정된 단 하나의 버전 스키마로 변환해 저장합니다.",
+        "구버전 단계적 폐기 (관리자): 트래픽 전환이 끝나면 구버전을 `served: false`로 닫아 안전하게 폐기합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -176,6 +190,32 @@ export const topic: K8sTopicDetail = {
   class Warn warn`,
   diagramCaption:
     "사용자가 제출한 CustomResource를 kube-apiserver가 검증해 저장하면 Operator가 변경을 감시해 하위 리소스를 자동 생성하고 복구합니다.",
+  triageTable: [
+    {
+      symptom: "`Invalid`: `metadata.name` 불일치",
+      stage: "CRD apply 시",
+      command: "kubectl explain crd.metadata.name",
+      cause: "`metadata.name`이 `<spec.names.plural>.<spec.group>` 규칙과 다르면 API 서버가 등록 거부",
+    },
+    {
+      symptom: "`storage: true` 버전 개수 오류",
+      stage: "CRD apply 시",
+      command: "kubectl get crd <name> -o yaml",
+      cause: "`spec.versions` 중 `storage: true`가 0개이거나 2개 이상 지정되어 `etcd` 저장 포맷 충돌",
+    },
+    {
+      symptom: "`CR` 생성 후 하위 `Pod` 미생성",
+      stage: "CR 적용 후 정체",
+      command: "kubectl logs -n <ns> deploy/<operator>",
+      cause: "`Operator` `Pod` 미실행, `Reconcile` 에러 또는 `ServiceAccount` `RBAC` 권한(`Forbidden`) 부족",
+    },
+    {
+      symptom: "리소스 종류(`Kind`) 충돌·조회 오류",
+      stage: "kubectl get 실행 시",
+      command: "kubectl api-resources --api-group=<group>",
+      cause: "동일 `Kind`가 여러 그룹에 있거나 스코프(`Namespaced`/`Cluster`) 혼동 — `<plural>.<group>` 사용",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. CRD 네이밍·스코프 핵심 체크",
@@ -213,6 +253,20 @@ export const topic: K8sTopicDetail = {
       description:
         "클러스터에 등록된 커스텀 리소스를 찾고, `CR` 작성 전에 정확한 필드와 버전을 확인하는 명령입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl get crd",
+          note: "클러스터에 설치된 모든 커스텀 리소스 정의(`<plural>.<group>`) 목록 조회",
+        },
+        {
+          token: "--api-group=stable.example.com",
+          note: "특정 API 그룹의 `APIVERSION`, `NAMESPACED`, `SHORTNAMES` 필터링",
+        },
+        {
+          token: "kubectl explain crontab.spec --recursive",
+          note: "웹 문서 없이 `CRD`의 OpenAPI v3 필드 계층 즉시 확인",
+        },
+      ],
       code: `# 1. 클러스터에 등록된 모든 CRD 목록 확인
 kubectl get crd
 
@@ -234,6 +288,20 @@ kubectl describe crontab my-new-cron-object -n default`,
       description:
         "공식 문서의 `CronTab` 예제를 기준으로 한 `apiextensions.k8s.io/v1` `CRD`와 이를 생성하는 `CR` YAML입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "name: crontabs.stable.example.com",
+          note: "`CRD` 이름은 반드시 `<spec.names.plural>.<spec.group>` 형식과 일치해야 함",
+        },
+        {
+          token: "served: true / storage: true",
+          note: "API 노출 여부와 `etcd` 단일 저장 버전(`storage: true`는 1개만) 지정",
+        },
+        {
+          token: "apiVersion: stable.example.com/v1",
+          note: "`CRD`에 정의한 `<group>/<version>`과 `kind`로 `CR` 인스턴스 생성",
+        },
+      ],
       code: `apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -286,6 +354,20 @@ spec:
       description:
         "`CR`을 만들었는데 하위 리소스가 생기지 않거나 `status`가 멈춰 있을 때 원인을 확인하는 절차입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl logs -n operators",
+          note: "상주 컨트롤러 로그에서 `Reconcile` 실패와 `RBAC` `Forbidden` 오류 추적",
+        },
+        {
+          token: "kubectl get crontab ... -o yaml",
+          note: "`CR`의 `status.conditions`와 최종 반영 상태 원문 확인",
+        },
+        {
+          token: "kubectl auth can-i --as=...",
+          note: "`Operator`의 `ServiceAccount`가 하위 리소스를 생성할 권한이 있는지 검증",
+        },
+      ],
       code: `# 1. Operator 컨트롤러 Pod 실행 상태 확인
 kubectl get pods -A | grep -i operator
 

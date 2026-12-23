@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 10,
   preWatchSummary:
     "멀티 컨테이너 `Pod`의 대표 3대 패턴은 메인 컨테이너와의 역할 관계로 구분합니다. 메인 앱의 기능을 보강하면 **Sidecar**, 앱 출력을 외부 표준 형식으로 바꾸면 **Adapter**, 외부 연결을 대신 중계하면 **Ambassador**입니다. 과거에는 보조 컨테이너를 일반 `spec.containers`에 넣어 앱과 기동·종료 순서가 꼬이곤 했습니다. Kubernetes v1.29부터 기본 활성화된 **네이티브 Sidecar(`initContainers` + `restartPolicy: Always`)**를 쓰면 선행 기동과 역순 종료, `Job` 자동 완료까지 깔끔하게 해결됩니다.",
+  summaryPoints: [
+    {
+      label: "3대 패턴",
+      text: "기능 확장은 **Sidecar**, 출력 형식 표준화는 **Adapter**, 외부 연결 중계는 **Ambassador**로 역할을 구분합니다.",
+    },
+    {
+      label: "네이티브 Sidecar",
+      text: "`initContainers`에 `restartPolicy: Always`를 지정하면 선행 기동(`startupProbe`), 역순 종료, `Job` 자동 완료가 보장됩니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "파일 로그 중계는 `tail -n+1 -F`를 쓰고, 네이티브 Sidecar 자원은 일반 Init `max`가 아닌 앱 `sum`에 합산합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "classic-three-multicontainer-patterns",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "로그 수집, 메트릭 변환, DB 프록시 코드를 비즈니스 앱에 섞으면 유지보수와 언어 독립성이 깨집니다. 보조 역할을 별도 컨테이너로 떼어 내지 않으면 앱 수정 없이 인프라 기능을 재사용할 수 없습니다.",
       howItWorks: [
-        "**요청·데이터 생성:** 메인 앱이 `emptyDir`에 로그를 쓰거나 `localhost` 포트로 단순 요청을 보냅니다.",
-        "**보조 컨테이너 개입:** 같은 `Pod` 안의 보조 컨테이너가 파일·소켓을 가로채 가공·전송·중계를 맡습니다.",
-        "**역할별 외부 연결:** Sidecar는 기능 보강, Adapter는 형식 표준화, Ambassador는 외부 프록시를 수행합니다.",
+        "요청·데이터 생성 (Main App): 메인 앱이 `emptyDir`에 로그를 쓰거나 `localhost` 포트로 단순 요청을 보냅니다.",
+        "보조 컨테이너 개입 (Sidecar · Adapter · Ambassador): 같은 `Pod` 안의 보조 컨테이너가 파일·소켓을 가로채 가공·전송·중계를 맡습니다.",
+        "역할별 외부 연결 (Pod Sandbox): Sidecar는 기능 보강, Adapter는 형식 표준화, Ambassador는 외부 프록시를 수행합니다.",
       ],
       comparison: {
         title: "Multi-Container 3대 패턴 핵심 비교",
@@ -57,10 +71,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "일반 `containers` Sidecar는 앱보다 늦게 떠 첫 요청이 실패하고, 종료 시 먼저 죽어 마지막 로그가 유실되었습니다. 또한 `Job`이 끝나도 Sidecar가 남아 `Pod`가 `Completed` 되지 못하는 장애가 생겼습니다.",
       howItWorks: [
-        "**선행 기동:** `kubelet`이 네이티브 Sidecar를 먼저 시작해 `startupProbe` 통과를 확인한 뒤 앱을 띄웁니다.",
-        "**상시 유지:** 메인 앱이 도는 동안 백그라운드에서 계속 실행되며 비정상 종료 시 독립적으로 재시작합니다.",
-        "**역순 종료:** `Pod` 종료 시 일반 `containers`가 모두 멈춘 뒤에야 네이티브 Sidecar가 역순으로 종료됩니다.",
-        "**Job 자동 정리:** `Job`의 메인 컨테이너가 `exit 0`으로 끝나면 `kubelet`이 Sidecar에 `SIGTERM`을 보냅니다.",
+        "선행 기동 (kubelet): `kubelet`이 네이티브 Sidecar를 먼저 시작해 `startupProbe` 통과를 확인한 뒤 앱을 띄웁니다.",
+        "상시 유지 (initContainers): 메인 앱이 도는 동안 백그라운드에서 계속 실행되며 비정상 종료 시 독립적으로 재시작합니다.",
+        "역순 종료 (Pod Shutdown): `Pod` 종료 시 일반 `containers`가 모두 멈춘 뒤에야 네이티브 Sidecar가 역순으로 종료됩니다.",
+        "Job 자동 정리 (kubelet): `Job`의 메인 컨테이너가 `exit 0`으로 끝나면 `kubelet`이 Sidecar에 `SIGTERM`을 보냅니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -91,9 +105,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "기존 YAML과 v1.29+ 매니페스트가 섞여 있어 두 방식의 차이를 모르면 기동 순서 오류나 리소스 계산 착오가 생깁니다. 특히 `Job` 종료 판정과 스케줄링 합산에서 예기치 않은 장애가 발생합니다.",
       howItWorks: [
-        "**혼합 배치 해석:** `initContainers`에 일반 Init과 네이티브 Sidecar를 섞어 적으면 선언 순서대로 기동합니다.",
-        "**리소스 합산 전환:** 네이티브 Sidecar는 종료되지 않으므로 `max`가 아니라 앱 합계(`sum`)에 합산됩니다.",
-        "**GA 버전 확인:** v1.29부터 기본 활성화되었고 v1.33에서 GA가 되었으므로 클러스터 버전을 먼저 확인합니다.",
+        "혼합 배치 해석 (kubelet): `initContainers`에 일반 Init과 네이티브 Sidecar를 섞어 적으면 선언 순서대로 기동합니다.",
+        "리소스 합산 전환 (kube-scheduler): 네이티브 Sidecar는 종료되지 않으므로 `max`가 아니라 앱 합계(`sum`)에 합산됩니다.",
+        "GA 버전 확인 (Cluster API): v1.29부터 기본 활성화되었고 v1.33에서 GA가 되었으므로 클러스터 버전을 먼저 확인합니다.",
       ],
       comparison: {
         title: "일반 Container Sidecar vs 네이티브 Sidecar 비교",
@@ -173,6 +187,20 @@ export const topic: K8sTopicDetail = {
       description:
         "로컬 파일에만 로그를 남기는 메인 앱 옆에 `busybox` Sidecar를 붙여 `emptyDir` 파일을 `stdout`으로 스트리밍하는 예제입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "emptyDir: {}",
+          note: "앱이 남긴 파일 로그를 Sidecar가 읽도록 연결하는 공용 볼륨",
+        },
+        {
+          token: "tail -n+1 -F /var/log/app.log",
+          note: "`cat`과 달리 파일 끝에서도 종료되지 않고 계속 로그 스트리밍",
+        },
+        {
+          token: "readOnly: true",
+          note: "로그 중계 컨테이너가 원본 로그 파일을 훼손하지 않게 보호",
+        },
+      ],
       code: `apiVersion: v1
 kind: Pod
 metadata:
@@ -205,6 +233,20 @@ spec:
       description:
         "메인 작업보다 먼저 기동해 `startupProbe`를 통과한 뒤, 메인 `Job`이 `exit 0`으로 끝나면 자동으로 함께 종료되는 예제입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "restartPolicy: Never",
+          note: "`Job` 템플릿 루트의 메인 컨테이너 재시작 정책",
+        },
+        {
+          token: "initContainers[*].restartPolicy: Always",
+          note: "선 기동·후 종료·`Job` 자동 정리를 보장하는 네이티브 Sidecar 선언",
+        },
+        {
+          token: "startupProbe:",
+          note: "Sidecar가 완전히 준비된 뒤에야 메인 작업을 시작시키는 게이트",
+        },
+      ],
       code: `apiVersion: batch/v1
 kind: Job
 metadata:

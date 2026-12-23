@@ -48,6 +48,121 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "최대 100만 개의 숫자 문자열 배열에서 한 문자열이 다른 문자열의 접두어인 경우가 있는지 판별합니다. (엔지니어링 스펙으로 재구성했으며 원문은 하단 프로그래머스 링크를 참고하세요.)",
+    specSummary: {
+      goal: "임의의 한 번호가 다른 번호의 접두어(prefix)인지 판별 (충돌 없으면 true)",
+      input: "중복 없는 전화번호 문자열 배열 phone_book (1 ≤ N ≤ 1,000,000)",
+      output: "접두어 충돌 여부 boolean (충돌 없음 true / 있음 false)",
+      keyConstraints: [
+        "1 ≤ N ≤ 1,000,000",
+        "번호 길이 1 ≤ L ≤ 20",
+        "중복 번호 없음",
+        "접두어(startsWith)만 검사",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 1,000,000, L ≤ 20",
+      budget: "약 10⁷ ~ 10⁸ 연산 이내",
+      targetComplexity: "O(N log N · L) / O(N · L²)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "N = 1 최소 입력",
+        sampleInput: '["1"]',
+        handling: "비교 쌍이 없으므로 루프 범위(length − 1) 안전 통과 후 true 반환",
+      },
+      {
+        caseName: "부분 문자열 함정",
+        sampleInput: '["1234", "234", "51234"]',
+        handling: "contains가 아닌 startsWith만 검사해야 하므로 true 반환",
+      },
+      {
+        caseName: "자기 자신 매칭 방지",
+        sampleInput: 'HashSet 길이 1..L-1 슬라이스',
+        handling: "substring(0, len)까지 검사하면 무조건 false → len − 1까지만 순회",
+      },
+      {
+        caseName: "긴 번호 선행 배치",
+        sampleInput: '["1195524421", "97674223", "119"]',
+        handling: "사전순 정렬 또는 전체 HashSet 선적재로 순서 무관하게 충돌 검출",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "초기 입력 · phone_book (N=3)",
+        arrayTitle: "원본 배열 (정렬 전)",
+        items: [
+          { value: "119", state: "idle" },
+          { value: "97674223", state: "idle" },
+          { value: "1195524421", state: "idle" },
+        ],
+        mapState: [
+          { key: "배열 길이", count: 3 },
+          { key: "충돌 쌍", count: 0, delta: "zero" },
+        ],
+        note: "정렬 전에는 \"119\"와 \"1195524421\"이 떨어져 있음",
+      },
+      {
+        step: 2,
+        label: "사전순 정렬 · Arrays.sort",
+        arrayTitle: "사전순 정렬 완료",
+        items: [
+          { value: "119", state: "done" },
+          { value: "1195524421", state: "done" },
+          { value: "97674223", state: "done" },
+        ],
+        mapState: [
+          { key: "정렬 원소", count: 3, delta: "inc" },
+          { key: "충돌 쌍", count: 0, delta: "zero" },
+        ],
+        note: "접두어 후보 \"119\"와 \"1195524421\"이 인덱스 0, 1로 인접 배치됨",
+      },
+      {
+        step: 3,
+        label: "인접 비교 1/2 · i=0 vs i=1",
+        arrayTitle: "copy[i+1].startsWith(copy[i])",
+        items: [
+          { value: "119", state: "active" },
+          { value: "1195524421", state: "active" },
+          { value: "97674223", state: "idle" },
+        ],
+        mapState: [
+          { key: "접두어 길이", count: 3, delta: "remain" },
+          { key: "충돌 쌍", count: 1, delta: "inc" },
+        ],
+        note: "\"1195524421\".startsWith(\"119\") == true 판별",
+      },
+      {
+        step: 4,
+        label: "접두어 충돌 확정",
+        arrayTitle: "충돌 쌍 검출",
+        items: [
+          { value: "119", state: "missing" },
+          { value: "1195524421", state: "missing" },
+          { value: "97674223", state: "idle" },
+        ],
+        mapState: [
+          { key: "충돌 쌍", count: 1, delta: "remain" },
+          { key: "잔여 비교", count: 1 },
+        ],
+        note: "단 1회 인접 비교만으로 접두어 충돌 확정",
+      },
+      {
+        step: 5,
+        label: "조기 종료 · return false",
+        arrayTitle: "최종 판별 결과 (false)",
+        items: [
+          { value: "119", state: "missing" },
+          { value: "1195524421", state: "missing" },
+          { value: "97674223", state: "done" },
+        ],
+        mapState: [
+          { key: "스킵 비교", count: 1, delta: "zero" },
+          { key: "결과 (false=0)", count: 0, delta: "zero" },
+        ],
+        note: "뒤쪽 원소(\"97674223\")를 더 볼 필요 없이 즉시 false 반환",
+      },
+    ],
     signature: {
       java: "boolean solution(String[] phone_book)",
       python: "def solution(phone_book: list[str]) -> bool:",
@@ -120,11 +235,27 @@ export const problem: AlgorithmProblemDetail = {
         "모든 서로 다른 인덱스 쌍 (i, j)에 대해 짧은 쪽이 긴 쪽의 접두어인지 확인합니다. 정확하지만 N=100만에서 10¹²번 비교로 시간 초과됩니다.",
       interviewScript:
         "먼저 모든 쌍 (i, j)를 순회하며 startsWith를 검사하는 O(N²) 기준선이 떠오릅니다. 하지만 N이 최대 100만이므로 약 5×10¹¹번 비교가 일어나 시간 초과가 납니다. 이 병목을 해결하려면 '정렬로 접두어 후보를 인접 위치로 모으거나', 'HashSet으로 각 번호의 접두어(최대 19개)를 직접 조회'하는 두 가지 방향이 있습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N=100만에서 모든 쌍 비교 시 약 5×10¹¹번 연산으로 시간 초과 확정.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "사전순 정렬로 인접 쌍만 보거나, HashSet으로 길이 1..L−1 접두어 직접 조회.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²·L) → 소규모 테스트 오라클 외 실전 제출 불가.",
+        },
+      ],
       pros: [
-        "추가 메모리 없이 직관적이며 소규모 테스트 오라클(Oracle)로 적합",
+        "추가 메모리 0: 별도 자료구조 없이 O(1) 공간으로 구현",
+        "테스트 오라클: 소규모 입력에서 최적 풀이 정합성 교차 검증용",
       ],
       cons: [
-        "N = 1,000,000에서 시간 초과 확정",
+        "시간 초과 확정: N=10⁶에서 O(N²·L) 연산 폭발",
+        "중복 비교 낭비: 접두어 가능성이 없는 무관한 쌍까지 전부 대조",
       ],
       snippetLang: "java",
       snippetCode: `// Baseline (N=1,000,000에서 시간 초과)
@@ -147,13 +278,27 @@ for (int i = 0; i < phoneBook.length; i++) {
         "문자열을 사전순(ASCII) 정렬하면 어떤 문자열 A가 B의 접두어일 때 A는 B보다 항상 앞에 오며, A와 B 사이에 A로 시작하지 않는 문자열이 끼어들 수 없습니다. 따라서 i와 i+1만 비교하면 충분합니다.",
       interviewScript:
         "사전순 정렬의 성질을 이용하면, 만약 P가 Q의 접두어라면 사전순으로 P가 Q보다 앞에 있고 그 사이에 P로 시작하지 않는 다른 문자열이 끼어들 수 없습니다. 즉 바로 다음 원소인 i+1만 startsWith로 보면 충분합니다. 이론상 O(N log N)이지만, 부분 문자열 객체를 전혀 새로 할당하지 않아 100만 건 셔플 실측에서 HashSet보다 오히려 Java 1.43배, Python 3.74배 더 빠릅니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "원본 배열 순서 변경(방어적 복사 O(N) 필요) 및 온라인 스트림 처리 부적합.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "사전순 정렬 시 접두어 쌍은 반드시 인접 배치되므로 (i, i+1)만 startsWith 확인.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N·L)이나 substring 힙 할당 0건으로 1M 셔플 Java 447ms · Python 469ms 최속.",
+        },
+      ],
       pros: [
-        "100만 건 셔플 벤치마크 기준 HashSet 접두어 슬라이싱보다 실제 실행 시간이 훨씬 빠름(Java 447ms vs 637ms, Python 469ms vs 1756ms)",
-        "substring/slice 객체 할당 0건으로 GC 부담 최소화",
+        "실측 최속: 1M 셔플 기준 HashSet 대비 Java 1.43x(447ms), Python 3.74x(469ms) 빠름",
+        "제로 힙 할당: substring/slice 생성이 없어 GC 압력 최소화",
       ],
       cons: [
-        "원본 배열을 정렬하면 호출자 배열 순서가 변경되므로 불변성이 필요하면 O(N) 참조 복사 필요",
-        "정렬이 끝난 뒤에야 검사를 시작하므로 온라인/스트리밍 입력에는 부적합",
+        "배열 순서 변경: 불변성 유지 시 phoneBook.clone() O(N) 복사 필요",
+        "배치 전용: 정렬 완료 전 판별 불가해 실시간 단건 추가 API에는 부적합",
       ],
       snippetLang: "java",
       snippetCode: `String[] copy = phoneBook.clone();
@@ -176,13 +321,27 @@ return true;`,
         "전체 전화번호를 HashSet에 넣은 뒤, 각 번호마다 길이 1부터 len-1까지의 모든 접두어 부분 문자열을 잘라 HashSet에 존재하는지 조회합니다. L ≤ 20이므로 점근적으로 O(N) 계열입니다.",
       interviewScript:
         "해시 카테고리의 정석 풀이는 모든 번호를 HashSet에 넣어두고, 각 번호의 길이 1부터 L-1까지 접두어를 잘라 조회하는 방식입니다. 점근 표기상 L ≤ 20이 상수이므로 O(N)이지만, 실전에서는 번호당 최대 19번의 substring 객체 생성과 해시 계산이 발생하므로 N=100만·L=20 최악에서는 메모리·GC 비용이 상당히 큽니다. 면접에서는 이 둘의 점근 복잡도와 실제 할당 비용 트레이드오프까지 짚어주는 것이 중요합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "번호당 최대 19개 substring 힙 할당(1,900만 건)으로 GC·해싱 비용이 정렬을 역전.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "모든 번호를 Set에 적재 후 각 번호의 길이 1..L−1 진접두어만 조회.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "점근 O(N·L²)로 N이 극단적으로 커지면 유리하나 L=20·1M에선 정렬보다 1.4~3.7x 느림.",
+        },
+      ],
       pros: [
-        "이론상 N이 훨씬 커지고 L이 매우 작을 때 O(N) 점근 우위",
-        "원본 배열 순서를 보존하며, 조기 접두어 발견 시 즉시 중단 가능",
+        "이론적 O(N) 계열: L이 매우 작고 N이 극대인 환경에서 점근 우위",
+        "원본 불변성: 입력 배열 순서 유지 및 충돌 발견 즉시 조기 반환",
       ],
       cons: [
-        "매 문자열마다 L-1개의 substring 객체 할당 + 해싱(100만×19 = 1,900만 회)으로 실측상 정렬보다 느림",
-        "HashSet 자체 메모리 오버헤드(수십~수백 MB)가 큼",
+        "문자열 슬라이스 부하: 최대 1,900만 회 substring 할당으로 실측 속도 저하",
+        "메모리 사용량 증가: 100만 개 문자열 HashSet 버킷 유지 비용 큼",
       ],
       snippetLang: "java",
       snippetCode: `Set<String> set = new HashSet<>((int) (phoneBook.length / 0.75f) + 1);
@@ -417,8 +576,8 @@ public class Solution {
         "Java에서 HashSet을 최적화하려면 substring 대신 직접 CharSequence/롤링 해시(long)를 계산해 객체 할당을 없앨 수 있음",
       ],
       answerScript:
-        "빅오상 N log N의 log₂(10⁶)은 약 20인 반면, HashSet 방식은 문자열 하나마다 최대 19개의 부분 문자열 객체를 힙에 새로 할당하고 매번 해시를 다시 계산해 사실상 L² 상수가 붙습니다. 반면 정렬은 이미 메모리에 있는 String 포인터만 비교·교환하므로 힙 할당과 GC 압력이 거의 없습니다. 해시 방식을 정렬보다 빠르게 만들려면 substring을 자르지 않고 0~9 숫자 문자열을 64비트 롤링 해시 또는 접두어 트라이(Trie)로 내려가며 확인해야 합니다.",
-      tradeoffNote: "숫자 길이 L이 19 이하(또는 prefix 길이를 인코딩한 64비트 정수 패킹 가능)라면 롤링 해시로 객체 할당 0건의 O(N·L) 구현도 가능합니다.",
+        "N=10⁶에서 log₂ N ≈ 20인 반면, HashSet 방식은 문자열마다 최대 19개의 substring 객체를 힙에 새로 할당하고 매번 해시를 재계산해 L² 상수가 붙습니다. 정렬은 기존 String 참조만 swap해 힙 할당이 없으며, 해시를 가속하려면 롤링 해시나 트라이(Trie)로 substring 생성을 없애야 합니다.",
+      tradeoffNote: "숫자 길이 L이 19 이하라면 64비트 롤링 해시 또는 정수 패킹으로 객체 할당 0건의 O(N·L) 해시 구현이 가능합니다.",
     },
     {
       id: "fu-2-trie-and-streaming",
@@ -432,8 +591,8 @@ public class Solution {
         "메모리 최적화: 10칸 배열 대신 압축 트라이(Radix Tree/Patricia Trie) 또는 Redis/DB 인덱스 RANGE 쿼리(>= num AND < num + nextPrefix) 활용",
       ],
       answerScript:
-        "실시간 등록 API라면 매번 전체를 정렬할 수 없으므로 트라이(Trie)로 전환합니다. 숫자 '0'~'9' 10진 트라이를 쓰면 새 번호 삽입 시 최대 20단계만 내려가면서 '도중에 기존 종료 노드를 지나는지(내가 더 김)'와 '끝났는데 자식 노드가 이미 있는지(내가 더 짧음)' 두 조건만 확인해 O(L)에 충돌을 막을 수 있습니다. 분산 DB 환경이라면 전화번호 컬럼에 B-Tree 인덱스를 걸고 해당 번호 바로 앞/뒤 인접 레코드 2건만 조회해도 정렬 기반 인접 비교 성질을 그대로 O(log N) DB 쿼리로 구현할 수 있습니다.",
-      tradeoffNote: "실무 DB에서는 인메모리 트라이를 전 서버에 복제하기보다 B-Tree 인덱스에서 prefix >= target인 첫 행 1건과 < target인 마지막 행 1건만 조회하는 방식이 영속성과 동시성 제어(락) 면에서 매우 깔끔합니다.",
+        "실시간 API에서는 '0'~'9' 10진 트라이(Trie)를 써서 최대 20단계 탐색 중 기존 종료 노드를 지나거나 끝에 자식 노드가 있는지 확인해 O(L)에 판별합니다. 분산 DB 환경에서는 전화번호 B-Tree 인덱스에서 앞뒤 인접 레코드 2건만 RANGE 조회하면 정렬 인접 비교 성질을 O(log N)으로 유지할 수 있습니다.",
+      tradeoffNote: "실무 DB에서는 인메모리 트라이 복제 대신 B-Tree 인접 2행 조회가 영속성과 동시성 제어(락) 면에서 유리합니다.",
     },
     {
       id: "fu-3-duplicate-numbers",
@@ -446,8 +605,8 @@ public class Solution {
         "HashSet 풀이는 1..len-1까지만 검사하므로 동일 문자열 중복이 들어가도 set이 1개로 합쳐져 true를 반환함(중복을 충돌로 보려면 입력 단계에서 !set.add(num) 체크 필수)",
       ],
       answerScript:
-        "동일 번호를 충돌(false)로 봐야 한다면 HashSet 풀이에서 1..len-1만 검사할 때 중복 번호를 놓치는 버그가 생깁니다. 이를 막으려면 set에 넣을 때 `!set.add(num)`이면 즉시 false를 반환해야 합니다. 반대로 동일 번호는 허용하고 진접두어만 막아야 한다면, 정렬 풀이에서 `copy[i+1].equals(copy[i])`인 경우는 건너뛰도록 예외 처리해야 합니다.",
-      tradeoffNote: "두 풀이의 중복 처리 방향이 정반대라는 점을 짚어내면 문제 가정 검증 능력을 강하게 어필할 수 있습니다.",
+        "동일 번호를 충돌(false)로 본다면 HashSet 풀이는 1..len-1만 확인해 중복을 놓치므로 적재 시 `!set.add(num)` 체크를 추가해야 합니다. 반대로 동일 번호를 허용하고 진접두어만 막아야 한다면 정렬 풀이에서 `copy[i+1].equals(copy[i])`인 경우를 건너뛰어야 합니다.",
+      tradeoffNote: "정렬과 HashSet의 중복 처리 동작이 정반대임을 짚어내는 것이 암묵적 가정 검증의 핵심입니다.",
     },
   ],
 };

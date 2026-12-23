@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 11,
   preWatchSummary:
     "RBAC이 'API 서버에 무엇을 요청할 수 있는지'를 통제한다면, `SecurityContext`는 **'컨테이너가 노드 리눅스 커널 위에서 어떤 OS 권한으로 실행되는지'**를 통제합니다. 가장 먼저 외워야 할 점은 `spec.securityContext`(`Pod` 레벨)와 `spec.containers[*].securityContext`(컨테이너 레벨)가 따로 있다는 것입니다. `runAsUser`나 `runAsNonRoot`는 양쪽 다 쓸 수 있고 겹치면 컨테이너 설정이 이깁니다. 반면 **`capabilities`와 `allowPrivilegeEscalation`은 오직 컨테이너 레벨에만 있습니다.** 클러스터 차원에서는 네임스페이스 라벨 기반의 `Pod Security Standards`가 위험한 `Pod` 생성을 입구에서 막아 줍니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "`Pod` 레벨은 `fsGroup`·공통 기본값을, 컨테이너 레벨은 `capabilities`·`allowPrivilegeEscalation`·`readOnlyRootFilesystem`을 제어합니다.",
+    },
+    {
+      label: "보안 표준",
+      text: "`Pod Security Admission`은 네임스페이스 라벨(`enforce=restricted` 등)로 `runAsNonRoot`·`drop: ALL`·`seccompProfile`을 입구에서 검사합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "비루트 강제 시 `runAsUser`를 함께 확인하고, `readOnlyRootFilesystem: true`에는 쓰기 폴더용 `emptyDir`을 마운트합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "pod-vs-container-security-context",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`fsGroup`처럼 `Pod` 전체에 걸 설정과 `capabilities`처럼 컨테이너에만 넣을 설정을 잘못된 위치에 적으면 생성이 거부됩니다.",
       howItWorks: [
-        "`Pod`의 `spec.securityContext`가 모든 컨테이너와 볼륨(`fsGroup`)에 기본 보안 값을 내려줍니다.",
-        "컨테이너의 `securityContext`에 같은 필드(`runAsUser` 등)가 있으면 `Pod` 설정을 덮어씁니다.",
-        "`runAsNonRoot: true`일 때 이미지 기본 UID가 `0`이면 `runAsUser` 지정 없이는 실행이 거부됩니다.",
+        "1단계 — 공통 기본값 하달 (Pod SecurityContext): `spec.securityContext`가 모든 컨테이너와 볼륨(`fsGroup`)에 기본 보안 값을 내려줍니다.",
+        "2단계 — 개별 덮어쓰기 (Container SecurityContext): 컨테이너에 같은 필드(`runAsUser` 등)가 있으면 `Pod` 설정을 덮어씁니다.",
+        "3단계 — 비루트 검사 (kubelet): `runAsNonRoot: true`일 때 이미지 기본 UID가 `0`이면 `runAsUser` 지정 없이는 실행이 거부됩니다.",
       ],
       comparison: {
         title: "`Pod` 레벨 vs 컨테이너 레벨 `SecurityContext` 필드 위치",
@@ -62,9 +76,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "80포트 바인딩이나 시간 변경 하나 때문에 컨테이너에 전체 `root`나 `privileged: true`를 주면 탈출 시 호스트 커널이 통째로 뚫립니다.",
       howItWorks: [
-        "컨테이너 런타임이 기본으로 부여하는 커널 권한을 `drop: [\"ALL\"]`로 먼저 비웁니다.",
-        "그다음 `NET_BIND_SERVICE`·`NET_ADMIN` 등 필요한 권한만 `add` 목록(`CAP_` 제외)으로 더합니다.",
-        "`kubelet`이 최종 계산된 Capabilities 마스크를 리눅스 커널에 적용해 프로세스를 띄웁니다.",
+        "1단계 — 기본 권한 제거 (capabilities.drop): 컨테이너 런타임이 주는 기본 커널 권한을 `drop: [\"ALL\"]`로 먼저 비웁니다.",
+        "2단계 — 최소 권한 추가 (capabilities.add): `NET_BIND_SERVICE`·`NET_ADMIN` 등 필요한 권한만 `CAP_` 없이 더합니다.",
+        "3단계 — 커널 마스크 적용 (kubelet): 최종 계산된 Capabilities 마스크를 리눅스 커널에 적용해 프로세스를 띄웁니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -95,9 +109,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "앱 취약점으로 침투한 공격자가 `setuid` 바이너리로 권한을 높이거나 컨테이너 루트 디렉터리에 악성 파일을 심어 변조할 수 있습니다.",
       howItWorks: [
-        "`allowPrivilegeEscalation: false`가 커널 `no_new_privs`를 켜 자식 프로세스의 권한 상승을 막습니다.",
-        "`readOnlyRootFilesystem: true`가 컨테이너 이미지 루트 경로를 읽기 전용으로 잠급니다.",
-        "앱이 임시 파일을 써야 하는 경로(`/tmp` 등)만 `emptyDir` 볼륨으로 마운트해 쓰기를 허용합니다.",
+        "1단계 — 권한 상승 차단 (Kernel no_new_privs): `allowPrivilegeEscalation: false`가 자식 프로세스의 권한 상승을 막습니다.",
+        "2단계 — 루트 경로 잠금 (Container RootFS): `readOnlyRootFilesystem: true`가 컨테이너 이미지 루트 경로를 읽기 전용으로 잠급니다.",
+        "3단계 — 임시 쓰기 분리 (emptyDir Volume): 앱이 임시 파일을 써야 하는 경로(`/tmp` 등)만 `emptyDir` 볼륨으로 마운트해 쓰기를 허용합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -123,9 +137,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`PodSecurityPolicy`가 1.25에서 폐기된 뒤 별도 추가 설치 없이 네임스페이스 입구에서 위험한 `Pod` 생성을 막을 표준 장치가 필요합니다.",
       howItWorks: [
-        "사용자가 네임스페이스에 `pod-security.kubernetes.io/enforce`(또는 `warn`, `audit`) 라벨을 붙입니다.",
-        "`Pod` 생성 요청이 API 서버에 들어오면 내장 PSA 컨트롤러가 해당 보안 등급을 검사합니다.",
-        "기준 위반 시 `enforce`는 생성을 거부하고, `warn`·`audit`는 터미널 경고 출력이나 감사 로그를 남깁니다.",
+        "1단계 — 등급 지정 (Namespace 라벨): 네임스페이스에 `pod-security.kubernetes.io/enforce`(또는 `warn`, `audit`) 라벨을 붙입니다.",
+        "2단계 — 입구 검사 (PSA Controller): `Pod` 생성 요청이 API 서버에 들어오면 내장 PSA 컨트롤러가 해당 보안 등급을 검사합니다.",
+        "3단계 — 거부·경고 처리 (kube-apiserver): 위반 시 `enforce`는 생성을 거부하고, `warn`·`audit`는 터미널 경고 출력이나 감사 로그를 남깁니다.",
       ],
       comparison: {
         title: "Pod Security Standards 3단계 기준 비교",
@@ -167,6 +181,32 @@ export const topic: K8sTopicDetail = {
   class Reject warn`,
   diagramCaption:
     "Restricted 등급이 적용된 네임스페이스에서는 Pod Security Admission이 Pod와 Container 레벨의 SecurityContext 필수 조건 충족 여부를 검사해 위반 Pod를 차단합니다.",
+  triageTable: [
+    {
+      symptom: "PSA `enforce=restricted` 생성 거부",
+      stage: "Admission · RS Pod 생성",
+      command: "kubectl describe rs -n <ns>",
+      cause: "`runAsNonRoot`, `allowPrivilegeEscalation: false`, `drop: ALL`, `seccompProfile` 중 누락",
+    },
+    {
+      symptom: "`CreateContainerConfigError` (비루트 검증)",
+      stage: "Waiting · UID 확인",
+      command: "kubectl describe pod <name>",
+      cause: "`runAsNonRoot: true`인데 이미지 기본 계정이 `root`(UID `0`)이고 `runAsUser`가 없음",
+    },
+    {
+      symptom: "`ReadOnlyRootFilesystem` 후 `CrashLoop`",
+      stage: "컨테이너 실행 · 파일 쓰기",
+      command: "kubectl logs <name> --previous",
+      cause: "`readOnlyRootFilesystem: true` 상태에서 `/tmp`·`/var/run` 쓰기용 `emptyDir` 미연결",
+    },
+    {
+      symptom: "YAML `unknown field` 적용 실패",
+      stage: "API 서버 스키마 검증",
+      command: "kubectl explain pod.spec.containers.securityContext",
+      cause: "`capabilities`·`allowPrivilegeEscalation`·`readOnlyRootFilesystem`을 `Pod` 레벨에 잘못 적음",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. `Restricted` 등급 통과 필수 세트 & PSA 라벨",
@@ -203,6 +243,24 @@ export const topic: K8sTopicDetail = {
       description:
         "`Pod` 레벨(`runAsNonRoot`, `runAsUser`, `fsGroup`, `seccompProfile`)과 컨테이너 레벨(`allowPrivilegeEscalation`, `drop: ALL`, `readOnlyRootFilesystem`)을 모두 맞춘 표준 예제입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "runAsNonRoot: true",
+          note: "`Pod`가 루트(UID `0`)로 실행되는 것을 차단(`Restricted` 필수)",
+        },
+        {
+          token: "allowPrivilegeEscalation: false",
+          note: "자식 프로세스 권한 상승 차단(`Restricted` 필수)",
+        },
+        {
+          token: "readOnlyRootFilesystem: true",
+          note: "루트 파일시스템 쓰기를 잠그고 `/tmp`는 `emptyDir`로 분리",
+        },
+        {
+          token: 'drop: ["ALL"]',
+          note: "모든 기본 Linux Capabilities 제거(`Restricted` 필수)",
+        },
+      ],
       code: `apiVersion: v1
 kind: Pod
 metadata:
@@ -237,6 +295,20 @@ spec:
       description:
         "`Pod` 레벨에서 `runAsUser: 1000`을 정했더라도 특정 컨테이너에만 `runAsUser: 0`이나 필요한 `Capability`를 주는 구조입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "runAsUser: 0",
+          note: "컨테이너 레벨 설정이 `Pod` 레벨 `runAsUser: 1000`을 덮어씀",
+        },
+        {
+          token: 'drop: ["ALL"]',
+          note: "기본 커널 권한을 모두 비운 뒤 필요한 항목만 선별 추가",
+        },
+        {
+          token: 'add: ["NET_ADMIN", "SYS_TIME"]',
+          note: "`CAP_` 접두사를 떼고 컨테이너 레벨에만 권한 추가",
+        },
+      ],
       code: `apiVersion: v1
 kind: Pod
 metadata:
@@ -260,6 +332,20 @@ spec:
       description:
         "`enforce: restricted`를 건 네임스페이스에서 일반 `Pod`가 막히는지 확인하고, 준수 `Pod`의 UID와 `Capability`를 점검합니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "pod-security.kubernetes.io/enforce=restricted",
+          note: "가장 엄격한 `Restricted` 등급으로 위반 `Pod` 생성 즉시 차단",
+        },
+        {
+          token: "kubectl exec secure-app -n secure-ns -- id",
+          note: "실제 실행 중인 프로세스의 UID·GID·fsGroup 반영 여부 검증",
+        },
+        {
+          token: "CapEff",
+          note: "`drop: ALL` 적용 후 커널 유효 Capability 비트마스크(`0`) 확인",
+        },
+      ],
       code: `# 1. 네임스페이스 생성 및 Restricted PSA 레이블 적용
 kubectl create namespace secure-ns
 kubectl label namespace secure-ns \\

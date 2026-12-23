@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 9,
   preWatchSummary:
     "클러스터 안에서 `curl http://api-svc`나 `http://api-svc.prod`로 통신할 수 있는 이유는 `CoreDNS` 덕분입니다. 모든 `Pod`는 시작할 때 `kubelet`에게 `/etc/resolv.conf` 파일을 받습니다. 이 파일 안에 클러스터 DNS 주소(`kube-dns`)와 자동 검색 도메인(`search`) 목록이 들어 있습니다. 네트워크가 안 될 때는 감으로 YAML을 고치지 마세요. **① `Pod` IP 직접 호출 → ② `Endpoints` 확인 → ③ `ClusterIP` 호출 → ④ `CoreDNS` 확인** 순서로 찔러 보면 원인이 1분 안에 드러납니다.",
+  summaryPoints: [
+    {
+      label: "핵심 구조",
+      text: "`CoreDNS`는 일반 `Service`를 `<svc>.<ns>.svc.cluster.local`로 해석합니다. `Pod`의 `/etc/resolv.conf`는 `search`와 `ndots: 5`를 씁니다.",
+    },
+    {
+      label: "진단 순서",
+      text: "통신 장애는 **① `Pod` IP → ② `Endpoints` → ③ `ClusterIP` → ④ `CoreDNS`** 순으로 아래 계층부터 찔러 원인을 가릅니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "다른 네임스페이스는 `<svc>.<ns>`를 꼭 붙이고, `hostNetwork: true` `Pod`는 `ClusterFirstWithHostNet`을 지정합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "coredns-fqdn-and-pod-dns-records",
@@ -20,9 +34,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`Pod` IP가 수시로 바뀌는 환경에서 중앙 DNS 주소록이 없으면 다른 네임스페이스나 Headless 멤버와 안정적으로 통신할 수 없습니다.",
       howItWorks: [
-        "`CoreDNS`가 API 서버에서 `Service`와 `EndpointSlice` 변화를 감시해 DNS 레코드를 갱신합니다.",
-        "일반 `Service`는 `ClusterIP`를, Headless `Service`는 `Ready` `Pod` IP 목록을 반환합니다.",
-        "같은 네임스페이스는 `<svc>`만으로, 다른 네임스페이스는 `<svc>.<ns>` 이상으로 조회합니다.",
+        "1단계 — 변경 감시 (CoreDNS): API 서버에서 `Service`와 `EndpointSlice` 변화를 감시해 DNS 레코드를 갱신합니다.",
+        "2단계 — 레코드 분기 (CoreDNS): 일반 `Service`는 `ClusterIP`를, Headless `Service`는 `Ready` `Pod` IP 목록을 반환합니다.",
+        "3단계 — 이름 조회 (Pod Client): 같은 네임스페이스는 `<svc>`만으로, 다른 네임스페이스는 `<svc>.<ns>` 이상으로 조회합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -53,10 +67,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`search`와 `ndots` 규칙이 없으면 짧은 이름 조회가 외부 DNS로 새어 나가 실패하고, `hostNetwork` `Pod`는 내부 서비스를 못 찾습니다.",
       howItWorks: [
-        "`kubelet`이 `Pod`의 `dnsPolicy`에 맞춰 컨테이너 안에 `/etc/resolv.conf`를 생성합니다.",
-        "앱이 도메인을 조회하면 리졸버가 이름 안의 점(`.`) 개수를 `ndots: 5`와 비교합니다.",
-        "점이 5개 미만이면 `search` 접미사(`<ns>.svc.cluster.local` 등)를 차례로 붙여 먼저 질의합니다.",
-        "내부 도메인이 모두 없으면 마지막으로 외부 업스트림 DNS로 질의를 넘깁니다.",
+        "1단계 — 설정 주입 (kubelet): `Pod`의 `dnsPolicy`에 맞춰 컨테이너 안에 `/etc/resolv.conf`를 생성합니다.",
+        "2단계 — 점 개수 비교 (Resolver): 도메인 조회 시 이름 안의 점(`.`) 개수를 `ndots: 5`와 비교합니다.",
+        "3단계 — 접미사 탐색 (Resolver): 점이 5개 미만이면 `search` 접미사(`<ns>.svc.cluster.local` 등)를 차례로 붙여 먼저 질의합니다.",
+        "4단계 — 외부 폴백 (CoreDNS): 내부 도메인이 모두 없으면 마지막으로 외부 업스트림 DNS로 질의를 넘깁니다.",
       ],
       comparison: {
         title: "`Pod` `dnsPolicy` 주요 4가지 옵션 비교",
@@ -96,10 +110,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`127.0.0.1` 바인딩, `selector` 오타, `targetPort` 불일치, DNS 장애가 모두 똑같은 '접속 실패'로 보여 계층 분리 없이는 원인 파악이 늦어집니다.",
       howItWorks: [
-        "1단계: 임시 `Pod`에서 `<PodIP>:<containerPort>`를 직접 호출해 앱 리슨과 `NetworkPolicy`를 점검합니다.",
-        "2단계: `kubectl get ep <svc>`로 `selector` 매칭과 `ReadinessProbe` 통과 여부를 확인합니다.",
-        "3단계: `<ClusterIP>:<port>`를 호출해 `Service`의 `targetPort`와 `kube-proxy` 동작을 가려냅니다.",
-        "4단계: 서비스 이름으로 조회해 타 네임스페이스 표기 누락이나 `CoreDNS` 장애를 확정합니다.",
+        "1단계 — Pod 직접 호출 (임시 Pod): `<PodIP>:<containerPort>`를 직접 찔러 앱 리슨과 `NetworkPolicy`를 점검합니다.",
+        "2단계 — 주소록 확인 (Endpoints): `kubectl get ep <svc>`로 `selector` 매칭과 `ReadinessProbe` 통과 여부를 확인합니다.",
+        "3단계 — 가상 IP 호출 (kube-proxy): `<ClusterIP>:<port>`를 호출해 `targetPort` 일치 여부와 `kube-proxy` 동작을 가려냅니다.",
+        "4단계 — 이름 해석 검증 (CoreDNS): 서비스 이름으로 조회해 타 네임스페이스 표기 누락이나 `CoreDNS` 장애를 확정합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -134,6 +148,32 @@ export const topic: K8sTopicDetail = {
   class Fail warn`,
   diagramCaption:
     "App Pod의 서비스 요청은 CoreDNS 해석과 ClusterIP, Endpoints를 거쳐 대상 Pod로 이어지며 장애 시 1단계부터 4단계 순으로 계층을 분리해 진단합니다.",
+  triageTable: [
+    {
+      symptom: "1단계 `Pod` IP 직접 호출 실패",
+      stage: "컨테이너 리슨 · NetPol",
+      command: "kubectl exec <pod> -- ss -tlnp",
+      cause: "앱이 `127.0.0.1`에만 바인딩되었거나(`0.0.0.0` 필요) `NetworkPolicy`가 트래픽을 차단",
+    },
+    {
+      symptom: "3단계 `ClusterIP` 호출 실패 (1단계 성공)",
+      stage: "Service · kube-proxy",
+      command: "kubectl get svc,ep <svc> -n <ns>",
+      cause: "`Endpoints`가 `<none>`이거나 `Service.spec.ports[*].targetPort`가 앱 포트와 불일치",
+    },
+    {
+      symptom: "`NXDOMAIN` (타 네임스페이스 조회 실패)",
+      stage: "DNS Search 도메인",
+      command: "kubectl exec <pod> -- cat /etc/resolv.conf",
+      cause: "타 NS `Service`를 `<svc>`로만 호출(`<svc>.<ns>` 필요) 또는 `hostNetwork` 정책 누락",
+    },
+    {
+      symptom: "클러스터 전체 DNS 타임아웃",
+      stage: "CoreDNS · kube-dns",
+      command: "kubectl get pods,ep -n kube-system -l k8s-app=kube-dns",
+      cause: "`CoreDNS` `Pod` 비정상, `kube-dns` `Endpoints` 공백, 또는 `Egress 53` 포트 차단",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. `CoreDNS` 설정 및 상태 확인 (`kube-system`)",
@@ -170,6 +210,20 @@ export const topic: K8sTopicDetail = {
       description:
         "`Pod` IP → `Endpoints` → `ClusterIP` → `CoreDNS` 순으로 찔러 보며 고장 지점을 즉시 가려내는 실전 명령입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl get pod,svc,ep",
+          note: "진단에 필요한 `Pod` IP, `ClusterIP`, `Endpoints`를 한 번에 조회",
+        },
+        {
+          token: "kubectl describe svc",
+          note: "2단계 `Endpoints` 공백 시 `selector`와 포트 매핑 확인",
+        },
+        {
+          token: "nslookup api.prod.svc.cluster.local",
+          note: "4단계에서 `CoreDNS` 이름 해석 정상 동작 여부 확정",
+        },
+      ],
       code: `# [준비] 대상 Pod IP, Service ClusterIP, Endpoints 한 번에 조회
 kubectl get pod,svc,ep -n prod -o wide
 
@@ -194,6 +248,20 @@ kubectl run net-diag --image=busybox:1.36 --rm -it --restart=Never -n dev \\
       description:
         "클러스터 DNS 서비스가 정상 작동하는지 `kube-system` 네임스페이스를 점검합니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "-l k8s-app=kube-dns",
+          note: "`CoreDNS` `Pod`와 `kube-dns` `Endpoints` 생존 여부를 동시 점검",
+        },
+        {
+          token: "get cm coredns",
+          note: "`Corefile` 설정과 업스트림 DNS 포워딩 규칙 확인",
+        },
+        {
+          token: "kubectl logs -n kube-system",
+          note: "`CoreDNS` 쿼리 실패 및 업스트림 타임아웃 에러 조회",
+        },
+      ],
       code: `# CoreDNS Pod 및 kube-dns Service/Endpoints 확인
 kubectl get pods,svc,ep -n kube-system -l k8s-app=kube-dns
 
@@ -207,6 +275,20 @@ kubectl logs -n kube-system -l k8s-app=kube-dns --tail=30`,
       description:
         "`Pod`의 `/etc/resolv.conf`에 원하는 `nameservers`, `searches`, `ndots` 값을 직접 지정하는 예제입니다.",
       language: "yaml",
+      highlights: [
+        {
+          token: "dnsPolicy: None",
+          note: "기본 `ClusterFirst`를 끄고 `dnsConfig` 값만 사용하도록 전환",
+        },
+        {
+          token: "searches:",
+          note: "짧은 이름 조회 시 붙일 도메인 탐색 접미사 목록 지정",
+        },
+        {
+          token: "name: ndots",
+          note: "외부 도메인 불필요 질의를 줄이기 위해 임계 점 개수 조정",
+        },
+      ],
       code: `apiVersion: v1
 kind: Pod
 metadata:

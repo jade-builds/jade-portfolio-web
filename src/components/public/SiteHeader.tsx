@@ -43,6 +43,11 @@ const PUBLIC_NAV_ITEMS: readonly NavItem[] = [
     href: "/kubernetes",
     match: (pathname) => pathname === "/kubernetes" || pathname.startsWith("/kubernetes/"),
   },
+  {
+    label: "AWS AI",
+    href: "/aws-ai",
+    match: (pathname) => pathname === "/aws-ai" || pathname.startsWith("/aws-ai/"),
+  },
 ];
 
 const WORKSPACE_ENTRY_LINKS = [
@@ -74,10 +79,10 @@ export function SiteHeader() {
           <BrandLogo />
         </Link>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 md:flex-nowrap md:gap-x-5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-nowrap md:gap-x-4">
           <nav
             aria-label="Primary navigation"
-            className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 md:flex-nowrap md:gap-x-5"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 md:flex-nowrap md:gap-x-3.5 lg:gap-x-4"
           >
             {PUBLIC_NAV_ITEMS.map((item) => {
               const isActive = item.match(pathname);
@@ -88,8 +93,8 @@ export function SiteHeader() {
                   aria-current={isActive ? "page" : undefined}
                   className={
                     isActive
-                      ? "inline-flex items-center whitespace-nowrap border-b-2 border-accent pb-1 text-[13.5px] font-semibold text-ink no-underline transition-colors duration-150 sm:text-[14px]"
-                      : "inline-flex items-center whitespace-nowrap border-b-2 border-transparent pb-1 text-[13.5px] font-medium text-muted no-underline transition-colors duration-150 hover:text-accent sm:text-[14px]"
+                      ? "inline-flex items-center whitespace-nowrap border-b-2 border-accent pb-1 text-[13px] font-semibold text-ink no-underline transition-colors duration-150 lg:text-[13.5px]"
+                      : "inline-flex items-center whitespace-nowrap border-b-2 border-transparent pb-1 text-[13px] font-medium text-muted no-underline transition-colors duration-150 hover:text-accent lg:text-[13.5px]"
                   }
                 >
                   <span>{item.label}</span>

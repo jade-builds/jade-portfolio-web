@@ -43,6 +43,144 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "n × m 이진 격자 maps(1 ≤ n, m ≤ 100)에서 (0, 0)부터 (n-1, m-1)까지 4방향 이동으로 도달하는 최소 방문 칸 수를 구하고, 불가능하면 -1을 반환하세요. (원문 복제 대신 엔지니어링 스펙으로 재구성했으며, 정확한 조건은 하단 프로그래머스 원문 링크를 참고하세요.)",
+    specSummary: {
+      goal: "n × m 격자에서 (0,0) → (n−1,m−1) 최소 방문 칸 수 반환 (불가 시 −1)",
+      input: "0(벽)/1(길) 2차원 배열 maps (1 ≤ n, m ≤ 100)",
+      output: "시작·도착 칸 포함 최단 칸 수 또는 −1",
+      keyConstraints: [
+        "1 ≤ n, m ≤ 100 (V ≤ 10,000)",
+        "4방향 균일 가중치(1)",
+        "직사각형(n != m) 허용",
+        "enqueue 시점 방문 체크",
+      ],
+    },
+    deductionFormula: {
+      constraint: "V = n · m ≤ 10,000, 간선 E ≤ 40,000",
+      budget: "10⁵ 이내 (레벨 순서 1회 방문)",
+      targetComplexity: "O(4^(N·M)) → O(N · M)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "직사각형 경계 (1×2 / 2×1)",
+        sampleInput: "[[1, 1]], [[1], [0]]",
+        handling: "행 n과 열 m 엄격 분리로 각각 2, −1 반환",
+      },
+      {
+        caseName: "도착지 직전 사방 차단",
+        sampleInput: "(3,4), (4,3)이 모두 0인 5×5 맵",
+        handling: "큐 소진 후 도달 실패 판정으로 −1 반환",
+      },
+      {
+        caseName: "dequeue 시점 방문 처리 실수",
+        sampleInput: "개방형 100×100 격자",
+        handling: "반드시 enqueue 직전 dist 기록으로 큐 중복 적재 차단",
+      },
+      {
+        caseName: "1-based 칸 수 시작",
+        sampleInput: "dist[0][0] = 1",
+        handling: "이동 횟수(0)가 아닌 방문 칸 수(1)로 시작",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "시작 · (0,0) 큐 삽입 (dist=1)",
+        arrayTitle: "5×5 맵 BFS 레벨 확장",
+        items: [
+          { value: "(0,0)", state: "active" },
+          { value: "(1,0)", state: "idle" },
+          { value: "(3,0)", state: "idle" },
+          { value: "(3,2)", state: "idle" },
+          { value: "(4,4)", state: "idle" },
+        ],
+        mapState: [
+          { key: "dist", count: 1, delta: "inc" },
+          { key: "queueSize", count: 1, delta: "inc" },
+        ],
+        note: "시작 칸 (0,0) 방문 기록 dist=1 후 큐 적재",
+      },
+      {
+        step: 2,
+        label: "dist=2..4 · 좌측 통로 (1,0)→(2,0)→(3,0)",
+        arrayTitle: "5×5 맵 BFS 레벨 확장",
+        items: [
+          { value: "(0,0)", state: "done" },
+          { value: "(1,0)", state: "done" },
+          { value: "(2,0)", state: "done" },
+          { value: "(3,0)", state: "active" },
+          { value: "(4,4)", state: "idle" },
+        ],
+        mapState: [
+          { key: "dist", count: 4, delta: "inc" },
+          { key: "queueSize", count: 1, delta: "remain" },
+        ],
+        note: "0열을 따라 (3,0)까지 거리 4로 직진 확장",
+      },
+      {
+        step: 3,
+        label: "dist=5..6 · 하단 우회 (3,1)→(3,2)",
+        arrayTitle: "5×5 맵 BFS 레벨 확장",
+        items: [
+          { value: "(3,0)", state: "done" },
+          { value: "(3,1)", state: "done" },
+          { value: "(3,2)", state: "active" },
+          { value: "(2,2)", state: "idle" },
+          { value: "(4,4)", state: "idle" },
+        ],
+        mapState: [
+          { key: "dist", count: 6, delta: "inc" },
+          { key: "queueSize", count: 1, delta: "remain" },
+        ],
+        note: "(4,x) 벽을 피해 3행으로 이동해 거리 6 도달",
+      },
+      {
+        step: 4,
+        label: "dist=7..8 · 상단 우회 (2,2)→(2,3),(1,2)",
+        arrayTitle: "5×5 맵 BFS 레벨 확장",
+        items: [
+          { value: "(3,2)", state: "done" },
+          { value: "(2,2)", state: "done" },
+          { value: "(2,3)", state: "active" },
+          { value: "(1,2)", state: "active" },
+          { value: "(4,4)", state: "idle" },
+        ],
+        mapState: [
+          { key: "dist", count: 8, delta: "inc" },
+          { key: "queueSize", count: 2, delta: "inc" },
+        ],
+        note: "교차로 (2,2)에서 (2,3)과 (1,2) 양방향 동시 확장",
+      },
+      {
+        step: 5,
+        label: "dist=9..10 · 우측 진입 (2,4)→(3,4)",
+        arrayTitle: "5×5 맵 BFS 레벨 확장",
+        items: [
+          { value: "(2,3)", state: "done" },
+          { value: "(2,4)", state: "done" },
+          { value: "(3,4)", state: "active" },
+          { value: "(4,4)", state: "idle" },
+        ],
+        mapState: [
+          { key: "dist", count: 10, delta: "inc" },
+          { key: "queueSize", count: 2, delta: "remain" },
+        ],
+        note: "(2,4)에서 아래 (3,4)에 거리 10 기록",
+      },
+      {
+        step: 6,
+        label: "도착 · (4,4) enqueue 시 dist=11 반환",
+        arrayTitle: "최단 거리 확정 (target = (4,4))",
+        items: [
+          { value: "(3,4)", state: "done" },
+          { value: "(4,4)", state: "done" },
+        ],
+        mapState: [
+          { key: "dist", count: 11, delta: "remain" },
+          { key: "target(4,4)", count: 11, delta: "inc" },
+        ],
+        note: "enqueue 시점 target 감지 → 최단 방문 칸 수 11 즉시 반환",
+      },
+    ],
     signature: {
       java: "int solve(int[][] maps)",
       python: "def solve(maps: list[list[int]]) -> int:",
@@ -117,12 +255,26 @@ export const problem: AlgorithmProblemDetail = {
         "방문 체크 후 상하좌우로 재귀 탐색하고 복귀 시 방문을 해제하며 모든 단순 경로 중 최소 길이를 구합니다. 최단거리 문제에서 DFS가 부적합한 이유를 설명하기 위한 기준선입니다.",
       interviewScript:
         "단순히 DFS로 모든 경로를 시도하면 한 경로에서 방문했던 칸을 다른 경로가 다시 밟아야 하므로 방문 해제가 필요하고, 최악 O(4^(N·M)) 지수 시간이 걸립니다. 모든 이동 비용이 1로 동일하므로 레벨 단위 탐색을 보장하는 BFS로 즉시 전환하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "10×10만 넘어도 O(4^(N·M)) 지수 폭발 및 재귀 깊이 N·M 스택 오버플로 위험.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "방문 체크·해제를 반복하는 백트래킹 DFS로 모든 단순 경로의 최소 길이를 탐색.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "모든 간선 가중치가 1로 동일하므로 레벨 단위 탐색 BFS O(N·M)으로 즉시 전환.",
+        },
+      ],
       pros: [
-        "경로 전체를 복원하거나 가중치 제약이 복잡한 특수 변형에 적용 가능",
+        "특수 변형 대응: 전체 경로 복원이나 가중치가 복잡한 변형 문제에 적용 가능",
       ],
       cons: [
-        "10×10 이상만 되어도 지수 폭발로 시간 초과 발생",
-        "재귀 깊이도 최대 N·M = 10,000으로 스택 오버플로 위험",
+        "지수 시간 초과: 10×10 이상에서 O(4^(N·M)) 폭발로 시간 초과 확정",
+        "스택 오버플로: 재귀 깊이 최대 N·M = 10,000으로 호출 스택 위험",
       ],
       snippetLang: "java",
       snippetCode: `// 개념 비교용 Baseline (100x100에서 시간 초과)
@@ -143,12 +295,26 @@ void dfs(int r, int c, int steps) {
         "입력 배열 maps를 읽기 전용으로 보존하고 별도의 n×m 거리 배열 dist를 -1로 초기화합니다. 큐에 삽입(enqueue)하는 순간 dist[nr][nc] = dist[r][c] + 1을 기록해 중복 방문을 차단합니다.",
       interviewScript:
         "표준 BFS에서는 원본 maps를 훼손하지 않기 위해 별도 dist 2차원 배열을 두고 -1로 초기화하겠습니다. 여기서 가장 중요한 구현 디테일은 큐에서 꺼낼 때(dequeue)가 아니라 큐에 넣을 때(enqueue) 거리 기록과 방문 체크를 동시에 하는 것입니다. 그렇지 않으면 격자에서 같은 칸이 큐에 최대 수백만 번 중복 적재될 수 있습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Java Queue<int[]> 사용 시 최대 10,000개의 int[2] 힙 객체와 2D 간접 참조 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "별도 dist 2D 배열을 두고 dequeue가 아닌 enqueue 시점에 거리 기록·방문 차단.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "엄격한 O(N·M) 시간·공간 달성 · 1D 평탄화 원시 큐로 GC 제거 가능.",
+        },
+      ],
       pros: [
-        "원본 입력 배열 maps를 변형하지 않는 순수 구현",
-        "모든 칸을 최대 1회만 큐에 넣어 엄격한 O(N · M) 보장",
+        "입력 불변 보장: 원본 maps 배열을 전혀 변형하지 않음",
+        "중복 적재 방지: enqueue 방문 체크로 모든 칸을 최대 1회만 삽입(O(N·M))",
       ],
       cons: [
-        "Java에서 Queue<int[]> 사용 시 최대 10,000개의 int[2] 힙 객체 생성 및 2D 배열 포인터 간접 참조 발생",
+        "힙 할당 오버헤드: Java에서 최대 10,000개의 int[2] 객체 생성 및 2D 참조 비용",
       ],
       snippetLang: "java",
       snippetCode: `int[][] dist = new int[n][m];
@@ -174,13 +340,27 @@ while (!q.isEmpty()) {
         "2차원 좌표를 idx = r * m + c 단일 정수로 평탄화하고, 복사된 1차원 flat 배열 자체에 거리(1→2→3...)를 기록하며 원시 int[] 큐를 사용합니다. 목표 인덱스 도달 시 enqueue 직후 즉시 반환합니다.",
       interviewScript:
         "실행 효율과 캐시 지역성을 극대화하려면 2차원 좌표를 r * m + c 1차원 정수로 패킹하고 원시 int[] 배열 큐를 사용하는 것이 좋습니다. Java에서는 int[2] 객체 생성과 2차원 배열 포인터 추적을 없애고, 목표 칸을 enqueue하는 시점에 바로 반환해 불필요한 잔여 큐 탐색을 줄입니다. 실측 결과 Java에서 0.201ms가 0.064ms로 약 3.15배 빨라졌습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "4방향 경계 검사를 상하좌우로 분리 작성해 표준 2D 루프보다 코드 가독성이 낮음.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "좌표를 r*m+c 단일 정수로 패킹해 1D flat 배열과 원시 int[] 큐로 조기 종료 BFS.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N·M) 시간·공간 · 객체 할당 제로로 Java 3.15배(0.064 ms), Python 1.52배 가속.",
+        },
+      ],
       pros: [
-        "힙 객체(int[] / tuple) 할당 0건으로 GC 압력 제거 (Java 3.15x, Python 1.52x 실측 가속)",
-        "1차원 연속 메모리 배치로 CPU 캐시 적중률 향상",
-        "원본 maps 배열은 복사본(flat)만 수정해 불변성 유지",
+        "객체 할당 제로: int[]/tuple 생성 제거로 Java 3.15배(0.064 ms), Python 1.52배 가속",
+        "캐시 친화 배치: 1차원 연속 메모리로 CPU 캐시 적중률 극대화",
+        "원본 불변 유지: 복사본 flat 배열에만 거리를 기록해 입력 보존",
       ],
       cons: [
-        "좌표 경계 검사(r > 0, c + 1 < m)를 직접 분리 작성해야 하므로 가독성이 표준 2D보다 약간 낮음",
+        "경계 분기 코드: 4방향 인덱스 경계를 직접 분리 작성해야 해 가독성 소폭 저하",
       ],
       snippetLang: "java",
       snippetCode: `int[] flat = new int[n * m];
@@ -540,8 +720,8 @@ def solution(maps: list[list[int]]) -> int:
         "단, A*는 우선순위 큐 O(V log V) 오버헤드가 있어 미로가 꼬인 경우 BFS보다 느려질 수 있음",
       ],
       answerScript:
-        "출발지 (0,0)과 도착지 (n-1,m-1)가 모두 확정되어 있으므로 양방향 BFS를 쓰면 두 탐색 프론트가 중간에서 만날 때 즉시 종료되어 개방 격자 탐색 면적을 절반 수준으로 줄일 수 있습니다. 목표 방향성이 강하다면 맨해튼 거리를 admissible 휴리스틱으로 쓰는 A*도 고려하되, 장애물이 매우 많은 미로에서는 힙 연산이 없는 양방향 BFS가 안정적입니다.",
-      tradeoffNote: "양방향 BFS는 두 프론트의 레벨을 동기화(매 스텝 더 작은 큐 쪽만 1레벨 확장)해야 최단거리가 보장됩니다.",
+        "출발지 (0,0)과 도착지 (n-1,m-1)가 모두 고정되어 있으므로 양방향 BFS로 두 프론트가 만날 때 즉시 종료하면 개방 격자 탐색 면적을 약 절반으로 줄일 수 있습니다. 목표 방향성이 강할 때는 맨해튼 거리 휴리스틱의 A*도 유효하지만, 꼬인 미로에서는 힙 연산이 없는 양방향 BFS가 안정적입니다.",
+      tradeoffNote: "양방향 BFS는 매 스텝 더 작은 큐 쪽만 1레벨 전체를 확장해야 최단거리가 보장됩니다.",
     },
     {
       id: "fu-2-wall-breaker",
@@ -555,8 +735,8 @@ def solution(maps: list[list[int]]) -> int:
         "시간복잡도는 O(N · M · K)이며, `minBroken` 최적화 시 공간은 O(N · M)으로 유지 가능(단, 더 적은 파괴 횟수로 늦게 도달한 경로도 허용해야 하므로 주의)",
       ],
       answerScript:
-        "좌표 (r, c)만으로는 미래 이동 가능 여부가 결정되지 않으므로 '남은 파괴 횟수' 또는 '사용한 파괴 횟수 k'를 상태에 포함한 3차원 BFS `dist[r][c][k]`로 확장합니다. 벽을 만나면 k < K일 때 (nr, nc, k+1)로 전이하며 전체 복잡도는 O(N·M·K)가 됩니다.",
-      tradeoffNote: "K가 매우 크다면 `minBroken[r][c]`보다 작은 k로 재방문만 허용하는 2D 가지치기도 가능합니다.",
+        "같은 (r, c)라도 벽을 부순 횟수 k에 따라 이후 도달 범위가 달라지므로 dist[r][c][k] 3차원 상태 공간 BFS로 확장합니다. 벽을 만났을 때 k < K이면 (nr, nc, k + 1) 상태로 전이하며 전체 시간·공간 복잡도는 O(N · M · K)가 됩니다.",
+      tradeoffNote: "K가 클 때는 각 칸의 최소 파괴 횟수 minBroken[r][c]보다 작은 k만 재방문하는 2D 가지치기로 메모리를 줄일 수 있습니다.",
     },
     {
       id: "fu-3-weighted-grid",
@@ -570,8 +750,8 @@ def solution(maps: list[list[int]]) -> int:
         "1~9 등 임의 양의 정수 가중치라면 우선순위 큐 기반 다익스트라 O(V log V)로 전환 필수",
       ],
       answerScript:
-        "가중치가 균일하지 않으면 큐의 FIFO 순서가 비용 순서를 보장하지 못하므로 일반 BFS는 오답을 냅니다. 비용이 1~9의 양수라면 PriorityQueue 기반 다익스트라 O(N·M log(N·M))로 전환해야 하고, 만약 0과 1 두 가중치만 존재한다면 앞/뒤 삽입을 나누는 0-1 BFS로 O(N·M)을 유지할 수 있습니다.",
-      tradeoffNote: "간선 비용이 최대 C인 작은 정수라면 Dial's Algorithm(버킷 큐)으로 O(N·M·C)도 가능합니다.",
+        "가중치가 균일하지 않으면 큐의 FIFO 순서가 최소 비용을 보장하지 못해 일반 BFS는 오답을 냅니다. 비용이 1~9의 임의 양수라면 PriorityQueue 기반 다익스트라 O(N·M log(N·M))로 전환하며, {0, 1} 두 비용만 존재한다면 Deque를 쓰는 0-1 BFS로 O(N·M)을 유지합니다.",
+      tradeoffNote: "간선 비용 상한 C가 작은 정수라면 Dial's Algorithm(버킷 큐)으로 O(N·M·C)에 처리할 수도 있습니다.",
     },
   ],
 };

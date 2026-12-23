@@ -51,6 +51,158 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "원본 배열의 [i, j] 구간(1-indexed)을 추출·정렬해 k번째 원소를 구하는 복수 질의를 처리하는 문제로, 슬라이스 경계와 값 범위 활용 최적화가 핵심입니다.",
+    specSummary: {
+      goal: "각 [i, j, k] 질의마다 1-indexed 구간 정렬 후 k번째 원소 추출",
+      input: "array (1 ≤ N ≤ 100, 값 1~100), commands ([i, j, k] 질의 M ≤ 50)",
+      output: "질의별 k번째 값을 순서대로 담은 길이 M 정수 배열",
+      keyConstraints: [
+        "1 ≤ N ≤ 100, M ≤ 50",
+        "원소 값 1 ≤ V ≤ 100",
+        "1-indexed 반열린 변환",
+        "원본 배열 불변 유지",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 100, M = 50 (확장 10k × 500)",
+      budget: "구간 정렬 ~3.3×10⁴ / 확장 시 10⁷ 이내",
+      targetComplexity: "O(M · N log N) → O(M · (N + V))",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "단일 원소 구간",
+        sampleInput: "array=[42], cmd=[1, 1, 1]",
+        handling: "0-indexed [0, 1) 슬라이스로 길이 1 배열 인덱스 0 안전 추출",
+      },
+      {
+        caseName: "전체 배열 구간",
+        sampleInput: "i=1, j=N",
+        handling: "copyOfRange(0, N) / array[0:N] 반열린 끝 경계 일치 확인",
+      },
+      {
+        caseName: "중복 원소 포함",
+        sampleInput: "[3, 3, 3, 1, 1], cmd=[1, 5, 3]",
+        handling: "Set 중복 제거 금지 · 다중집합 빈도 그대로 k번째 선택",
+      },
+      {
+        caseName: "복수 질의 간섭",
+        sampleInput: "commands=[[2,5,3], [1,7,3]]",
+        handling: "원본 array 직접 정렬 금지 · 구간 복사 또는 읽기 전용 카운팅",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "질의 1 추출 · [2, 5, 3] → array[1..4]",
+        arrayTitle: "array (1-indexed [2, 5] 구간 추출)",
+        items: [
+          { value: "1", state: "idle" },
+          { value: "5", state: "active" },
+          { value: "2", state: "active" },
+          { value: "6", state: "active" },
+          { value: "3", state: "active" },
+          { value: "7", state: "idle" },
+          { value: "4", state: "idle" },
+        ],
+        mapState: [
+          { key: "from(i-1)", count: 1 },
+          { key: "to(j)", count: 5 },
+          { key: "target k", count: 3 },
+        ],
+        note: "0-indexed 반열린 구간 [1, 5) → [5, 2, 6, 3] 추출 (원본 불변)",
+      },
+      {
+        step: 2,
+        label: "질의 1 정렬 · k=3 선택 → 5",
+        arrayTitle: "정렬된 슬라이스 [2, 3, 5, 6]",
+        items: [
+          { value: "2", state: "done" },
+          { value: "3", state: "done" },
+          { value: "5", state: "missing" },
+          { value: "6", state: "done" },
+        ],
+        mapState: [{ key: "ans[0]", count: 5, delta: "inc" }],
+        note: "오름차순 정렬 후 k-1 = 인덱스 2 값 5 확정",
+      },
+      {
+        step: 3,
+        label: "질의 2 · [4, 4, 1] 단일 원소 → 6",
+        arrayTitle: "array (1-indexed [4, 4] 구간 추출)",
+        items: [
+          { value: "1", state: "idle" },
+          { value: "5", state: "idle" },
+          { value: "2", state: "idle" },
+          { value: "6", state: "missing" },
+          { value: "3", state: "idle" },
+          { value: "7", state: "idle" },
+          { value: "4", state: "idle" },
+        ],
+        mapState: [
+          { key: "ans[0]", count: 5 },
+          { key: "ans[1]", count: 6, delta: "inc" },
+        ],
+        note: "구간 [3, 4)는 [6] 단일 원소 → 1번째 값 6 확정",
+      },
+      {
+        step: 4,
+        label: "질의 3 추출 · [1, 7, 3] 전체 구간",
+        arrayTitle: "array (1-indexed [1, 7] 전체 추출)",
+        items: [
+          { value: "1", state: "active" },
+          { value: "5", state: "active" },
+          { value: "2", state: "active" },
+          { value: "6", state: "active" },
+          { value: "3", state: "active" },
+          { value: "7", state: "active" },
+          { value: "4", state: "active" },
+        ],
+        mapState: [
+          { key: "from(i-1)", count: 0 },
+          { key: "to(j)", count: 7 },
+          { key: "target k", count: 3 },
+        ],
+        note: "구간 [0, 7) 전체 복사 → [1, 5, 2, 6, 3, 7, 4]",
+      },
+      {
+        step: 5,
+        label: "질의 3 정렬 · k=3 선택 → 3",
+        arrayTitle: "정렬된 슬라이스 [1..7]",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "done" },
+          { value: "3", state: "missing" },
+          { value: "4", state: "done" },
+          { value: "5", state: "done" },
+          { value: "6", state: "done" },
+          { value: "7", state: "done" },
+        ],
+        mapState: [
+          { key: "ans[0]", count: 5 },
+          { key: "ans[1]", count: 6 },
+          { key: "ans[2]", count: 3, delta: "inc" },
+        ],
+        note: "정렬 후 인덱스 k-1 = 2 위치의 값 3 확정",
+      },
+      {
+        step: 6,
+        label: "최종 결과 확정 · [5, 6, 3]",
+        arrayTitle: "원본 array 불변 확인",
+        items: [
+          { value: "1", state: "done" },
+          { value: "5", state: "done" },
+          { value: "2", state: "done" },
+          { value: "6", state: "done" },
+          { value: "3", state: "done" },
+          { value: "7", state: "done" },
+          { value: "4", state: "done" },
+        ],
+        mapState: [
+          { key: "ans[0]", count: 5, delta: "remain" },
+          { key: "ans[1]", count: 6, delta: "remain" },
+          { key: "ans[2]", count: 3, delta: "remain" },
+        ],
+        note: "원본 배열 훼손 없이 3건 질의 결과 [5, 6, 3] 반환",
+      },
+    ],
     signature: {
       java: "int[] solve(int[] array, int[][] commands)",
       python: "def solve(array: list[int], commands: list[list[int]]) -> list[int]:",
@@ -131,12 +283,26 @@ export const problem: AlgorithmProblemDetail = {
         "질의마다 [i-1, j) 구간을 새 배열로 복사해 정렬한 뒤 k-1 인덱스를 추출합니다.",
       interviewScript:
         "현재 제약 N≤100, M≤50에서는 구간을 copyOfRange(i-1, j)로 복사해 Arrays.sort한 뒤 [k-1]을 꺼내는 풀이가 가장 간결하고 가독성이 좋습니다. 다만 N=10,000, M=500처럼 규모가 커지면 매번 O(N log N) 비교 정렬을 반복하는 점이 병목이 되므로, 값 범위(1..100)를 활용한 계수 정렬이나 Quickselect로 개선할 수 있습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "질의마다 구간 배열을 새로 할당하고 O(N log N) 비교 정렬을 반복.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "copyOfRange(i−1, j)로 원본을 보존한 채 슬라이스만 정렬해 [k−1] 반환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(M·N log N)으로 N≤100, M≤50 통과 · 단 10k×500에선 계수 정렬 대비 61x 느림.",
+        },
+      ],
       pros: [
-        "1~3줄로 끝나며 오타나 인덱스 실수 여지가 적음",
-        "값 범위 제한이 사라져도 그대로 동작하는 범용성",
+        "간결한 구현: 1~3줄로 끝나 인덱스 실수 여지 최소화",
+        "범용성: 값 범위 제한(1~100)이 사라져도 그대로 동작",
       ],
       cons: [
-        "대규모 입력(N=10,000, M=500)에서는 매 질의 정렬 비용 때문에 계수 정렬 대비 Java 61.15배 느림",
+        "대규모 병목: 10k×500 실측 기준 계수 정렬 대비 Java 61.15배 느림",
       ],
       snippetLang: "java",
       snippetCode: `int[] slice = Arrays.copyOfRange(array, cmd[0] - 1, cmd[1]);
@@ -154,11 +320,25 @@ ans[idx] = slice[cmd[2] - 1];`,
         "구간 전체를 정렬할 필요 없이 k-1번째 피벗 위치만 확정하는 Hoare/Lomuto 파티션 기반 Quickselect를 적용합니다.",
       interviewScript:
         "값 범위가 넓어 계수 정렬을 못 쓰지만 N이 크다면, 전체 정렬 대신 k번째 원소만 찾는 Quickselect를 써서 평균 O(N)으로 낮출 수 있습니다. 단, 정렬된 입력에서 고정 피벗을 쓰면 O(N²)으로 퇴화할 수 있어 랜덤 피벗이나 Median-of-Three 선택이 필요합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "소규모 N≤100에서는 파티션·재귀 오버헤드가 있어 표준 정렬보다 느릴 수 있음.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "전체 정렬 대신 k−1번째 피벗 위치만 확정하는 파티션 선택(Quickselect) 적용.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "평균 O(M·N)이지만 최악 O(M·N²) 방어를 위해 랜덤 피벗/Introselect 필요.",
+        },
+      ],
       pros: [
-        "값 도메인 크기에 무관하게 평균 선형 시간 O(N)으로 k번째 선택",
+        "도메인 독립: 값 범위가 10⁹로 넓어도 평균 O(N)으로 k번째 선택",
       ],
       cons: [
-        "소규모 N≤100에서는 재귀/파티션 상수 계수 때문에 표준 Arrays.sort가 더 빠를 수 있음",
+        "작은 구간 비효율: N≤100에선 캐시 친화적인 Timsort/Dual-Pivot보다 불리",
       ],
       snippetLang: "python",
       snippetCode: `# 개념 스니펫: k번째만 확정할 때 평균 O(N)
@@ -175,12 +355,26 @@ ans[idx] = slice[cmd[2] - 1];`,
         "값 범위가 1~100으로 좁다는 제약을 활용해 길이 101 카운트 배열 하나를 재사용하며 구간 빈도를 세고, 누적합이 k 이상이 되는 첫 값을 반환합니다.",
       interviewScript:
         "문제의 숨은 조건인 '원소가 1~100 이하'를 활용하면 비교 정렬과 슬라이스 메모리 할당 자체를 없앨 수 있습니다. 길이 101 int 배열 하나만 두고 [i-1, j)를 읽으며 카운팅한 뒤 1부터 누적합이 k 이상이 되는 첫 값을 반환하면, 10,000건·500질의 기준 Java에서 61.15배, Python에서 3.83배 빠릅니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "원소 값 상한 V가 10⁹로 넓어지면 고정 빈도 배열 적용 불가.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "길이 101 버퍼를 재사용해 [i−1, j) 빈도를 세고 누적합 ≥ k 첫 값 반환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(M·(N+V)) · 10k×500 기준 Java 0.76 ms(61.15x), Python 31.95 ms(3.83x).",
+        },
+      ],
       pros: [
-        "슬라이스 동적 메모리 할당 제로(O(1) 재사용 버퍼)",
-        "N=10,000, M=500 실측 기준 Java 0.76 ms (61.15x), Python 31.95 ms (3.83x)",
+        "할당 제로: 슬라이스 복사 없이 길이 101 재사용 버퍼로 동작",
+        "압도적 속도: 10k×500 실측 Java 0.76 ms(61.15x), Python 31.95 ms(3.83x)",
       ],
       cons: [
-        "원소 값 상한 V가 10⁹처럼 커지면 그대로 쓸 수 없고 Quickselect나 Merge Sort Tree로 전환해야 함",
+        "도메인 의존: 값 상한 V가 10⁹로 커지면 Quickselect/PST로 전환 필수",
       ],
       snippetLang: "java",
       snippetCode: `Arrays.fill(counts, 0);
@@ -439,8 +633,8 @@ public class Solution {
         "전체 시간복잡도가 O(M·N) → O((N + M)·V)로 대폭 감소",
       ],
       answerScript:
-        "값 범위 V=100이 유지된다면, 전처리로 `prefix[idx][v]` 테이블을 만들어 인덱스 0..idx까지 각 값 v가 몇 번 등장했는지 저장해 두겠습니다. 그러면 임의의 구간 [i, j]에 대해 v=1부터 100까지 `prefix[j][v] - prefix[i-1][v]`를 더하다가 k 이상이 되는 첫 v를 찾으면 되므로 질의당 O(100), 즉 사실상 O(1) 시간에 답을 구할 수 있습니다.",
-      tradeoffNote: "메모리가 O(N·V) 필요하므로 N=100,000, V=100일 때 int 약 40MB로 충분히 실용적입니다.",
+        "`(N + 1) × 101` 크기의 누적 빈도 테이블 `prefix[idx][v]`를 O(N·V)에 전처리합니다. 이후 각 질의마다 `prefix[j][v] - prefix[i-1][v]`를 v=1..100 순으로 더해 k 이상인 첫 v를 찾으면 질의당 O(100) = O(1)에 해결됩니다.",
+      tradeoffNote: "공간은 O(N·V)가 들지만 N=100,000, V=100 기준 int 약 40MB로 충분히 실용적입니다.",
     },
     {
       id: "fu-2-wide-value-range",
@@ -454,8 +648,8 @@ public class Solution {
         "오프라인 질의라면 **Mo's Algorithm** + Fenwick Tree로 O((N + M)√N log N)도 실용적 대안",
       ],
       answerScript:
-        "값 범위가 넓어지면 좌표 압축 후 인덱스 1..N까지 누적 버전을 관리하는 Persistent Segment Tree(PST)가 정석입니다. 공간 O(N log N)에 전처리를 끝내고, 매 질의마다 `tree[j] - tree[i-1]` 두 버전의 왼쪽 서브트리 개수를 비교하며 내려가면 질의당 O(log N)에 k번째 원소를 정확히 찾을 수 있습니다.",
-      tradeoffNote: "구현 난이도와 면접 시간 제약을 고려하면 PST 핵심 아이디어(두 prefix 세그먼트 트리의 차이로 구간 빈도 트리 표현)를 설명하는 것이 가장 좋은 평가를 받습니다.",
+        "좌표 압축 후 인덱스 1..N의 누적 버전을 저장하는 Persistent Segment Tree(PST)를 구축합니다. 질의마다 `tree[j] - tree[i-1]`의 왼쪽 서브트리 개수를 비교하며 내려가면 전처리 O(N log N) 후 질의당 O(log N)에 k번째 수를 찾습니다.",
+      tradeoffNote: "면접에서는 구현 세부보다 두 prefix 버전 트리 차분으로 구간 빈도를 표현하는 PST 핵심 아이디어를 짚는 것이 효과적입니다.",
     },
     {
       id: "fu-3-quickselect-vs-sort",
@@ -469,8 +663,8 @@ public class Solution {
         "L이 수십만 이상이고 1회성 단발 질의라면 Quickselect(또는 Introselect / Floyd-Rivest)가 메모리 할당과 비교 횟수를 크게 절약",
       ],
       answerScript:
-        "원본 스펙처럼 L ≤ 100이고 M ≤ 50인 구간에서는 복사 후 `Arrays.sort`나 계수 정렬이 구현 단순성과 캐시 효율 면에서 압도적입니다. 반면 L = 1,000,000 수준의 대용량 슬라이스에서 k번째 원소 1개만 1~2회 조회한다면 전체 정렬 O(L log L) 대신 평균 O(L) Quickselect(최악 방어가 필요하면 Median-of-Medians 또는 Introselect)를 선택하겠습니다.",
-      tradeoffNote: "Java 표준 라이브러리에는 `nth_element`가 없으므로 실무에서 Quickselect를 직접 짤 때는 무작위 피벗 또는 Median-of-3를 반드시 넣어야 최악 O(L²)를 피합니다.",
+        "L ≤ 100 소규모 구간에서는 캐시 효율과 단순성 면에서 `Arrays.sort`나 계수 정렬이 더 유리합니다. 반면 L = 1,000,000 규모 단발 질의라면 평균 O(L) Quickselect(최악 방어용 랜덤 피벗·Introselect)로 불필요한 전체 정렬을 피합니다.",
+      tradeoffNote: "Java는 C++ `nth_element`가 없으므로 직접 구현 시 랜덤 피벗이나 Median-of-3으로 최악 O(L²)를 반드시 방어해야 합니다.",
     },
   ],
 };

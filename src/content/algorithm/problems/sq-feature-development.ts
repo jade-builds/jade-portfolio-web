@@ -45,6 +45,122 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "선행 기능 완료 시 후행 완료 기능들을 함께 배포할 때, 각 배포 배치의 기능 수를 순서대로 반환합니다. (엔지니어링 스펙으로 재구성했으며 원문은 하단 프로그래머스 링크를 참고하세요.)",
+    specSummary: {
+      goal: "선행 기능 완료일에 맞춰 후속 완료 기능들을 묶은 배포 배치 크기 배열 반환",
+      input: "progresses (< 100), speeds (1~100) 길이 N (1 ≤ N ≤ 100) 정수 배열",
+      output: "각 배포 시점별 동시 배포 기능 개수를 담은 int[]",
+      keyConstraints: [
+        "1 ≤ N ≤ 100",
+        "progresses < 100, speed ≥ 1",
+        "정수 올림 나눗셈",
+        "day ≤ lead 동시 배포",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 100 (확장 100,000, D ≤ 10⁹)",
+      budget: "일별 O(D·N) 제거 → 1패스 이내",
+      targetComplexity: "O(N) 시간 · O(1) 보조 공간",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "올림 경계값",
+        sampleInput: "p=90/s=5 vs p=89/s=5",
+        handling: "(100 - p + s - 1) / s 정수 올림으로 2일 vs 3일 오차 없이 산출",
+      },
+      {
+        caseName: "동일 완료일 병합",
+        sampleInput: "[90, 91, 90], speeds=[5, 5, 5]",
+        handling: "소요일 [2, 2, 2] → day <= lead 등호 포함으로 [3] 일괄 배포",
+      },
+      {
+        caseName: "최소 입력 N=1",
+        sampleInput: "progresses=[99], speeds=[1]",
+        handling: "단일 배치 lead=1, cnt=1 후 루프 종료 시 [1] flush",
+      },
+      {
+        caseName: "마지막 배치 flush",
+        sampleInput: "[93, 30, 55], [1, 30, 5]",
+        handling: "루프 종료 후 남은 cnt > 0을 결과 배열에 추가 누락 방지",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "소요일 올림 계산 · (100 - p + s - 1) // s",
+        arrayTitle: "기능별 완료 소요일 [7, 3, 9]",
+        items: [
+          { value: "93 (+1/d → 7d)", state: "active" },
+          { value: "30 (+30/d → 3d)", state: "active" },
+          { value: "55 (+5/d → 9d)", state: "active" },
+        ],
+        mapState: [
+          { key: "day[0]", count: 7 },
+          { key: "day[1]", count: 3 },
+          { key: "day[2]", count: 9 },
+        ],
+        note: "부동소수점 없이 정수 올림으로 각 기능의 완료 소요일 [7, 3, 9] 산출",
+      },
+      {
+        step: 2,
+        label: "기능 0 (day=7) · 첫 배치 시작",
+        arrayTitle: "소요일 [7, 3, 9] (기준일 lead 추적)",
+        items: [
+          { value: "7일", state: "active" },
+          { value: "3일", state: "idle" },
+          { value: "9일", state: "idle" },
+        ],
+        mapState: [
+          { key: "lead", count: 7 },
+          { key: "cnt", count: 1, delta: "inc" },
+        ],
+        note: "첫 기능이므로 기준일 lead = 7, 현재 배치 cnt = 1 초기화",
+      },
+      {
+        step: 3,
+        label: "기능 1 (day=3 ≤ 7) · 선행 대기 병합",
+        arrayTitle: "소요일 [7, 3, 9] (3 ≤ lead 7)",
+        items: [
+          { value: "7일", state: "done" },
+          { value: "3일", state: "active" },
+          { value: "9일", state: "idle" },
+        ],
+        mapState: [
+          { key: "lead", count: 7 },
+          { key: "cnt", count: 2, delta: "inc" },
+        ],
+        note: "3일째 완료되나 선행 기능(7일)을 기다려 같은 배치 cnt 1 → 2 (+1)",
+      },
+      {
+        step: 4,
+        label: "기능 2 (day=9 > 7) · 1차 배치(2) 확정",
+        arrayTitle: "소요일 [7, 3, 9] (9 > lead 7 → 새 배치)",
+        items: [
+          { value: "7일", state: "done" },
+          { value: "3일", state: "done" },
+          { value: "9일", state: "active" },
+        ],
+        mapState: [
+          { key: "res[0] 확정", count: 2, delta: "remain" },
+          { key: "새 lead", count: 9 },
+          { key: "cnt 리셋", count: 1, delta: "inc" },
+        ],
+        note: "day(9) > lead(7)이므로 이전 배치 2개 확정 후 lead=9, cnt=1 시작",
+      },
+      {
+        step: 5,
+        label: "루프 종료 flush · 최종 [2, 1] 반환",
+        arrayTitle: "배포 배치 결과 [2, 1]",
+        items: [
+          { value: "배치1: 2개 (7d)", state: "done" },
+          { value: "배치2: 1개 (9d)", state: "missing" },
+        ],
+        mapState: [
+          { key: "res[0]", count: 2, delta: "remain" },
+          { key: "res[1] (flush)", count: 1, delta: "remain" },
+        ],
+        note: "루프 종료 후 남은 cnt(1)를 flush하여 최종 [2, 1] 반환",
+      },
+    ],
     signature: {
       java: "int[] solution(int[] progresses, int[] speeds)",
       python: "def solution(progresses: list[int], speeds: list[int]) -> list[int]:",
@@ -120,11 +236,25 @@ export const problem: AlgorithmProblemDetail = {
         "day를 0부터 시작해 매일 모든 남은 작업의 진도를 확인하거나, front 작업이 100 이상이 될 때까지 day를 1씩 올리며 연속 완료된 작업들을 큐에서 꺼냅니다.",
       interviewScript:
         "먼저 문제 흐름을 그대로 따라가며 날짜 `day`를 1씩 늘리고, 맨 앞 작업이 `progress + day * speed >= 100`이 될 때마다 연속으로 완료된 뒤쪽 작업들을 큐에서 뽑는 시뮬레이션을 생각할 수 있습니다. 하지만 만약 속도가 1이고 목표 진도가 10억처럼 큰 범위로 확장되면 하루씩 더하는 루프가 시간 초과가 납니다. 따라서 각 작업의 완료 일수를 올림 나눗셈으로 한 번에 계산하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "최대 소요일 D에 선형 의존해 D가 커지면 O(D·N) 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "하루씩 더하는 대신 정수 올림 나눗셈으로 완료 일수를 즉시 계산.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(D·N) → D=10⁹ 확장 불가 기준선(시간 흐름 모사 검증용).",
+        },
+      ],
       pros: [
-        "문제의 시간 흐름을 그대로 코드로 표현해 직관적",
+        "직관적 흐름: 날짜 경과와 100% 도달 시뮬레이션을 그대로 표현",
       ],
       cons: [
-        "완료까지 걸리는 일수 D에 선형 의존하므로 값 범위가 커지면 타임아웃",
+        "일수 의존성: 완료 소요일 D가 커질수록 O(D·N)으로 비효율적",
       ],
       snippetLang: "java",
       snippetCode: `// Baseline: 날짜 day를 1씩 증가 (D가 크면 비효율)
@@ -149,12 +279,26 @@ while (idx < progresses.length) {
         "각 기능의 완료 일수 `(100 - p + s - 1) / s`를 Queue에 순서대로 넣고, 큐에서 front `lead`를 꺼낸 뒤 `q.peek() <= lead`인 동안 연속으로 poll하며 카운트를 세어 배치 크기를 확정합니다.",
       interviewScript:
         "정수 올림 나눗셈 `(100 - progresses[i] + speeds[i] - 1) / speeds[i]`로 완료 일수를 미리 구해 Queue에 넣으면 날짜 D와 무관하게 O(N)이 됩니다. 큐의 맨 앞 원소 `lead`보다 작거나 같은 후속 원소는 모두 같은 날 배포되므로 while 문으로 묶어 세면 로직이 매우 명확합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Queue와 Integer 박싱 할당 비용으로 Java 0.0256 ms 소요.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "정수 올림 나눗셈으로 일수를 구해 Queue에 넣고 lead 이하를 묶어 poll.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "D와 무관한 O(N) 시간 · O(N) 공간 달성 및 부동소수점 오차 제거.",
+        },
+      ],
       pros: [
-        "D의 크기와 완전히 독립적인 O(N) 시간복잡도",
-        "정수 나눗셈만으로 부동소수점 오차 원천 차단",
+        "시간 독립성: 소요일 D 크기와 무관한 O(N) 보장",
+        "정확한 올림: 정수 나눗셈으로 Math.ceil 부동소수점 오차 차단",
       ],
       cons: [
-        "Queue 객체 및 Integer 박싱 할당 비용 발생(실제 100개 기준 0.0256 ms)",
+        "박싱 오버헤드: Queue 및 Integer 할당 비용(Java 0.0256 ms)",
       ],
       snippetLang: "java",
       snippetCode: `Deque<Integer> q = new ArrayDeque<>(progresses.length);
@@ -178,12 +322,26 @@ while (!q.isEmpty()) {
         "완료 일수를 큐에 쌓을 필요 없이, 순회하면서 현재 배포 그룹의 기준일 `lead`보다 작거나 같으면 `cnt++`, 더 큰 완료일이 나오면 이전 `cnt`를 확정하고 새 그룹을 시작합니다.",
       interviewScript:
         "여기서 한 단계 더 최적화하면 굳이 Queue에 일수를 전부 넣었다 뺄 필요가 없습니다. 선입선출(FIFO) 순서로 앞 기능의 기준일 `lead`만 유지하면 되므로, 순회하면서 `day <= lead`면 현재 배치 `cnt`를 늘리고, `day > lead`면 지금까지 모인 `cnt`를 결과 배열에 기록한 뒤 `lead = day, cnt = 1`로 리셋합니다. Java에서는 원시 int 버퍼를 쓰면 박싱이 0건이라 Queue 대비 약 9.85배(0.0026 ms vs 0.0256 ms) 빠릅니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "루프 종료 후 마지막 진행 중인 배치 cnt를 flush하는 처리 누락 주의.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "Queue 적재 없이 lead와 cnt 변수 2개만으로 단일 패스 배치 집계.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N) 시간 · O(1) 보조 공간 · Java 0.0026 ms(Queue 대비 9.85x).",
+        },
+      ],
       pros: [
-        "Queue/Integer 박싱 할당 0건으로 Java 기준 0.0026 ms(Queue 대비 9.85x 고속화)",
-        "메모리에 전체 일수를 적재하지 않는 온라인/스트리밍 처리 가능",
+        "무박싱 가속: Queue/Integer 할당 0건으로 Java 9.85x, Python 1.63x 빠름",
+        "스트리밍 처리: 전체 일수 적재 없이 O(1) 보조 공간으로 동작",
       ],
       cons: [
-        "루프 종료 후 마지막 진행 중이던 배치 `cnt`를 flush하는 한 줄을 잊기 쉬우므로 주의 필요",
+        "종료 경계 주의: 루프 종료 후 마지막 배치 cnt flush 누락 유의",
       ],
       snippetLang: "java",
       snippetCode: `int[] buf = new int[progresses.length];
@@ -469,8 +627,8 @@ def solution_queue(progresses: list[int], speeds: list[int]) -> list[int]:
         "마지막에 같은 `deployDay`를 가진 기능들을 날짜 오름차순으로 묶어 배포 횟수 집계",
       ],
       answerScript:
-        "선형 배열이 아닌 DAG 의존성으로 확장되면 단순 선형 `lead` 비교가 불가능하므로 위상 정렬(Kahn 알고리즘)과 DP를 결합하겠습니다. 각 노드 v의 단독 완료일 `baseDay[v]`를 구한 뒤, 선행 노드 u에서 간선 u → v를 따라 `deployDay[v] = max(deployDay[v], deployDay[u])`를 전파합니다. 모든 노드의 `deployDay`가 확정되면 날짜별로 그룹핑해 정렬 출력하겠습니다.",
-      tradeoffNote: "순환 의존성(Cycle)이 존재하면 영원히 배포할 수 없으므로 위상 정렬 방문 노드 수가 N보다 작을 때 오류를 반환하는 가드도 언급하면 좋습니다.",
+        "DAG 의존성에서는 선형 `lead` 비교 대신 Kahn 위상 정렬과 DP를 결합합니다. 노드별 단독 완료일 `baseDay[v]`에 대해 간선 `u → v`를 따라 `deployDay[v] = max(deployDay[v], deployDay[u])`를 전파한 뒤 같은 `deployDay`끼리 묶어 출력합니다.",
+      tradeoffNote: "순환 의존성(Cycle)이 있으면 배포가 불가능하므로 위상 정렬 방문 노드 수 < N 가드를 함께 둡니다.",
     },
     {
       id: "fu-2-batch-limit",
@@ -483,8 +641,8 @@ def solution_queue(progresses: list[int], speeds: list[int]) -> list[int]:
         "만약 '하루 최대 1번 배포' 조건이라면, 남은 기능이 그다음 날(lead + 1일 이후)에 별도 배치로 밀리는지 아니면 같은 날 2차 배포인지 정책 확인 필요",
       ],
       answerScript:
-        "배치 최대 크기 K 제한이 있다면 `day <= lead && cnt < K` 조건으로 제한하고, `cnt == K`가 차는 즉시 현재 배치를 내보낸 뒤 다음 기능을 새 배치의 기준점으로 잡겠습니다. 이때 '하루에 한 번만 배포 가능해서 넘친 기능은 lead + 1일 이후에야 나간다'는 추가 룰이 있다면 새 배치의 `lead`를 `Math.max(day, prevLead + 1)`로 보정하면 됩니다.",
-      tradeoffNote: "정책 해석 여지(같은 날 여러 번 vs 1일 1배포)를 먼저 되짚고 분기 코드를 제시하는 점이 실무 강점입니다.",
+        "병합 조건을 `day <= lead && cnt < K`로 제한하고 `cnt == K`가 차는 즉시 배치를 확정합니다. 만약 '1일 1회 배포' 정책까지 있다면 넘친 배치의 기준일을 `Math.max(day, prevLead + 1)`로 보정합니다.",
+      tradeoffNote: "같은 날 추가 배치 vs 익일 이월 정책 여지를 먼저 확인하고 분기 코드를 제시하는 것이 실무 강점입니다.",
     },
     {
       id: "fu-3-ceil-overflow",
@@ -497,8 +655,8 @@ def solution_queue(progresses: list[int], speeds: list[int]) -> list[int]:
         "안전 공식: `a == 0 ? 0 : (a - 1) / b + 1` (단 `a > 0` 보장 시 `1 + (a - 1) / b`는 오버플로가 절대 발생하지 않음!)",
       ],
       answerScript:
-        "`(a + b - 1) / b`는 `a + b`가 int 상한에 근접하면 오버플로가 날 수 있습니다. 반면 `a > 0`일 때 `(a - 1) / b + 1` 공식을 쓰면 분자가 `a`보다 커지지 않으므로 어떤 큰 양수에서도 절대 오버플로가 나지 않습니다.",
-      tradeoffNote: "Java `Math.ceilDiv(int, int)`(Java 18+)가 표준 라이브러리에 추가되었다는 점도 함께 알고 있으면 좋습니다.",
+        "`a + b`가 int 상한에 근접하면 `(a + b - 1) / b`는 오버플로로 음수가 될 수 있습니다. `a > 0`일 때 `(a - 1) / b + 1` 공식을 쓰면 분자가 `a`보다 커지지 않아 오버플로 없이 안전합니다.",
+      tradeoffNote: "Java 18+에서는 표준 라이브러리 `Math.ceilDiv(int, int)`를 직접 사용할 수도 있습니다.",
     },
   ],
 };

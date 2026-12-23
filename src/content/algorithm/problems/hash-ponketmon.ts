@@ -51,6 +51,128 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "짝수 길이 N의 정수 ID 배열에서 N/2개를 고를 때 확보할 수 있는 서로 다른 ID의 최댓값을 반환하는 문제입니다. (엔지니어링 스펙으로 재구성했으며 원문은 하단 프로그래머스 링크를 참고하세요.)",
+    specSummary: {
+      goal: "N/2마리 선택 시 확보할 수 있는 서로 다른 종류 번호의 최댓값 반환",
+      input: "종류 번호 정수 배열 nums (짝수 길이 N, 1 ≤ N ≤ 10,000)",
+      output: "min(고유 종류 수, N / 2) 정수 1건",
+      keyConstraints: [
+        "1 ≤ N ≤ 10,000 (짝수)",
+        "번호 1 ≤ ID ≤ 200,000",
+        "선택 정원 N / 2",
+        "고유 카디널리티 상한",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 10,000",
+      budget: "약 10⁴ ~ 10⁵ 연산 이내",
+      targetComplexity: "O(N)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "N = 2 최소 입력",
+        sampleInput: "[7, 7]",
+        handling: "고유 1종류, N/2 = 1 → min(1, 1) = 1 반환",
+      },
+      {
+        caseName: "모든 원소 동일",
+        sampleInput: "[5, 5, 5, 5, 5, 5]",
+        handling: "고유 1종류 < N/2(3) → 집합 크기 1 반환",
+      },
+      {
+        caseName: "모든 원소 서로 다름",
+        sampleInput: "[1, 2, 3, 4, 5, 6]",
+        handling: "고유 6종류 > N/2(3) → Early Exit으로 3개 삽입 시점에 즉시 3 반환",
+      },
+      {
+        caseName: "원본 배열 불변성",
+        sampleInput: "정렬 기반 풀이 사용 시",
+        handling: "in-place sort 시 호출자 배열 변형 → clone() 복사 또는 HashSet 권장",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "상한 계산 · limit = N / 2 = 2",
+        arrayTitle: "nums = [3, 1, 2, 3] (Early Exit)",
+        items: [
+          { value: "3", state: "idle" },
+          { value: "1", state: "idle" },
+          { value: "2", state: "idle" },
+          { value: "3", state: "idle" },
+        ],
+        mapState: [
+          { key: "limit (N/2)", count: 2 },
+          { key: "seen.size", count: 0, delta: "zero" },
+        ],
+        note: "전체 4마리 중 선택 가능 정원 limit = 2 산출",
+      },
+      {
+        step: 2,
+        label: "스캔 1/4 · x = 3",
+        arrayTitle: "nums = [3, 1, 2, 3] (Early Exit)",
+        items: [
+          { value: "3", state: "active" },
+          { value: "1", state: "idle" },
+          { value: "2", state: "idle" },
+          { value: "3", state: "idle" },
+        ],
+        mapState: [
+          { key: "ID:3", count: 1, delta: "inc" },
+          { key: "seen.size", count: 1, delta: "inc" },
+          { key: "limit", count: 2 },
+        ],
+        note: "seen.add(3) → 크기 1 < limit(2)이므로 계속 진행",
+      },
+      {
+        step: 3,
+        label: "스캔 2/4 · x = 1",
+        arrayTitle: "nums = [3, 1, 2, 3] (Early Exit)",
+        items: [
+          { value: "3", state: "done" },
+          { value: "1", state: "active" },
+          { value: "2", state: "idle" },
+          { value: "3", state: "idle" },
+        ],
+        mapState: [
+          { key: "ID:3", count: 1 },
+          { key: "ID:1", count: 1, delta: "inc" },
+          { key: "seen.size", count: 2, delta: "inc" },
+        ],
+        note: "seen.add(1) → seen.size == 2 == limit 도달",
+      },
+      {
+        step: 4,
+        label: "조기 종료 조건 감지 · size == limit",
+        arrayTitle: "nums = [3, 1, 2, 3] (Early Exit)",
+        items: [
+          { value: "3", state: "done" },
+          { value: "1", state: "done" },
+          { value: "2", state: "idle" },
+          { value: "3", state: "idle" },
+        ],
+        mapState: [
+          { key: "seen.size", count: 2, delta: "remain" },
+          { key: "limit", count: 2, delta: "remain" },
+        ],
+        note: "최대 정원 2종류를 이미 확보해 뒤 원소(2, 3)는 검사 불필요",
+      },
+      {
+        step: 5,
+        label: "결과 반환 · return 2",
+        arrayTitle: "최종 선택 종류 확정 (2종)",
+        items: [
+          { value: "3", state: "done" },
+          { value: "1", state: "done" },
+          { value: "2", state: "missing" },
+          { value: "3", state: "missing" },
+        ],
+        mapState: [
+          { key: "선택 종류", count: 2, delta: "remain" },
+          { key: "스킵 원소", count: 2, delta: "zero" },
+        ],
+        note: "나머지 2개 원소를 건너뛰고 즉시 2 반환",
+      },
+    ],
     signature: {
       java: "int solution(int[] nums)",
       python: "def solution(nums: list[int]) -> int:",
@@ -123,12 +245,27 @@ export const problem: AlgorithmProblemDetail = {
         "N개 중 N/2개를 고르는 모든 조합을 재귀로 생성하고 각 조합의 고유 종류 수를 세어 최댓값을 갱신합니다. 문제 문장을 그대로 옮긴 기준선이지만 조합 폭발로 실전 사용이 불가능합니다.",
       interviewScript:
         "가장 단순하게 문제 문장을 그대로 옮기면 N개에서 N/2개를 뽑는 모든 조합을 DFS로 생성해 각각의 고유 종류 수를 세는 방법이 있습니다. 하지만 N=10,000일 때 조합의 수가 천문학적으로 폭발합니다. 여기서 우리가 필요한 건 실제 조합 구성이 아니라 개수 상한뿐이므로, 전체 고유 종류 수 U와 N/2의 최솟값만 구하면 된다는 점으로 환원하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N=10,000에서 C(N, N/2) 조합 열거 시 지수 폭발로 즉시 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "조합 생성을 버리고 min(고유 원소 집합 크기, N/2) 카디널리티 상한으로 환원.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(C(N, N/2)·N) 지수 시간 → N ≤ 20 검증 기준선으로만 사용.",
+        },
+      ],
       pros: [
-        "문제 설명을 수학적 환원 없이 1:1로 그대로 구현해 검증용 작은 입력 기준선으로 활용 가능",
+        "문제 직관 일치: 설명 문장을 수학적 환원 없이 1:1 구현",
+        "소규모 기준선: N ≤ 20 입력에서 최적 공식 검증용 오라클",
       ],
       cons: [
-        "N ≥ 30만 되어도 조합 수 폭발로 시간 초과 확정",
-        "불필요한 상태 복원/배열 탐색 비용 발생",
+        "지수 시간 폭발: N ≥ 30만 되어도 조합 수 폭증으로 시간 초과",
+        "불필요한 상태 탐색: 재귀 복원 및 조합별 Set 생성 오버헤드",
       ],
       snippetLang: "java",
       snippetCode: `// Baseline 사고 전개용 (N <= 20 소규모 검증 전용)
@@ -151,13 +288,27 @@ void dfs(int idx, int picked, Set<Integer> chosen, int[] nums) {
         "배열을 정렬하면 같은 종류 번호가 연속 구간으로 모입니다. 인접 원소가 달라질 때마다 unique 카운터를 1씩 증가시켜 min(unique, N/2)를 반환합니다.",
       interviewScript:
         "해시 테이블 없이 메모리를 아껴야 한다면 배열을 정렬한 뒤 인접 원소가 바뀔 때마다 고유 종류 수를 카운트해 O(N log N)에 구할 수 있습니다. 다만 원본 배열을 보호하려면 복사본을 만들어야 해서 결국 O(N) 공간이 들고, 시간도 O(N log N)이 걸리므로 HashSet으로 O(N)까지 줄여보겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "O(N log N) 정렬 비용과 N/2 상한 도달 시 조기 종료 불가 한계 존재.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "정렬 후 인접 비교 대신 HashSet 삽입 + size == N/2 조기 종료로 O(N) 달성.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N) · Java 원시 정렬은 박싱 회피로 0.14 ms이나 대규모에선 O(N) 열세.",
+        },
+      ],
       pros: [
-        "Integer 박싱이나 해시 버킷 할당 없이 원시 int[] Dual-Pivot Quicksort로 처리 가능",
-        "원본 변형이 허용되면 추가 힙 할당 거의 없이 O(1) 보조 공간으로 동작",
+        "박싱 회피: Java 원시 int[] 정렬로 오토박싱·해시 버킷 할당 없음(0.14ms)",
+        "최소 보조 공간: 원본 변형 허용 시 O(1) 추가 공간으로 동작",
       ],
       cons: [
-        "O(N log N) 시간으로 이론적 하한 Ω(N)보다 느림",
-        "조기 종료(early exit)를 적용하기 어려움",
+        "점근적 열세: 이론 하한 Ω(N)보다 느린 O(N log N) (Python 3.41x 느림)",
+        "조기 종료 불가: 전체 정렬을 완료해야 고유 개수 계산 가능",
       ],
       snippetLang: "java",
       snippetCode: `int[] copy = nums.clone();
@@ -179,12 +330,27 @@ return Math.min(unique, copy.length / 2);`,
         "HashSet에 원소를 순차 삽입하다 집합 크기가 N/2에 도달하는 순간 더 이상 볼 필요 없이 즉시 N/2를 반환합니다. 루프가 끝까지 돌더라도 전체 고유 크기 |Set| ≤ N/2가 정답이 됩니다.",
       interviewScript:
         "최적 풀이는 HashSet을 이용해 중복을 제거하되, 집합 크기가 N/2에 도달하면 어차피 최댓값이 N/2로 고정되므로 즉시 조기 종료하는 방식입니다. Java에서는 (int)(nums.length / 0.75f) + 1 또는 (int)(limit / 0.75f) + 1로 초기 용량을 잡아 리해싱을 막고, Python에서는 set(nums) C-레벨 빌드가 워낙 빨라 데이터 크기에 따라 min(len(set(nums)), len(nums)//2)가 가장 빠를 수 있다는 점까지 인지하고 구현하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Java HashSet<Integer>는 오토박싱 비용이 있고, Python 루프는 set() C-빌드보다 느릴 수 있음.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "HashSet 삽입 중 size == N/2 도달 즉시 반환(Java) 또는 C-레벨 set(nums)로 O(N) 집계.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "평균 O(N) (최선 Ω(N/2)) · Python set() 0.12 ms, Java HashSet 0.16 ms.",
+        },
+      ],
       pros: [
-        "평균 O(N) 시간에 동작하며, 다양한 종류가 앞쪽에 많을수록 N/2 이전 조기 종료 가능",
-        "원본 배열을 전혀 변형하지 않는 순수 함수",
+        "선형 시간·조기 종료: 평균 O(N), 종류가 다양할수록 N/2 이전 조기 반환",
+        "순수 함수 보장: 원본 nums 배열을 변경하지 않고 O(min(U, N/2)) 공간 사용",
       ],
       cons: [
-        "Java HashSet<Integer>는 int → Integer 오토박싱 오버헤드가 발생함(N=10,000에서는 0.16ms 수준으로 무시 가능)",
+        "오토박싱 비용: Java HashSet<Integer>는 박싱 오버헤드 존재(대규모 10k에선 0.16ms)",
+        "해시 공간 사용: 정렬 in-place 대비 해시 테이블 메모리 추가 점유",
       ],
       snippetLang: "java",
       snippetCode: `int limit = nums.length / 2;
@@ -431,8 +597,8 @@ public class Solution {
         "반대로 종류 번호 상한이 10^9처럼 커지면 boolean[] 할당 불가(OOM) → HashSet 또는 원시 해시셋(open addressing int[])이 필요",
       ],
       answerScript:
-        "종류 번호 상한이 200,000으로 고정되어 있다면 HashSet<Integer> 대신 boolean[200_001] 또는 BitSet을 사용해 Integer 오토박싱과 해시 버킷 할당을 완전히 없앨 수 있습니다. BitSet 기준 약 25KB 고정 메모리로 최악에도 O(1) 조회가 보장됩니다. 다만 번호 범위가 32비트 정수 전체로 확장되면 배열 할당이 불가능해지므로 그때는 HashSet이나 open-addressing 기반 원시 int 셋으로 되돌아가야 합니다.",
-      tradeoffNote: "작은 N(예: N=100)에서는 boolean[200_001] 초기화 비용(200KB memset)이 오히려 HashSet보다 느릴 수 있어, N과 값 도메인 크기를 함께 보고 선택해야 합니다.",
+        "종류 번호 상한이 200,000으로 고정돼 있으므로 `boolean[200_001]`이나 BitSet(약 25KB)을 쓰면 오토박싱과 해시 충돌 없이 최악 O(1) 조회가 가능합니다. 번호 범위가 32비트 정수 전체로 커지면 메모리 한계로 다시 HashSet이나 open-addressing int 셋으로 전환해야 합니다.",
+      tradeoffNote: "N이 아주 작을 때(예: N=100)는 200KB 배열 초기화(memset) 비용이 HashSet보다 느릴 수 있어 N과 값 도메인을 함께 고려해야 합니다.",
     },
     {
       id: "fu-2-general-k",
@@ -446,8 +612,8 @@ public class Solution {
         "반대로 '최소 M마리 이상 같은 종류를 뽑아야 한다' 같은 제약이 추가되면 빈도 Map(HashMap)과 정렬/그리디가 필요",
       ],
       answerScript:
-        "임의의 K마리를 고르는 경우에도 서로 다른 종류를 최대로 만들려면 각 종류에서 1마리씩 먼저 고르는 것이 항상 최적이므로 답은 min(고유 종류 수, K)로 동일합니다. 반면 '가져가는 종류는 최소 2마리 이상씩 짝을 맞춰야 한다'처럼 빈도 조건이 붙으면 Set만으로는 부족하고 HashMap으로 종류별 빈도를 센 뒤 짝수 개수가 충분한 종류만 추려야 합니다.",
-      tradeoffNote: "질문의 '종류 수 최대화' 목적함수가 바뀌지 않는 한 각 종류의 여분 개수는 불필요하다는 불변식을 짚어주는 것이 핵심입니다.",
+        "종류 수 극대화가 목적이면 종류마다 1마리씩 고르는 것이 최적이므로 임의의 K나 종류별 상한 M이 붙어도 답은 여전히 `min(|Set|, K)`입니다. 반대로 '선택한 종류는 최소 M마리 이상 뽑아야 한다'는 하한 조건이 추가되면 Set 대신 HashMap 빈도 집계가 필요합니다.",
+      tradeoffNote: "목적함수가 '고유 종류 수 최대화'로 유지되는 한 각 종류의 여분 개수는 결과에 영향을 주지 않는다는 불변식이 핵심입니다.",
     },
     {
       id: "fu-3-streaming-cardinality",
@@ -460,8 +626,8 @@ public class Solution {
         "오차(약 0.8~2%)가 허용되는 대시보드/모니터링 목적이라면 Redis HyperLogLog(PFADD/PFCOUNT)로 약 12KB 고정 메모리에 O(1) 근사 카운팅",
       ],
       answerScript:
-        "정확한 고유 종류 수가 반드시 필요하다면 ID를 해시 파티셔닝해 여러 워커의 로컬 Set이나 외부 스토리지로 분산 집계한 뒤 각 파티션의 고유 크기를 합산합니다. 만약 약 1% 내외 오차가 허용되는 실시간 지표라면 Redis HyperLogLog를 도입해 단 12KB 고정 메모리만으로 수억 건의 고유 카디널리티 U를 추정한 뒤 min(U_est, N/2)를 계산하겠습니다.",
-      tradeoffNote: "HyperLogLog는 N/2가 매우 작고 고유 수가 비슷한 경계에서는 오차 영향이 있을 수 있으므로, 실제로는 N/2 도달 전까지만 정확 Set으로 세다가 임계치 초과 시 HLL로 승격하는 하이브리드 패턴도 유용합니다.",
+        "정확한 집계가 필요하면 ID를 해시 파티셔닝(`hash(id) % P`)해 워커별로 고유 개수를 센 뒤 합산합니다. 약 1% 내외 오차가 허용되는 실시간 지표라면 Redis HyperLogLog로 12KB 고정 메모리에서 고유 수 `U_est`를 추정해 `min(U_est, N/2)`를 계산합니다.",
+      tradeoffNote: "HyperLogLog는 고유 수와 N/2가 비슷한 경계에서 오차 영향이 있으므로, N/2 도달 전까지만 정확 Set을 쓰다 임계치 초과 시 HLL로 승격하는 방식도 유효합니다.",
     },
   ],
 };

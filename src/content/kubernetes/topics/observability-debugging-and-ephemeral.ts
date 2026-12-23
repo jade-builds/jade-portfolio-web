@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 10,
   preWatchSummary:
     "장애를 진단할 때 가장 흔한 실수는 컨테이너가 뜨지도 않았는데 로그부터 뒤지는 일입니다. 반대로 셸(`/bin/sh`)조차 없는 최소 이미지(Distroless)에 `kubectl exec`를 시도하다 막히기도 합니다. 먼저 `Pending`, `ImagePullBackOff`, `CrashLoopBackOff`, `CreateContainerConfigError`를 스케줄링 전, 생성 전, 실행 후 3단계로 나누어 확인하세요. 이어서 실행 중인 `Pod`를 재시작하지 않고 툴킷을 붙이는 `kubectl debug`와 `--copy-to` 기법을 익히면 어떤 장애도 빠르게 풀 수 있습니다.",
+  summaryPoints: [
+    {
+      label: "단계별 분기",
+      text: "`Pending`(스케줄러), `ImagePull`/`ConfigError`(kubelet 생성), `CrashLoopBackOff`(실행 후 종료) 3단계로 나누어 첫 명령을 고릅니다.",
+    },
+    {
+      label: "무중단 디버깅",
+      text: "셸 없는 Distroless `Pod`는 `kubectl debug -it --target`으로 Ephemeral 컨테이너를 붙이고, 즉시 죽는 `Pod`는 `--copy-to` 사본으로 우회합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "`Exit 137`(`OOMKilled`)은 로그가 안 남으므로 `describe` `Last State`를 보고, `--copy-to`·`node/` 디버그 `Pod`는 점검 후 반드시 삭제합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "failure-triage-flowchart",
@@ -20,10 +34,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`STATUS`만 보고 감으로 YAML을 고치면 멀쩡한 설정까지 망가뜨립니다. 멈춘 단계에 맞는 첫 명령을 모르면 로그가 없는 상태에서도 `kubectl logs`만 뒤지며 시간을 낭비합니다.",
       howItWorks: [
-        "**스케줄링 정체 (`Pending`):** `kube-scheduler`가 노드를 못 찾아 멈추므로 `describe`의 `FailedScheduling`을 봅니다.",
-        "**생성 단계 오류:** 노드는 잡혔으나 이미지 Pull·`ConfigMap`/`Secret` 조립 실패 시 `kubelet`이 멈춥니다.",
-        "**실행 후 백오프 (`CrashLoopBackOff`):** 기동 후 즉시 죽어 10초~5분 지수 백오프로 재시도를 반복합니다.",
-        "**종료 코드 판독:** `logs --previous`와 `Last State`의 Exit Code(`137` OOM, `127` 경로 오류)로 원인을 확정합니다.",
+        "스케줄링 정체 (kube-scheduler): `kube-scheduler`가 노드를 못 찾아 멈추므로 `describe`의 `FailedScheduling`을 봅니다.",
+        "생성 단계 오류 (kubelet · CRI): 노드는 잡혔으나 이미지 Pull·`ConfigMap`/`Secret` 조립 실패 시 `kubelet`이 멈춥니다.",
+        "실행 후 백오프 (kubelet): 기동 후 즉시 죽어 10초~5분 지수 백오프로 재시도를 반복합니다.",
+        "종료 코드 판독 (Exit Code): `logs --previous`와 `Last State`의 Exit Code(`137` OOM, `127` 경로 오류)로 원인을 확정합니다.",
       ],
       comparison: {
         title: "Pod STATUS별 멈춘 위치와 1순위 확인 항목",
@@ -63,10 +77,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "Distroless나 scratch 이미지는 `/bin/sh`와 진단 도구가 없어 `kubectl exec`가 실패합니다. 재현된 `Pod`를 죽이고 다시 띄우면 장애 상태가 사라지므로 무중단 디버깅 수단이 필요합니다.",
       howItWorks: [
-        "**임시 스펙 주입:** 일반 `containers`는 불변이지만 `spec.ephemeralContainers`에는 실행 중에도 추가할 수 있습니다.",
-        "**네트워크·PID 공유:** `localhost`를 기본 공유하며 `--target`을 주면 대상 PID와 `/proc/<pid>/root`까지 봅니다.",
-        "**제약 사항 적용:** 보안·자원 보호를 위해 `ports`, `livenessProbe`, `resources` 필드는 설정할 수 없습니다.",
-        "**Pod 수명 종속:** 한 번 붙은 Ephemeral 컨테이너는 개별 삭제나 재시작이 안 되며 `Pod` 삭제 시 함께 사라집니다.",
+        "임시 스펙 주입 (kube-apiserver): 일반 `containers`는 불변이지만 `spec.ephemeralContainers`에는 실행 중에도 추가할 수 있습니다.",
+        "네트워크·PID 공유 (Pod Sandbox): `localhost`를 기본 공유하며 `--target`을 주면 대상 PID와 `/proc/<pid>/root`까지 봅니다.",
+        "제약 사항 적용 (Ephemeral Spec): 보안·자원 보호를 위해 `ports`, `livenessProbe`, `resources` 필드는 설정할 수 없습니다.",
+        "Pod 수명 종속 (Pod Lifecycle): 한 번 붙은 Ephemeral 컨테이너는 개별 삭제나 재시작이 안 되며 `Pod` 삭제 시 함께 사라집니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -102,9 +116,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "컨테이너가 1초 만에 죽어 버리면 Ephemeral 컨테이너가 붙을 틈이 없습니다. 또한 운영 `Service` 트래픽에 영향을 주지 않고 `command`를 바꿔 실험하거나 노드 호스트를 점검할 수단이 필요합니다.",
       howItWorks: [
-        "**사본 Pod 생성 (`--copy-to`):** 볼륨·환경변수를 복제한 새 `Pod`를 띄우고 진입점만 `/bin/sh`로 덮어씁니다.",
-        "**사본 트래픽 주의:** 원본 라벨이 그대로 복사돼 `Service` 요청을 받을 수 있으므로 점검 후 즉시 삭제합니다.",
-        "**노드 호스트 점검:** `node/<name>`은 `hostNetwork`·`hostPID` 특권 `Pod`를 띄워 호스트 루트를 `/host`에 붙입니다.",
+        "사본 Pod 생성 (kubectl debug): 볼륨·환경변수를 복제한 새 `Pod`를 띄우고 진입점만 `/bin/sh`로 덮어씁니다.",
+        "사본 트래픽 주의 (Service Selector): 원본 라벨이 그대로 복사돼 `Service` 요청을 받을 수 있으므로 점검 후 즉시 삭제합니다.",
+        "노드 호스트 점검 (kubectl debug node): `node/<name>`은 `hostNetwork`·`hostPID` 특권 `Pod`를 띄워 호스트 루트를 `/host`에 붙입니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -145,6 +159,32 @@ export const topic: K8sTopicDetail = {
   class Pending,ImageCfg,Crash warn`,
   diagramCaption:
     "Pod 이상 상태에 따라 describe, logs -p, Ephemeral Container, --copy-to 사본 디버깅으로 분기하는 장애 진단 흐름입니다.",
+  triageTable: [
+    {
+      symptom: "`Pending`",
+      stage: "스케줄링 전",
+      command: "kubectl describe pod <name>",
+      cause: "`FailedScheduling` — CPU/메모리 부족, Taint 미허용, `nodeSelector`/`PVC` 불일치",
+    },
+    {
+      symptom: "`CreateContainerConfigError`",
+      stage: "컨테이너 조립 전",
+      command: "kubectl describe pod <name>",
+      cause: "참조한 `ConfigMap`·`Secret` 이름 또는 키 누락",
+    },
+    {
+      symptom: "`OOMKilled` (`Exit 137`)",
+      stage: "실행 중 커널 종료",
+      command: "kubectl describe pod <name>",
+      cause: "`limits.memory` 초과(`SIGKILL`) — 앱 로그 미기록, `Last State` 확인",
+    },
+    {
+      symptom: "Distroless `exec` 실패",
+      stage: "셸 미포함 이미지",
+      command: "kubectl debug -it <pod> --image=busybox:1.36 --target=<c>",
+      cause: "`/bin/sh` 부재 — `Ephemeral Container`로 PID·`/proc/1/root` 접근",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. exec vs Ephemeral vs --copy-to 선택 기준",
@@ -173,6 +213,20 @@ export const topic: K8sTopicDetail = {
       description:
         "장애 `Pod`를 만났을 때 상태, 종료 코드, 직전 로그, 스펙을 순서대로 짚어 나가는 기본 명령 모음입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--field-selector=status.phase!=Running",
+          note: "`Running`이 아닌 비정상 상태 `Pod`만 빠르게 필터링",
+        },
+        {
+          token: "kubectl logs ... --previous",
+          note: "`CrashLoopBackOff` 직전 종료된 컨테이너의 표준 출력 확인",
+        },
+        {
+          token: "-o jsonpath='{.spec.containers[*].command}...'",
+          note: "실제 적용된 `command`·`args` 오타 여부를 즉시 추출",
+        },
+      ],
       code: `# 1. 비정상 Pod만 골라 현황 파악
 kubectl get pods -A --field-selector=status.phase!=Running
 
@@ -191,6 +245,24 @@ kubectl get pod broken-pod -o jsonpath='{.spec.containers[*].command}{"\\n"}{.sp
       description:
         "Distroless 운영 `Pod`에 툴킷을 붙이거나, 즉시 죽는 `Pod`를 복제해 `/bin/sh`로 우회 접속하는 실전 명령입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--target=app",
+          note: "Ephemeral 컨테이너가 대상 컨테이너의 PID·파일(`/proc/1/root`)을 공유",
+        },
+        {
+          token: "--copy-to=crash-pod-debug",
+          note: "즉시 죽는 `Pod`의 env·volume을 복사한 사본을 `/bin/sh`로 우회 기동",
+        },
+        {
+          token: "node/worker-01",
+          note: "워커 노드 호스트 파일시스템(`/host`)과 `kubelet` 점검용 특권 `Pod` 실행",
+        },
+        {
+          token: "kubectl delete pod crash-pod-debug",
+          note: "원본 라벨을 물려받은 디버그 사본이 트래픽을 받지 않도록 즉시 정리",
+        },
+      ],
       code: `# 1. 셸 없는 실행 중 Pod(app-pod)에 busybox 임시 컨테이너 주입 (PID 네임스페이스 공유)
 kubectl debug -it app-pod --image=busybox:1.36 --target=app
 

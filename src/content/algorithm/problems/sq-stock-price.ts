@@ -45,6 +45,148 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "각 시점의 주식 가격이 자신보다 낮은 가격을 처음 만날 때까지 걸리는 초(없으면 끝까지의 초)를 배열로 반환합니다. (엔지니어링 스펙으로 재구성했으며 원문은 하단 프로그래머스 링크를 참고하세요.)",
+    specSummary: {
+      goal: "각 시점 i 이후 가격이 떨어지지 않은(유지/상승) 초 단위 기간 계산",
+      input: "prices: 초 단위 주식 가격 배열 (2 ≤ N ≤ 100,000, 1 ≤ p ≤ 10,000)",
+      output: "시점별 유지 기간(초)을 담은 길이 N 정수 배열",
+      keyConstraints: [
+        "2 ≤ N ≤ 100,000",
+        "동일 가격 유지 인정",
+        "하락 순간 1초 포함",
+        "스택에 인덱스 저장",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 100,000 (우상향 최악)",
+      budget: "O(N²) 5×10⁹ 회피 → 단일 패스",
+      targetComplexity: "O(N) 단조 증가 스택",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "동일 가격 연속",
+        sampleInput: "[3, 3, 3, 3]",
+        handling: "동점은 하락이 아니므로 엄격 부등호(>)만 pop → [3, 2, 1, 0]",
+      },
+      {
+        caseName: "즉시 연속 하락",
+        sampleInput: "[5, 4, 3, 2, 1]",
+        handling: "1초 뒤 떨어져도 1초 유지 인정 → [1, 1, 1, 1, 0]",
+      },
+      {
+        caseName: "최소 길이 N=2",
+        sampleInput: "[5, 1]",
+        handling: "시점 0은 1초 후 하락(1), 마지막 시점 1은 항상 0 → [1, 0]",
+      },
+      {
+        caseName: "잔여 스택 정산",
+        sampleInput: "단조 비내림 입력 [1, 2, ...]",
+        handling: "루프 종료 후 남은 인덱스를 (N - 1) - idx로 일괄 정산 필수",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "i = 0 (p=1) · 스택 비어 push(0)",
+        arrayTitle: "prices = [1, 2, 3, 2, 3] (단조 증가 스택)",
+        items: [
+          { value: "1 (i=0)", state: "active" },
+          { value: "2 (i=1)", state: "idle" },
+          { value: "3 (i=2)", state: "idle" },
+          { value: "2 (i=3)", state: "idle" },
+          { value: "3 (i=4)", state: "idle" },
+        ],
+        mapState: [{ key: "stack top (idx 0)", count: 1, delta: "inc" }],
+        note: "스택이 비어 있으므로 인덱스 0(가격 1) push",
+      },
+      {
+        step: 2,
+        label: "i = 1 (p=2) · 단조 유지 push(1)",
+        arrayTitle: "prices = [1, 2, 3, 2, 3]",
+        items: [
+          { value: "1 (i=0)", state: "done" },
+          { value: "2 (i=1)", state: "active" },
+          { value: "3 (i=2)", state: "idle" },
+          { value: "2 (i=3)", state: "idle" },
+          { value: "3 (i=4)", state: "idle" },
+        ],
+        mapState: [
+          { key: "idx 0 (p=1)", count: 1 },
+          { key: "stack top (idx 1)", count: 2, delta: "inc" },
+        ],
+        note: "prices[0](1) ≤ 2 이므로 하락 아님 → 인덱스 1 push",
+      },
+      {
+        step: 3,
+        label: "i = 2 (p=3) · 단조 유지 push(2)",
+        arrayTitle: "prices = [1, 2, 3, 2, 3]",
+        items: [
+          { value: "1 (i=0)", state: "done" },
+          { value: "2 (i=1)", state: "done" },
+          { value: "3 (i=2)", state: "active" },
+          { value: "2 (i=3)", state: "idle" },
+          { value: "3 (i=4)", state: "idle" },
+        ],
+        mapState: [
+          { key: "idx 0 (p=1)", count: 1 },
+          { key: "idx 1 (p=2)", count: 2 },
+          { key: "stack top (idx 2)", count: 3, delta: "inc" },
+        ],
+        note: "prices[1](2) ≤ 3 이므로 단조 비내림 유지 → 인덱스 2 push",
+      },
+      {
+        step: 4,
+        label: "i = 3 (p=2) · 하락 감지 pop(2) → ans[2]=1",
+        arrayTitle: "prices = [1, 2, 3, 2, 3] (3 > 2 하락 확정)",
+        items: [
+          { value: "1 (i=0)", state: "done" },
+          { value: "2 (i=1)", state: "done" },
+          { value: "3 (i=2)", state: "missing" },
+          { value: "2 (i=3)", state: "active" },
+          { value: "3 (i=4)", state: "idle" },
+        ],
+        mapState: [
+          { key: "ans[2] (3→2)", count: 1, delta: "dec" },
+          { key: "stack top (idx 3)", count: 2, delta: "inc" },
+        ],
+        note: "prices[2](3) > 2 → pop(2), ans[2]=3-2=1 확정. 동점 idx 1(2)은 유지 후 push(3)",
+      },
+      {
+        step: 5,
+        label: "i = 4 (p=3) · 순회 종료 push(4)",
+        arrayTitle: "prices = [1, 2, 3, 2, 3]",
+        items: [
+          { value: "1 (i=0)", state: "done" },
+          { value: "2 (i=1)", state: "done" },
+          { value: "3 (i=2)", state: "done" },
+          { value: "2 (i=3)", state: "done" },
+          { value: "3 (i=4)", state: "active" },
+        ],
+        mapState: [
+          { key: "stack 잔여 수", count: 4, delta: "inc" },
+          { key: "ans[2]", count: 1 },
+        ],
+        note: "prices[3](2) ≤ 3 → push(4), 잔여 스택 [0, 1, 3, 4]로 순회 완료",
+      },
+      {
+        step: 6,
+        label: "잔여 스택 정산 · last = 4 일괄 계산",
+        arrayTitle: "최종 결과 ans = [4, 3, 1, 1, 0]",
+        items: [
+          { value: "ans[0]=4", state: "done" },
+          { value: "ans[1]=3", state: "done" },
+          { value: "ans[2]=1", state: "missing" },
+          { value: "ans[3]=1", state: "done" },
+          { value: "ans[4]=0", state: "done" },
+        ],
+        mapState: [
+          { key: "ans[0] (4-0)", count: 4, delta: "remain" },
+          { key: "ans[1] (4-1)", count: 3, delta: "remain" },
+          { key: "ans[3] (4-3)", count: 1, delta: "remain" },
+          { key: "ans[4] (4-4)", count: 0, delta: "zero" },
+        ],
+        note: "잔여 인덱스 (N-1)-idx 정산 완료 → [4, 3, 1, 1, 0] 반환",
+      },
+    ],
     signature: {
       java: "int[] solution(int[] prices)",
       python: "def solution(prices: list[int]) -> list[int]:",
@@ -97,11 +239,25 @@ export const problem: AlgorithmProblemDetail = {
         "각 인덱스 i에 대해 j = i+1부터 순회하며 `cnt++` 하다가 `prices[j] < prices[i]`를 만나면 즉시 break합니다. (실제 단조 증가 최악 케이스 10만 건에서는 약 5×10⁹회 비교 발생)",
       interviewScript:
         "가장 먼저 떠오르는 기준선은 각 시점 i마다 i+1부터 오른쪽으로 스캔하면서 가격이 떨어지는 순간 break하는 이중 루프 O(N²) 풀이입니다. 랜덤 데이터에서는 조기 break가 자주 걸려 빨라 보일 수 있지만, 주가가 계속 우상향하는 단조 비내림 입력 100,000건에서는 break가 단 한 번도 걸리지 않아 약 50억 번 비교가 일어납니다. 따라서 아직 하락하지 않은 시점만 스택에 보관하는 단조 스택으로 O(N)까지 줄이겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "우상향 단조 입력 10만 건에서 조기 break 없이 약 5×10⁹회 비교로 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "아직 하락하지 않은 인덱스만 단조 비내림 스택에 모아 O(N) 일괄 정산.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²) → N=3,000에서도 Python 단조 스택 대비 714.35배 느린 기준선.",
+        },
+      ],
       pros: [
-        "추가 자료구조 없이 직관적이며 소규모 랜덤 테스트 오라클로 적합",
+        "오라클 활용: 추가 자료구조 없이 소규모 랜덤 교차 검증에 적합",
       ],
       cons: [
-        "단조 비내림 최악 입력에서 O(N²) 시간 초과(N=3,000 소규모에서도 Python 기준 단조 스택보다 714배 느림)",
+        "우상향 최악: N=3,000에서도 단조 스택 대비 Python 714.35x 느림",
       ],
       snippetLang: "java",
       snippetCode: `// Baseline: 단조 비내림 입력(100k)에서 O(N^2) = 5e9 연산으로 위험
@@ -125,12 +281,26 @@ for (int i = 0; i < n; i++) {
         "아직 가격이 떨어지지 않은 시점의 인덱스를 `ArrayDeque<Integer>`에 보관합니다. `prices[stack.peek()] > prices[i]`인 동안 pop하여 `ans[idx] = i - idx`를 확정합니다.",
       interviewScript:
         "단조 스택의 핵심은 스택에 인덱스만 저장하되, 스택 맨 위 인덱스의 가격이 현재 가격보다 클 때만 꺼내서 기간 `i - idx`를 확정하는 것입니다. 모든 인덱스가 스택에 정확히 한 번 들어가고 한 번 나오므로 전체 시간복잡도는 O(N)으로 떨어집니다. 여기서 Java 성능을 더 끌어올리려면 `ArrayDeque<Integer>`의 10만 개 Integer 오토박싱을 원시 `int[]` 배열 스택으로 치환하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Java ArrayDeque<Integer>는 10만 건 Integer 박싱으로 2.69 ms 소요.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "prices[top] > prices[i]일 때만 pop해 경과 시간 i − idx를 즉시 확정.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "push N회 + pop ≤ N회 = 분할상환 O(N) · Python list로 8.97 ms 통과.",
+        },
+      ],
       pros: [
-        "이중 루프 O(N²)을 완전한 O(N) 선형 시간으로 전환",
-        "Python에서는 `list`가 동적 배열 스택이므로 10만 건 8.97 ms로 매우 빠름",
+        "선형 전환: 이중 루프 O(N²)를 완전한 분할상환 O(N)으로 해결",
+        "Python 적합: list 동적 스택으로 10만 건 8.97 ms 달성",
       ],
       cons: [
-        "Java에서 `ArrayDeque<Integer>`는 10만 건 Integer 박싱/언박싱 비용으로 2.69 ms 소요",
+        "Java 박싱: ArrayDeque<Integer> 오토박싱 비용으로 2.69 ms 소요",
       ],
       snippetLang: "java",
       snippetCode: `Deque<Integer> stack = new ArrayDeque<>(n);
@@ -157,12 +327,26 @@ while (!stack.isEmpty()) {
         "크기 N짜리 고정 원시 배열 `int[] stack = new int[n]`과 `top = 0` 포인터로 스택을 직접 구현합니다. 스택 오버플로 위험도 없고(최대 N개만 push), 힙 객체 박싱이 0건입니다.",
       interviewScript:
         "스택에 들어가는 최대 원소 수가 N개이므로 `new int[n]`과 `top` 포인터 하나로 스택을 대체하면 Integer 박싱과 덱 리사이징을 완전히 없앨 수 있습니다. 실측 결과 N=100,000 단조 비내림 최악 입력에서 `ArrayDeque<Integer>`(2.6887 ms)보다 6.96배 빠른 0.3861 ms에 통과했습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "최대 스택 크기가 N 이내라는 사전 보장이 있을 때만 고정 배열 적용 가능.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "크기 N 원시 int[] + top 포인터로 힙 객체 박싱과 리사이징 완전 제거.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N) 시간 · Java 100k 최악 0.3861 ms(ArrayDeque 대비 6.96x 고속화).",
+        },
+      ],
       pros: [
-        "O(N) 시간 + 박싱/GC 0건으로 Java 실측 중앙값 0.3861 ms (ArrayDeque 대비 6.96x 고속화)",
-        "연속 메모리 캐시 지역성이 매우 뛰어남",
+        "무박싱 최고속: Java 0.3861 ms(ArrayDeque 대비 6.96x 가속)",
+        "캐시 지역성: 연속 int[] 메모리로 GC·리사이징 0건",
       ],
       cons: [
-        "스택 크기가 N을 넘지 않는다는 사전 보장이 있을 때만 고정 배열 사용 가능(본 문제는 인덱스 1회씩만 push하므로 보장됨)",
+        "고정 크기 전제: 최대 푸시 횟수가 N 이하인 문제에서만 안전",
       ],
       snippetLang: "java",
       snippetCode: `int[] ans = new int[n];
@@ -481,8 +665,8 @@ public class Solution {
         "따라서 전체 연산 수는 `N(push) + N(pop) = 2N` 상한 → 분할상환(Amortized) O(N)",
       ],
       answerScript:
-        "코드 형태는 이중 루프처럼 보이지만, 각 원소(인덱스)는 전체 실행을 통틀어 스택에 정확히 한 번만 push되고 최대 한 번만 pop됩니다. 한 번 pop된 원소가 다시 들어가는 일이 없기 때문에, 어떤 입력이 들어와도 안쪽 while 루프의 총 실행 횟수는 전체에서 N번을 넘을 수 없습니다. 따라서 push N번 + pop 최대 N번으로 정확히 O(N)이 보장됩니다.",
-      tradeoffNote: "라이브코딩 면접관이 가장 자주 묻는 단조 스택 필수 증명 포인트입니다.",
+        "모든 인덱스 `0..N-1`은 외부 루프에서 정확히 1회만 push되고, 한 번 pop된 인덱스는 재삽입되지 않으므로 내부 while과 잔여 정산을 합쳐도 총 pop 횟수는 N회를 넘지 않습니다. 즉 총 연산이 최대 2N회로 제한되어 분할상환 O(N)입니다.",
+      tradeoffNote: "단조 스택 문제에서 면접관이 가장 자주 확인하는 분할상환(Amortized) 증명 포인트입니다.",
     },
     {
       id: "fu-2-strict-vs-non-strict",
@@ -495,8 +679,8 @@ public class Solution {
         "반대로 '현재 가격보다 처음으로 큰 가격이 나오는 시점(Next Greater Element, 예: Daily Temperatures)'이면 스택을 단조 감소로 유지하며 `<`로 부등호만 뒤집으면 됨",
       ],
       answerScript:
-        "비교 조건 한 글자만 `prices[stack[top - 1]] >= prices[i]`로 바꾸면 됩니다. 그러면 동일한 가격이 나타나는 순간에도 기존 인덱스가 pop되어 경과 시간이 확정되고, 새 인덱스가 그 자리를 대신하게 됩니다. 마찬가지로 '더 비싼 가격을 처음 만나는 기간'이라면 부등호 방향만 `<`로 뒤집어 단조 감소 스택을 만들면 됩니다.",
-      tradeoffNote: "스택에 보관되는 원소들의 단조성 불변식(strictly vs non-strictly)과 pop 조건이 항상 여집합 관계임을 짚어주면 깔끔합니다.",
+        "while 조건의 부등호만 `prices[stack[top - 1]] >= prices[i]`로 바꾸면 동일 가격이 올 때도 즉시 pop되어 기간이 확정됩니다. 반대로 더 비싼 가격을 처음 만나는 기간(Next Greater Element)은 부등호를 `<`로 뒤집어 단조 감소 스택을 유지하면 됩니다.",
+      tradeoffNote: "스택 내부 원소들이 유지하는 단조성 불변식과 pop 조건이 항상 여집합 관계임을 짚으면 명확합니다.",
     },
     {
       id: "fu-3-streaming-window",
@@ -510,8 +694,8 @@ public class Solution {
         "가격 범위가 `1..10,000`으로 작다면 스택 대신 크기 10,001 배열로도 상태 추적 가능",
       ],
       answerScript:
-        "실시간 스트림에서는 단조 스택 대신 양쪽 끝 접근이 가능한 Deque를 쓰고 최대 보존 윈도우 K초를 두겠습니다. 새 가격이 들어올 때마다 뒤쪽(tail)에서는 `prices[tail] > price`인 항목을 pop하며 즉시 '낙폭/유지기간 이벤트'를 발행하고, 앞쪽(head)에서는 `currentTime - headTime >= K`로 만료된 오래된 시점을 함께 정리하면 무한 스트림에서도 메모리를 O(K) 이하로 안전하게 제한할 수 있습니다.",
-      tradeoffNote: "모노톤 데크(Monotonic Deque)로 확장해 메모리 O(K) 상한을 거는 것은 실시간 시계열 처리의 표준 패턴입니다.",
+        "단조 스택 대신 Deque를 사용해 뒤쪽(tail)에서는 `prices[tail] > price`인 항목을 pop하며 즉시 이벤트를 발행합니다. 동시에 앞쪽(head)에서는 `currentTime - headTime >= K`인 만료 시점을 정리하면 무한 스트림에서도 메모리를 O(K) 이하로 제한합니다.",
+      tradeoffNote: "모노톤 데크(Monotonic Deque)로 확장해 슬라이딩 윈도우 메모리 상한을 거는 실시간 시계열 표준 패턴입니다.",
     },
   ],
 };

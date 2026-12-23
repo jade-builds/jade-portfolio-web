@@ -51,6 +51,172 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "R ≤ 50,000개 바위 중 n개를 제거해 인접 간격의 최솟값을 최대화하는 Max-Min 문제로, 정렬 후 '최소 간격 D를 n개 이하 제거로 달성 가능한가'를 이분탐색으로 푸는 레벨 4 정석 문제입니다.",
+    specSummary: {
+      goal: "바위 n개 제거 후 남은 인접 지점 간 거리 최솟값의 최댓값(Max-Min) 반환",
+      input: "distance (≤ 10⁹), 미정렬 rocks (R ≤ 50,000), 제거 수 n (≤ R)",
+      output: "달성 가능한 최소 간격의 최댓값 int",
+      keyConstraints: [
+        "R ≤ 50,000",
+        "distance ≤ 10⁹",
+        "rocks 미정렬 입력",
+        "말단 distance-prev 검증",
+      ],
+    },
+    deductionFormula: {
+      constraint: "R = 50,000, distance = 10⁹",
+      budget: "O(R log R) + 30회 × O(R) ≈ 2.3 × 10⁶ 연산",
+      targetComplexity: "O(R log R + R log D)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "말단 구간 distance-prev 함정",
+        sampleInput: "d=10, rocks=[4, 9], n=1",
+        handling: "루프 후 distance - prev < mid면 직전 바위 제거(removed++) 처리",
+      },
+      {
+        caseName: "모든 바위 제거 (n == R)",
+        sampleInput: "d=100, rocks=[10, 50, 80], n=3",
+        handling: "상한 hi = distance까지 탐색해 정답 100 포함",
+      },
+      {
+        caseName: "rocks 미정렬 입력",
+        sampleInput: "rocks=[2, 14, 11, 21, 17]",
+        handling: "이분탐색 전 rocks 복사 후 오름차순 정렬 선행",
+      },
+      {
+        caseName: "여유 제거 (removed < n)",
+        sampleInput: "removed=1, n=2",
+        handling: "남은 바위 추가 제거 시 간격은 넓어질 뿐이므로 removed ≤ n이면 유효",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "정렬 · rocks = [2, 11, 14, 17, 21]",
+        arrayTitle: "정렬된 바위 위치 (distance=25, n=2)",
+        items: [
+          { value: "2", state: "idle" },
+          { value: "11", state: "idle" },
+          { value: "14", state: "idle" },
+          { value: "17", state: "idle" },
+          { value: "21", state: "idle" },
+        ],
+        mapState: [
+          { key: "lo", count: 1 },
+          { key: "hi", count: 25 },
+          { key: "n_limit", count: 2 },
+        ],
+        note: "원본 복사 정렬 후 [1, 25] 범위에서 최소 간격 D 이분탐색 시작",
+      },
+      {
+        step: 2,
+        label: "1회차 · mid = 13 (제거 4 > 2)",
+        arrayTitle: "정렬된 바위 위치 (distance=25, n=2)",
+        items: [
+          { value: "2", state: "missing" },
+          { value: "11", state: "missing" },
+          { value: "14", state: "active" },
+          { value: "17", state: "missing" },
+          { value: "21", state: "missing" },
+        ],
+        mapState: [
+          { key: "mid", count: 13 },
+          { key: "removed", count: 4, delta: "inc" },
+          { key: "hi_next", count: 12, delta: "dec" },
+        ],
+        note: "간격 13 미만 바위 2,11,17,21 제거 → removed=4 > n=2 실패, hi=12",
+      },
+      {
+        step: 3,
+        label: "2회차 · mid = 6 (제거 3 > 2)",
+        arrayTitle: "정렬된 바위 위치 (distance=25, n=2)",
+        items: [
+          { value: "2", state: "missing" },
+          { value: "11", state: "done" },
+          { value: "14", state: "missing" },
+          { value: "17", state: "done" },
+          { value: "21", state: "missing" },
+        ],
+        mapState: [
+          { key: "mid", count: 6 },
+          { key: "removed", count: 3, delta: "inc" },
+          { key: "hi_next", count: 5, delta: "dec" },
+        ],
+        note: "2,14 제거 후 말단 25-21=4 < 6이라 21도 제거 → removed=3 > 2 실패",
+      },
+      {
+        step: 4,
+        label: "3회차 · mid = 3 (제거 1 ≤ 2)",
+        arrayTitle: "정렬된 바위 위치 (distance=25, n=2)",
+        items: [
+          { value: "2", state: "missing" },
+          { value: "11", state: "done" },
+          { value: "14", state: "done" },
+          { value: "17", state: "done" },
+          { value: "21", state: "done" },
+        ],
+        mapState: [
+          { key: "mid", count: 3 },
+          { key: "removed", count: 1, delta: "zero" },
+          { key: "ans", count: 3, delta: "inc" },
+        ],
+        note: "2만 제거(1 ≤ 2)로 모든 간격 ≥ 3 달성 → ans=3 기록 후 lo=4",
+      },
+      {
+        step: 5,
+        label: "4회차 (mid=4) · 바위 2 제거 (2-0 < 4)",
+        arrayTitle: "정렬된 바위 위치 (distance=25, n=2)",
+        items: [
+          { value: "2", state: "missing" },
+          { value: "11", state: "active" },
+          { value: "14", state: "idle" },
+          { value: "17", state: "idle" },
+          { value: "21", state: "idle" },
+        ],
+        mapState: [
+          { key: "mid", count: 4 },
+          { key: "prev", count: 11 },
+          { key: "removed", count: 1, delta: "inc" },
+        ],
+        note: "2 제거(removed=1), 11-0=11 ≥ 4이므로 11 유지(prev=11)",
+      },
+      {
+        step: 6,
+        label: "4회차 (mid=4) · 바위 14 제거 (14-11 < 4)",
+        arrayTitle: "정렬된 바위 위치 (distance=25, n=2)",
+        items: [
+          { value: "2", state: "missing" },
+          { value: "11", state: "done" },
+          { value: "14", state: "missing" },
+          { value: "17", state: "done" },
+          { value: "21", state: "done" },
+        ],
+        mapState: [
+          { key: "mid", count: 4 },
+          { key: "prev", count: 21 },
+          { key: "removed", count: 2, delta: "inc" },
+        ],
+        note: "14 제거(removed=2), 17-11=6 ≥ 4 및 21-17=4 ≥ 4로 유지",
+      },
+      {
+        step: 7,
+        label: "4회차 말단 검증 · 25-21=4 ≥ 4 → 4 확정",
+        arrayTitle: "최종 남긴 지점 [0, 11, 17, 21, 25]",
+        items: [
+          { value: "2", state: "missing" },
+          { value: "11", state: "done" },
+          { value: "14", state: "missing" },
+          { value: "17", state: "done" },
+          { value: "21", state: "done" },
+        ],
+        mapState: [
+          { key: "removed", count: 2, delta: "zero" },
+          { key: "end_gap", count: 4 },
+          { key: "ans", count: 4, delta: "remain" },
+        ],
+        note: "말단 간격 4 ≥ 4 통과(ans=4), 다음 mid=5 실패로 lo>hi 종료 → 4 반환",
+      },
+    ],
     signature: {
       java: "int solve(int distance, int[] rocks, int n)",
       python: "def solve(distance: int, rocks: list[int], n: int) -> int:",
@@ -132,11 +298,25 @@ export const problem: AlgorithmProblemDetail = {
         "R개 중 n개의 바위를 제거하는 모든 조합을 시도하며 남은 인접 거리의 최솟값 중 최댓값을 계산합니다.",
       interviewScript:
         "가장 직접적으로는 R개 중 n개를 뽑아 지워보는 조합 탐색을 떠올릴 수 있지만, R ≤ 50,000에서 C(50000, 25000)은 천문학적 숫자입니다. 최솟값을 최대화하는 문제는 '모든 간격이 D 이상이 되도록 n개 이하만 지울 수 있는가'라는 결정 문제로 바꾸면 이분탐색이 가능합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "R ≤ 50,000에서 C(R, n) 조합 탐색은 천문학적 경우의 수로 시간 초과 확정.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "'모든 간격 ≥ D를 n개 이하 제거로 달성 가능한가' 결정 문제(Parametric Search)로 전환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(C(R, n)·R)으로 제출 불가 · R ≤ 15 소규모 정합성 검증 오라클로만 사용.",
+        },
+      ],
       pros: [
-        "소규모(R ≤ 15) 테스트 오라클로 유용",
+        "검증 오라클: 소규모(R ≤ 15) 테스트에서 탐욕 판별식 정합성 교차 검증용으로 유용",
       ],
       cons: [
-        "R > 20에서 즉시 시간 초과",
+        "지수 시간 초과: R > 20부터 조합 폭발로 즉시 시간 초과",
       ],
       snippetLang: "python",
       snippetCode: `# Baseline (R <= 15 검증용)
@@ -153,11 +333,26 @@ export const problem: AlgorithmProblemDetail = {
         "정렬된 바위 배열 끝에 도착점 `distance`를 하나의 가상 지점으로 덧붙이면 `distance - prev < mid` 검사가 루프 안의 동일한 조건식으로 자연스럽게 합쳐집니다.",
       interviewScript:
         "구현 관점에서 도착점 `distance`를 정렬된 배열 끝에 덧붙여 순회하면 마지막 구간 `distance - prev < mid` 조건을 별도로 분기할 필요가 없습니다. 만약 `distance - prev < mid`이면 `removed`가 1 증가하고 `prev`가 갱신되지 않는데, 이는 실질적으로 직전 바위 `prev`를 제거한 것과 횟수가 정확히 같습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "distance를 붙인 새 배열을 매번 할당해야 해 Java 등 정적 언어에선 복사 비용 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "정렬된 바위 끝에 distance를 sentinel로 붙여 말단 분기 없이 단일 루프로 처리.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(R log R + R log D) · Python R=50k 실측 103.65 ms로 분기 제거 덕에 가장 안정적.",
+        },
+      ],
       pros: [
-        "마지막 구간 분기 실수를 원천 차단하는 깔끔한 표현",
+        "분기 실수 방지: 말단 구간 distance - prev 체크 누락을 원천 차단",
+        "Python 실측 우위: 조건 분기 최소화로 50k 기준 103.65 ms 최속 기록",
       ],
       cons: [
-        "원본 배열에 distance를 붙인 새 배열 생성 필요 (R=50k에서 ~104 ms vs 108 ms로 차이는 미미)",
+        "배열 재할당 필요: 정렬된 rocks 끝에 distance를 붙인 길이 R+1 새 배열 생성",
       ],
       snippetLang: "python",
       snippetCode: `sorted_rocks = sorted(rocks) + [distance]
@@ -176,12 +371,26 @@ for r in sorted_rocks:
         "`rocks` 복사 정렬 후 `[1, distance]` 구간에서 Upper Bound 이분탐색을 수행합니다. 결정 루프 중 `removed > n`이 되는 즉시 조기 종료하고, 루프 통과 시 `distance - prev < mid` 말단 간격을 명시적으로 검증합니다.",
       interviewScript:
         "저는 배열 재할당 없이 정렬된 배열만 순회하되 `removed > n`이면 즉시 break해 불필요한 스캔을 멈추고, 루프 후 `removed <= n && distance - prev < mid`일 때만 `removed++`를 수행하는 방식을 쓰겠습니다. 이 방식은 마지막 구간에 대한 불변식을 코드로 명확히 드러내며 Java 기준 7.36 ms로 매우 빠르게 동작합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "루프 뒤 말단 간격(distance - prev < mid) 체크 2줄을 빼먹으면 즉시 오답.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "removed > n 시 즉시 break로 불필요 순회를 끊고 말단 구간만 명시적으로 검증.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(R log R + R log D) · Java 50k 실측 7.36 ms · 추가 distance 배열 할당 없음.",
+        },
+      ],
       pros: [
-        "추가 distance 덧붙이기 배열 할당 없이 원본 보존 복사본만 사용",
-        "불가능 판정(removed > n) 시 조기 탈출로 불필요한 탐색 절감",
+        "불필요 할당 제거: sentinel 배열 없이 원본 복사 정렬본만 재사용",
+        "조기 탈출 최적화: removed > n 도달 시 즉시 중단해 Java 50k 실측 7.36 ms",
       ],
       cons: [
-        "마지막 `if (removed <= n && distance - prev < mid)` 2줄을 잊으면 오답이 되므로 엣지 검증 필수",
+        "말단 검증 주의: distance - prev < mid 후처리를 누락하면 오답 발생",
       ],
       snippetLang: "java",
       snippetCode: `for (int r : sorted) {
@@ -517,8 +726,8 @@ public class Solution {
         "`prev < rock`이므로 항상 `next_rock - prev > next_rock - rock` → `prev`를 남기고 `rock`을 지우는 편이 이후 구간에서 간격 조건을 만족하기가 엄격히 더 유리하며 제거 개수도 동일(1개)",
       ],
       answerScript:
-        "현재 지점 `prev`와 다음 바위 `rock` 사이 거리가 D 미만이라면 둘 중 하나는 지워야 합니다. `prev`를 살리고 `rock`을 지우면 다음 바위까지 거리가 `next - prev`가 되는 반면, `prev`를 지우고 `rock`을 살리면 `next - rock`으로 더 짧아집니다. 이후 구간에서 조건을 만족하기엔 기준점이 왼쪽에 있을수록 무조건 유리하므로(Exchange Argument) 항상 뒤쪽 바위 `rock`을 지우는 탐욕 선택이 최소 제거 횟수를 보장합니다.",
-      tradeoffNote: "단, 마지막 구간 `distance - prev < D`에서는 `distance`를 지울 수 없으므로 유일하게 앞쪽 지점 `prev`를 지우는 예외가 발생하지만, 이미 `prev - prev2 ≥ D`이므로 `distance - prev2 > D`가 보장되어 문제가 없습니다.",
+        "간격이 D 미만인 `(prev, rock)` 중 `prev`를 남기고 `rock`을 지우면 다음 바위까지 거리가 `next - prev`가 되어 `next - rock`보다 엄격히 깁니다. 이후 구간 조건 만족에 기준점이 왼쪽일수록 항상 유리하므로(Exchange Argument) 뒤쪽 바위 제거가 최적입니다.",
+      tradeoffNote: "단, 마지막 구간 `distance - prev < D`에선 `distance`를 지울 수 없어 `prev`를 제거하지만 이미 `prev - prev2 ≥ D`이므로 연쇄 제거는 없습니다.",
     },
     {
       id: "fu-2-add-rocks-variant",
@@ -532,8 +741,8 @@ public class Solution {
         "시간복잡도는 동일하게 O(R log R + R log D)",
       ],
       answerScript:
-        "바위를 추가해 최대 간격의 최솟값을 구하는 Min-Max 문제로 바뀌면, 결정 문제는 '모든 간격을 M 이하로 만들기 위해 필요한 추가 바위 수가 n 이하인가'가 됩니다. 각 간격 `gap`을 길이 M 이하로 나누는 데 드는 최소 바위 수는 `(gap - 1) // M`이므로, 이 합이 n 이하가 되는 가장 작은 M(Lower Bound)을 이분탐색하면 동일한 O(R log D)에 해결됩니다.",
-      tradeoffNote: "이때 탐색 하한 `lo`는 1, 상한 `hi`는 기존 최대 간격 `max(gap)`으로 설정합니다(단 `gap = 0`인 중복 위치가 없다면 `lo = 1`).",
+        "Min-Max 문제로 바뀌면 '모든 간격을 M 이하로 만들기 위한 추가 바위 수 합 ≤ n'이 결정 조건이 됩니다. 각 간격 `gap`에 `(gap - 1) // M`개만 추가하면 되므로, 합이 n 이하인 가장 작은 M(Lower Bound)을 O(R log R + R log D)에 찾습니다.",
+      tradeoffNote: "탐색 범위는 `lo = 1`(중복 위치 없을 때), `hi = max(gap)`으로 설정합니다.",
     },
     {
       id: "fu-3-final-gap-boundary",
@@ -547,8 +756,8 @@ public class Solution {
         "`hi = distance`까지 탐색해야 `n == R`(모든 바위를 다 제거해 간격이 `distance`가 되는 경우)에서 정답을 놓치지 않음",
       ],
       answerScript:
-        "가장 흔한 실수는 도착 지점 `distance`를 일반 바위처럼 sentinel 배열 끝에 넣고 똑같이 처리하다가 `prev = distance`로 덮어쓰는 것, 혹은 아예 마지막 구간 `distance - prev` 검사를 빼먹는 것입니다. 도착 지점은 제거할 수 없는 고정점이므로 루프가 끝난 뒤 `if (distance - prev < mid) removed++;`로 별도 검사해야 하며, 모든 바위를 다 제거할 때의 답 `distance`를 포함하도록 상한 `hi = distance`로 잡아야 안전합니다.",
-      tradeoffNote: "`hi = distance`이고 `lo = 1`일 때 `mid = lo + (hi - lo + 1) / 2`처럼 올림 중간값을 쓰지 않으면 `lo`가 1 차이날 때 무한 루프에 빠질 수 있으므로 Upper Bound 템플릿(`ans = mid; lo = mid + 1`)을 권장합니다.",
+        "도착점 `distance`를 sentinel로 넣고 `prev = distance`로 덮어쓰거나 마지막 구간 `distance - prev < mid` 검사를 빼먹는 실수가 흔합니다. 루프 종료 후 별도로 말단 간격을 검증하고 `n == R` 대비를 위해 `hi = distance`까지 포함해야 안전합니다.",
+      tradeoffNote: "무한 루프 방지를 위해 `ans = mid; lo = mid + 1;` 형태의 안전한 Upper Bound 템플릿을 권장합니다.",
     },
   ],
 };

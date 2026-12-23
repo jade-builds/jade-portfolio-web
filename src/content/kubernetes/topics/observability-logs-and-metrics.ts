@@ -10,6 +10,20 @@ export const topic: K8sTopicDetail = {
   estimatedMinutes: 8,
   preWatchSummary:
     "컨테이너가 표준 출력(`stdout`)과 표준 에러(`stderr`)로 내보낸 로그는 워커 노드 디스크에 쌓입니다. 사용자는 `kube-apiserver`를 거쳐 `kubectl logs`로 이 로그를 읽습니다. 멀티 컨테이너 `Pod`에서는 `-c`로 컨테이너를 고르고, 이미 죽어 재시작한 컨테이너의 마지막 기록은 `-p`(`--previous`)로 확인합니다. 여기에 `kubectl get events`와 `kubectl top`을 함께 쓰면 1분 안에 장애 원인을 좁힐 수 있습니다.",
+  summaryPoints: [
+    {
+      label: "로그 경로",
+      text: "컨테이너의 `stdout`/`stderr`는 노드(`/var/log/pods/`)에 쌓이며, `kubectl logs`는 `-c`와 `--previous`로 멀티·직전 로그를 조회합니다.",
+    },
+    {
+      label: "이벤트·메트릭",
+      text: "`Event`는 기본 TTL 1시간의 단기 타임라인이고, `metrics-server`는 cAdvisor 지표를 `metrics.k8s.io` API로 노출합니다.",
+    },
+    {
+      label: "실전 포인트",
+      text: "기동 전 막힘은 `get events --sort-by='.lastTimestamp'`, 크래시는 `logs -p`, 병목은 `top pods --sort-by=cpu`부터 확인합니다.",
+    },
+  ],
   deepDiveConcepts: [
     {
       id: "container-logging-stream-and-kubectl-logs",
@@ -20,10 +34,10 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "`Pod`가 노드를 옮기거나 재시작되면 컨테이너 내부 파일 로그는 즉시 사라집니다. 표준 출력으로 내보내지 않으면 `kubectl logs`와 노드 수집기가 앱 수정 없이 로그를 읽을 수 없습니다.",
       howItWorks: [
-        "**노드 디스크 적재:** 앱이 `stdout`/`stderr`로 출력하면 CRI 런타임이 노드 `/var/log/pods/`에 기록합니다.",
-        "**API 스트림 조회:** `kubectl logs` 요청 시 `kube-apiserver`가 해당 노드 `kubelet`에서 로그를 스트리밍합니다.",
-        "**컨테이너 분기:** 컨테이너가 2개 이상이면 `-c`로 대상을 고르거나 `--all-containers`로 모두 합쳐 봅니다.",
-        "**이전 인스턴스 조회:** 재시작 후 새 로그가 비어 있으면 `--previous`(`-p`)로 직전 종료 컨테이너 로그를 읽습니다.",
+        "노드 디스크 적재 (CRI): 앱이 `stdout`/`stderr`로 출력하면 CRI 런타임이 노드 `/var/log/pods/`에 기록합니다.",
+        "API 스트림 조회 (kube-apiserver · kubelet): `kubectl logs` 요청 시 `kube-apiserver`가 해당 노드 `kubelet`에서 로그를 스트리밍합니다.",
+        "컨테이너 분기 (kubectl): 컨테이너가 2개 이상이면 `-c`로 대상을 고르거나 `--all-containers`로 모두 합쳐 봅니다.",
+        "이전 인스턴스 조회 (kubectl): 재시작 후 새 로그가 비어 있으면 `--previous`(`-p`)로 직전 종료 컨테이너 로그를 읽습니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -59,9 +73,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "노드 자원 부족, 이미지 Pull 실패, `ConfigMap` 누락은 컨테이너가 뜨기 전에 막히므로 앱 로그가 전혀 남지 않습니다. `Event`를 시간순으로 조회하지 못하면 스케줄링·마운트 단계 장애의 단서를 놓칩니다.",
       howItWorks: [
-        "**이벤트 기록:** `kube-scheduler`나 `kubelet`이 상태 변화·실패를 겪을 때 `Event` API 객체를 생성합니다.",
-        "**시간순·경고 필터:** 조회 시 `--sort-by='.lastTimestamp'`로 흐름을 맞추고 `type=Warning`으로 오류만 추립니다.",
-        "**TTL 자동 만료:** `etcd` 보호를 위해 `kube-apiserver`의 `--event-ttl`(기본 1시간)이 지나면 삭제됩니다.",
+        "이벤트 기록 (Scheduler · kubelet): `kube-scheduler`나 `kubelet`이 상태 변화·실패를 겪을 때 `Event` API 객체를 생성합니다.",
+        "시간순·경고 필터 (kubectl): 조회 시 `--sort-by='.lastTimestamp'`로 흐름을 맞추고 `type=Warning`으로 오류만 추립니다.",
+        "TTL 자동 만료 (kube-apiserver): `etcd` 보호를 위해 `kube-apiserver`의 `--event-ttl`(기본 1시간)이 지나면 삭제됩니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -97,9 +111,9 @@ export const topic: K8sTopicDetail = {
       whyItExists:
         "Kubernetes 기본 코어는 장기 시계열 DB를 두지 않아 즉시 현재 CPU·메모리 점유율을 볼 수 없습니다. `metrics-server`가 없으면 HPA 자동 확장과 `kubectl top` 병목 식별이 모두 불가능합니다.",
       howItWorks: [
-        "**노드 지표 수집:** 각 `kubelet` 내장 cAdvisor가 컨테이너 cgroup의 실제 CPU·메모리 사용량을 측정합니다.",
-        "**메모리 집계·노출:** `metrics-server`가 15~60초 주기로 이를 수집해 `metrics.k8s.io` API로 제공합니다.",
-        "**CLI 정렬 조회:** `kubectl top`이 해당 API를 읽어 `--sort-by=cpu|memory` 순으로 병목을 출력합니다.",
+        "노드 지표 수집 (kubelet · cAdvisor): 각 `kubelet` 내장 cAdvisor가 컨테이너 cgroup의 실제 CPU·메모리 사용량을 측정합니다.",
+        "메모리 집계·노출 (metrics-server): `metrics-server`가 15~60초 주기로 이를 수집해 `metrics.k8s.io` API로 제공합니다.",
+        "CLI 정렬 조회 (kubectl top): `kubectl top`이 해당 API를 읽어 `--sort-by=cpu|memory` 순으로 병목을 출력합니다.",
       ],
       keyFieldsOrFlags: [
         {
@@ -147,6 +161,32 @@ export const topic: K8sTopicDetail = {
   class WarnNote warn`,
   diagramCaption:
     "워커 노드의 kubelet과 metrics-server가 로그와 리소스 지표를 모아 kube-apiserver를 통해 kubectl 명령으로 전달하는 구조입니다.",
+  triageTable: [
+    {
+      symptom: "`kubectl logs` 비어 있음",
+      stage: "재시작 후 / 기동 전",
+      command: "kubectl logs <pod> -c <c> --previous",
+      cause: "직전 종료 로그는 `-p` 필요, 기동 전 실패(`ImagePull`)는 `events` 확인",
+    },
+    {
+      symptom: "`a container name must be specified`",
+      stage: "멀티 컨테이너 조회",
+      command: "kubectl logs <pod> --all-containers --prefix",
+      cause: "컨테이너·Init이 2개 이상인데 `-c <name>`을 생략함",
+    },
+    {
+      symptom: "`Metrics API not available`",
+      stage: "`kubectl top` 실행 시",
+      command: "kubectl get apiservices v1beta1.metrics.k8s.io",
+      cause: "`metrics-server` 미설치/장애 또는 신규 `Pod` 첫 수집 주기(30~60초) 미도달",
+    },
+    {
+      symptom: "`get events` 결과 없음",
+      stage: "장애 1시간 경과 후",
+      command: "kubectl describe pod <pod>",
+      cause: "`Event` 기본 TTL(1시간) 만료로 자동 삭제됨 — 현재 상태 필드 점검",
+    },
+  ],
   coreConcepts: [
     {
       title: "1. 로그 · 이벤트 장애 트리아지 우선순위",
@@ -175,6 +215,24 @@ export const topic: K8sTopicDetail = {
       description:
         "실제 장애 상황에서 `Pod` 로그와 `Namespace` 이벤트를 시간순으로 좁혀 나가는 표준 명령 모음입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "--all-containers=true --prefix",
+          note: "멀티 컨테이너 로그를 `[pod/container]` 접두사로 합쳐 출력",
+        },
+        {
+          token: "-c worker --previous",
+          note: "재시작 직전에 죽은 특정 컨테이너 인스턴스의 마지막 로그 조회",
+        },
+        {
+          token: "--sort-by='.lastTimestamp'",
+          note: "이벤트를 마지막 발생 시각 오름차순으로 정렬",
+        },
+        {
+          token: "--field-selector type=Warning",
+          note: "`Normal` 이벤트를 제외하고 경고 이벤트만 실시간 필터링",
+        },
+      ],
       code: `# 1. 멀티 컨테이너 Pod의 모든 컨테이너 로그를 Pod/컨테이너명 접두사와 함께 확인
 kubectl logs app-pod --all-containers=true --prefix
 
@@ -196,6 +254,20 @@ kubectl get events -A --field-selector type=Warning -w`,
       description:
         "`metrics-server`가 설치된 클러스터에서 리소스 병목을 찾고 1위 `Pod` 이름을 파일로 저장하는 명령입니다.",
       language: "bash",
+      highlights: [
+        {
+          token: "kubectl top nodes --sort-by=cpu",
+          note: "CPU 사용률이 가장 높은 노드부터 내림차순 정렬",
+        },
+        {
+          token: "--containers",
+          note: "`Pod` 합계가 아닌 개별 컨테이너 단위 CPU/메모리 분해 출력",
+        },
+        {
+          token: "--no-headers | head -n 1",
+          note: "헤더를 빼고 1위 `Pod` 이름만 파일로 추출하는 CKAD 패턴",
+        },
+      ],
       code: `# 1. 노드별 CPU 사용량 내림차순 조회
 kubectl top nodes --sort-by=cpu
 

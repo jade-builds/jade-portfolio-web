@@ -45,6 +45,134 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "초기 피로도 k와 [최소 필요 피로도, 소모 피로도] 배열 dungeons가 주어질 때, 탐험 가능한 최대 던전 개수를 반환하세요.",
+    specSummary: {
+      goal: "남은 피로도 ≥ 최소 필요 피로도 조건 하에 탐험 가능한 최대 던전 수 도출",
+      input: "초기 피로도 k (1~5,000), dungeons ([req, cost] × N, N ≤ 8)",
+      output: "최대 탐험 던전 개수 (0 ~ N)",
+      keyConstraints: [
+        "1 ≤ N ≤ 8",
+        "1 ≤ cost ≤ req ≤ 1,000",
+        "재방문 불가",
+        "그리디 단일 정렬 불가",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 8 (8! = 40,320, 2^8 = 256)",
+      budget: "10⁵ 연산 이내 (2,048 전이)",
+      targetComplexity: "O(N!) → O(N · 2^N)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "0개 입장 (초기 피로도 부족)",
+        sampleInput: "k=10, [[20, 5]]",
+        handling: "입장 가능 던전 부재로 초기 best=0 반환",
+      },
+      {
+        caseName: "경계값 일치 (k == req)",
+        sampleInput: "k=20, [[20, 20]]",
+        handling: "cur >= req 포함 조건으로 입장 허용 후 남은 피로도 0",
+      },
+      {
+        caseName: "탐욕법 반례 입력",
+        sampleInput: "k=100, [[100,90],[20,10]×3]",
+        handling: "req 내림차순 시 1개 오답 → 상태 탐색으로 3개 도출",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "초기화 · mask=000 (k=80)",
+        arrayTitle: "비트마스크 DP (k=80, N=3)",
+        items: [
+          { value: "0:[80,20]", state: "idle" },
+          { value: "1:[50,40]", state: "idle" },
+          { value: "2:[30,10]", state: "idle" },
+        ],
+        mapState: [
+          { key: "dp[000]", count: 80, delta: "remain" },
+          { key: "best", count: 0, delta: "zero" },
+        ],
+        note: "공집합(000) 잔여 피로도 80으로 시작",
+      },
+      {
+        step: 2,
+        label: "1개 방문 · 001(60), 010(40), 100(70)",
+        arrayTitle: "비트마스크 1-비트 전이",
+        items: [
+          { value: "0:[80,20]", state: "active" },
+          { value: "1:[50,40]", state: "active" },
+          { value: "2:[30,10]", state: "active" },
+        ],
+        mapState: [
+          { key: "dp[001]", count: 60, delta: "dec" },
+          { key: "dp[010]", count: 40, delta: "dec" },
+          { key: "dp[100]", count: 70, delta: "dec" },
+        ],
+        note: "k=80에서 3개 던전 모두 1회차 입장 가능",
+      },
+      {
+        step: 3,
+        label: "mask=001(dp=60) · 0→1(20), 0→2(50)",
+        arrayTitle: "비트마스크 2-비트 전이",
+        items: [
+          { value: "0:[80,20]", state: "done" },
+          { value: "1:[50,40]", state: "active" },
+          { value: "2:[30,10]", state: "active" },
+        ],
+        mapState: [
+          { key: "dp[011]", count: 20, delta: "dec" },
+          { key: "dp[101]", count: 50, delta: "inc" },
+          { key: "best", count: 2, delta: "inc" },
+        ],
+        note: "0→2 순서로 dp[101] = 50 확보 (최고 잔여 피로도)",
+      },
+      {
+        step: 4,
+        label: "mask=100(dp=70) · 0번(req 80) 불가",
+        arrayTitle: "불가 분기 차단 & 2→1 전이",
+        items: [
+          { value: "0:[80,20]", state: "missing" },
+          { value: "1:[50,40]", state: "active" },
+          { value: "2:[30,10]", state: "done" },
+        ],
+        mapState: [
+          { key: "dp[101]", count: 50, delta: "remain" },
+          { key: "dp[110]", count: 30, delta: "dec" },
+        ],
+        note: "2→0 순서 불가로 dp[101]=50 지배 유지",
+      },
+      {
+        step: 5,
+        label: "mask=101(dp=50) → 1번([50,40]) 입장",
+        arrayTitle: "비트마스크 3-비트 전이",
+        items: [
+          { value: "0:[80,20]", state: "done" },
+          { value: "2:[30,10]", state: "done" },
+          { value: "1:[50,40]", state: "active" },
+        ],
+        mapState: [
+          { key: "dp[101]", count: 50 },
+          { key: "dp[111]", count: 10, delta: "dec" },
+          { key: "best", count: 3, delta: "inc" },
+        ],
+        note: "잔여 50 == req 50 경계 통과 → 111(잔여 10) 달성",
+      },
+      {
+        step: 6,
+        label: "결과 반환 · bit_count(111) = 3",
+        arrayTitle: "최대 탐험 던전 수 확정",
+        items: [
+          { value: "0:[80,20]", state: "done" },
+          { value: "2:[30,10]", state: "done" },
+          { value: "1:[50,40]", state: "done" },
+        ],
+        mapState: [
+          { key: "dp[111]", count: 10 },
+          { key: "best", count: 3, delta: "remain" },
+        ],
+        note: "가능한 모든 상태 중 최대 3개 탐험 확정",
+      },
+    ],
     signature: {
       java: "int solve(int k, int[][] dungeons)",
       python: "def solve(k: int, dungeons: list[list[int]]) -> int:",
@@ -113,13 +241,27 @@ export const problem: AlgorithmProblemDetail = {
         "던전 방문 순서 N!가지를 모두 나열한 뒤 각 순열마다 앞에서부터 입장 가능 여부를 시뮬레이션해 최대 개수를 구합니다.",
       interviewScript:
         "먼저 N ≤ 8이므로 가능한 순열 8! = 40,320개를 모두 생성해 시뮬레이션하는 기준선을 생각할 수 있습니다. 다만 입장 조건을 어긴 지점 이후의 분기까지 전부 순열로 전개하는 낭비가 있어 백트래킹 가지치기로 개선하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "초반 입장 불가 순열까지 (N−1)!개 전부 전개해 Python 실측 9.81 ms로 느림.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "N ≤ 8에서 모든 순열을 생성해 순서대로 피로도를 차감하는 단순 시뮬레이션.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N!·N) 시간·O(N) 공간 · 가지치기 DFS와 비트마스크 DP로 중복 제거 필요.",
+        },
+      ],
       pros: [
-        "Python itertools.permutations 등으로 매우 짧게 작성 가능",
-        "N ≤ 8 제한에서는 약 10 ms 내로 통과",
+        "빠른 초안 작성: Python itertools.permutations 등으로 매우 짧게 구현",
+        "기준선 활용: N ≤ 8 제약 내 10 ms 내외 통과 및 오라클 역할",
       ],
       cons: [
-        "첫 번째 던전부터 입장 불가여도 (N-1)!개 순열을 모두 시뮬레이션함",
-        "Python 실측 9.81 ms로 최적 풀이 대비 63배 느림",
+        "무의미한 전개: 첫 던전부터 입장 불가여도 (N−1)!개 순열을 끝까지 생성",
+        "느린 실측: Python 9.81 ms로 최적 풀이 대비 63배 느림",
       ],
       snippetLang: "python",
       snippetCode: `from itertools import permutations
@@ -146,12 +288,26 @@ for order in permutations(dungeons):
         "현재 남은 피로도가 최소 필요 피로도 이상인 던전으로만 재귀를 뻗고, 이미 전체 N개를 다 돌았으면 즉시 조기 종료(best == N)합니다.",
       interviewScript:
         "재귀 DFS 백트래킹을 쓰면 현재 피로도로 들어갈 수 없는 던전은 애초에 재귀 호출을 하지 않고 차단할 수 있습니다. 또한 최대치인 N에 도달하면 추가 분기를 즉시 중단합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "동일 방문 집합 {A,B,C}라도 순서가 다르면 하위 트리를 매번 중복 탐색.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "curK ≥ req 조건만 재귀 전개하고 best == N 도달 시 즉시 조기 종료.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "최악 O(N!) 시간·O(N) 공간 · 중복 집합 병합 시 O(N·2^N)으로 개선.",
+        },
+      ],
       pros: [
-        "방문 불가 분기를 초기에 차단해 실무적으로 매우 빠름",
-        "코드가 직관적이고 상태 복원(visited[i] = false)이 명확함",
+        "초기 가지치기: 입장 불가 분기를 즉시 차단해 순열 생성보다 훨씬 빠름",
+        "명확한 상태 복원: visited[i] 토글로 직관적 구현",
       ],
       cons: [
-        "같은 던전 집합 {A, B, C}를 A→B→C와 B→A→C로 방문할 때, 이후의 탐색을 중복 수행",
+        "부분집합 중복: 동일 집합을 다른 순서로 방문할 때 후속 탐색 중복",
       ],
       snippetLang: "java",
       snippetCode: `void dfs(int curK, int cnt, int[][] dungeons, boolean[] visited) {
@@ -177,13 +333,27 @@ for order in permutations(dungeons):
         "방문한 던전 집합을 비트마스크 `mask`로 표현하고 `dp[mask]`에 '해당 집합을 탐험한 뒤 남길 수 있는 최대 피로도'를 기록합니다. 순열 순서와 무관하게 중복 부분 문제를 병합합니다.",
       interviewScript:
         "던전 1, 2, 3을 어떤 순서로 돌았든 결국 중요한 상태는 '지금까지 깬 던전 집합'과 '남은 피로도'뿐입니다. 같은 집합을 돌았을 때 남은 피로도가 더 큰 경로가 항상 유리하므로 `dp[mask] = 최대 잔여 피로도`로 정의하면 N!가 아니라 O(N · 2^N)에 풀 수 있습니다. N=8이면 상태가 256개뿐이라 Python에서도 26.9배 더 빠르게 동작합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N > 20 이상이면 2^N 메모리 한계에 도달해 피로도 기반 DP로 전환해야 함.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "방문 집합 mask별 최대 잔여 피로도 dp[mask]만 유지해 순서 중복을 병합.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N·2^N) 시간·O(2^N) 공간 · Python 26.9배(0.155 ms), Java 2.17배 가속.",
+        },
+      ],
       pros: [
-        "중복 순열 상태를 제거해 O(N!) → O(N · 2^N)으로 점근적 개선",
-        "N이 15~18 수준으로 커져도 팩토리얼 폭발 없이 확장 가능",
-        "실측상 Python에서 DFS 대비 26.9배(0.155 ms vs 4.173 ms), Java에서 2.17배 빠름",
+        "중복 순열 제거: O(N!) → O(N·2^N) 점근적 개선 및 2,048 전이로 축소",
+        "확장성 확보: N=15~18까지 팩토리얼 폭발 없이 확장 가능",
+        "최고 실측: Python DFS 대비 26.9배(0.155 ms), Java 2.17배(0.060 ms) 가속",
       ],
       cons: [
-        "N > 20 이상이면 2^N 공간 한계에 도달(단, 해당 규모면 피로도 범위 기반 DP 고려)",
+        "지수 공간 한계: N > 20 이상에서는 2^N 테이블 대신 피로도·정렬 기반 DP 필요",
       ],
       snippetLang: "java",
       snippetCode: `int[] dp = new int[1 << n];
@@ -491,8 +661,8 @@ public class Solution {
         "정리하면 `reqA - costA ≥ reqB - costB` 순서(남는 여유분이 큰 순)로 먼저 고려하는 것이 최적(Exchange Argument)! 이후 0-1 Knapsack DP로 O(N · K) 또는 O(N²)에 해결 가능",
       ],
       answerScript:
-        "N=1,000이라면 먼저 Exchange Argument로 최적 상대 순서를 유도할 수 있습니다. 어떤 부분집합을 깨기로 결정했다면, 두 던전 A, B를 놓을 때 `req - cost`가 큰 던전을 앞에 배치하는 편이 두 던전을 모두 깰 수 있는 초기 피로도 요구량을 항상 최소화합니다. 따라서 전체 던전을 `(req - cost)` 내림차순으로 정렬한 뒤, 남은 피로도 또는 탐험 개수를 상태로 두는 0-1 Knapsack DP를 돌리면 O(N · k) 또는 O(N²)에 정확히 최적해를 구할 수 있습니다.",
-      tradeoffNote: "이 Exchange Argument는 0-1 Knapsack과 스케줄링이 결합된 시니어 면접 단골 심화 주제입니다.",
+        "Exchange Argument로 두 던전 A, B의 순서를 비교하면 (req - cost)가 큰 던전을 앞에 둘수록 필요한 초기 피로도가 최소화됩니다. 전체를 (req - cost) 내림차순 정렬한 뒤 0-1 Knapsack DP를 돌리면 O(N · k) 또는 O(N²)에 N=1,000도 최적해를 구할 수 있습니다.",
+      tradeoffNote: "Exchange Argument와 0-1 Knapsack의 결합은 N 규모 확장 시 표준 해법입니다.",
     },
     {
       id: "fu-2-dp-mask-order",
@@ -505,8 +675,8 @@ public class Solution {
         "따라서 작은 `mask`부터 오름차순으로 순회하면 모든 선행 상태가 이미 계산 완료된 상태에서 전이됨",
       ],
       answerScript:
-        "아직 방문하지 않은 던전 `i`의 비트를 켜면 `nxt = mask | (1 << i) = mask + 2^i > mask`가 항상 성립합니다. 즉 정수 크기 순서 자체가 부분집합 포함 관계의 완벽한 위상 순서(Topological Order)이므로, `0`부터 `(1 << N) - 1`까지 단순 오름차순 루프만으로 전이 누락 없이 DP가 완성됩니다.",
-      tradeoffNote: "만약 방문 해제(되돌아가기) 같은 역방향 전이가 있다면 단순 오름차순은 깨지고 BFS/다익스트라가 필요해집니다.",
+        "미방문 던전 i의 비트를 켜면 nxt = mask | (1 << i) = mask + 2^i > mask가 항상 성립합니다. 정수 크기 자체가 부분집합 포함 관계의 완벽한 위상 순서이므로 0부터 (1 << N) - 1까지 오름차순 순회만으로 전이 누락 없이 DP가 완성됩니다.",
+      tradeoffNote: "방문 해제 같은 역방향 전이가 없을 때만 정수 단조성이 보장됩니다.",
     },
     {
       id: "fu-3-early-exit-and-pruning",
@@ -520,8 +690,8 @@ public class Solution {
         "던전을 `(req - cost)` 내림차순으로 정렬해 두면 유리한 경로를 먼저 방문해 `best`를 초기에 높게 끌어올려 가지치기 효율 극대화",
       ],
       answerScript:
-        "첫째로 `best == N`에 도달하면 이론상 최대치를 달성한 것이므로 즉시 탐색을 중단합니다. 둘째로 현재 남은 피로도 `cur`에서 남은 미방문 던전 중 `req <= cur`인 개수 `avail`을 세었을 때 `count + avail <= best`이면 이 분기에서는 절대 기존 최적해를 넘을 수 없으므로 재귀를 컷합니다. 여기에 `(req - cost)` 내림차순 정렬을 곁들이면 초기 단계부터 큰 `best`를 확보해 방문 노드 수를 극적으로 줄일 수 있습니다.",
-      tradeoffNote: "입력이 적대적일 때는 최악 분기가 여전히 클 수 있으므로 N ≤ 20 이내에서 Branch & Bound가 유효합니다.",
+        "best == N 도달 시 즉시 전체 재귀를 종료하고, 남은 미방문 던전 중 입장 가능한 개수 avail에 대해 count + avail <= best이면 해당 분기를 컷합니다. 여기에 (req - cost) 내림차순 정렬을 더하면 초기에 높은 best를 확보해 탐색 노드를 대폭 줄일 수 있습니다.",
+      tradeoffNote: "적대적 입력에서는 최악 분기가 남으므로 N ≤ 20 이내에서 Branch & Bound가 유효합니다.",
     },
   ],
 };

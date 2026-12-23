@@ -53,6 +53,173 @@ export const HASH_UNFINISHED_RUNNER_DETAIL: AlgorithmProblemDetail = {
     ],
     summary:
       "참가자 이름 배열과 완주자 이름 배열이 주어집니다. 완주자 배열은 참가자 배열보다 정확히 길이가 1 짧으며, 동명이인이 존재할 수 있습니다. 참가자 중 완주하지 못한 단 1명의 이름을 찾아 반환하세요. (원문 복제 대신 엔지니어링 스펙으로 재구성했으며, 정확한 조건은 하단 프로그래머스 원문 링크를 참고하세요.)",
+    specSummary: {
+      goal: "동명이인을 포함해 완주하지 못한 단 1명의 이름을 반환",
+      input: "participant (길이 N), completion (길이 N − 1) 문자열 배열",
+      output: "1:1 소거 후 남는 유일한 선수 이름 string 1건",
+      keyConstraints: [
+        "N ≤ 100,000",
+        "동명이인 허용",
+        "미완주자 정확히 1명",
+        "이름 1~20자 소문자",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 100,000",
+      budget: "약 10⁷ ~ 10⁸ 연산 이내",
+      targetComplexity: "O(N) ~ O(N log N)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "N=1 최소 입력",
+        sampleInput: '["solo"] / []',
+        handling: "completion 루프 0회 수행 후 participant[0] 즉시 반환",
+      },
+      {
+        caseName: "동명이인 2명 이상",
+        sampleInput: '["mislav","stanko","mislav","ana"] / ["stanko","ana","mislav"]',
+        handling: "Set 단독 사용 금지 · 빈도(count) 가감산으로 2 → 1 잔여 검출",
+      },
+      {
+        caseName: "이름 모두 동일",
+        sampleInput: '["alpha" × 5] / ["alpha" × 4]',
+        handling: "count 5 → 1 유지로 유일한 양수 키 \"alpha\" 반환",
+      },
+      {
+        caseName: "정렬 후 맨 끝 미완주자",
+        sampleInput: 'prefix N−1건 일치, 마지막 "zzzz..."',
+        handling: "비교 루프 종료 후 participant[N − 1] 반환 누락 주의",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: '가산 1/4 · p = "mislav"',
+        arrayTitle: "participant (가산 +1 순회)",
+        items: [
+          { value: "mislav", state: "active" },
+          { value: "stanko", state: "idle" },
+          { value: "mislav", state: "idle" },
+          { value: "ana", state: "idle" },
+        ],
+        mapState: [{ key: "mislav", count: 1, delta: "inc" }],
+        note: '신규 키 "mislav" 삽입 → 카운트 0 → 1 (+1)',
+      },
+      {
+        step: 2,
+        label: '가산 2/4 · p = "stanko"',
+        arrayTitle: "participant (가산 +1 순회)",
+        items: [
+          { value: "mislav", state: "done" },
+          { value: "stanko", state: "active" },
+          { value: "mislav", state: "idle" },
+          { value: "ana", state: "idle" },
+        ],
+        mapState: [
+          { key: "mislav", count: 1 },
+          { key: "stanko", count: 1, delta: "inc" },
+        ],
+        note: '신규 키 "stanko" 삽입 → 카운트 0 → 1 (+1)',
+      },
+      {
+        step: 3,
+        label: '가산 3/4 · p = "mislav" (동명이인)',
+        arrayTitle: "participant (가산 +1 순회)",
+        items: [
+          { value: "mislav", state: "done" },
+          { value: "stanko", state: "done" },
+          { value: "mislav", state: "active" },
+          { value: "ana", state: "idle" },
+        ],
+        mapState: [
+          { key: "mislav", count: 2, delta: "inc" },
+          { key: "stanko", count: 1 },
+        ],
+        note: '동명이인 감지 → "mislav" 카운트 1 → 2 (+1 누적)',
+      },
+      {
+        step: 4,
+        label: '가산 4/4 · p = "ana"',
+        arrayTitle: "participant (가산 +1 순회)",
+        items: [
+          { value: "mislav", state: "done" },
+          { value: "stanko", state: "done" },
+          { value: "mislav", state: "done" },
+          { value: "ana", state: "active" },
+        ],
+        mapState: [
+          { key: "mislav", count: 2 },
+          { key: "stanko", count: 1 },
+          { key: "ana", count: 1, delta: "inc" },
+        ],
+        note: '신규 키 "ana" 삽입 → 참가자 배열 순회 종료',
+      },
+      {
+        step: 5,
+        label: '감산 1/3 · c = "stanko"',
+        arrayTitle: "completion (감산 -1 순회)",
+        items: [
+          { value: "stanko", state: "active" },
+          { value: "ana", state: "idle" },
+          { value: "mislav", state: "idle" },
+        ],
+        mapState: [
+          { key: "mislav", count: 2 },
+          { key: "stanko", count: 0, delta: "zero" },
+          { key: "ana", count: 1 },
+        ],
+        note: '"stanko" 완주 처리 (-1) → 카운트 0 소거 완료',
+      },
+      {
+        step: 6,
+        label: '감산 2/3 · c = "ana"',
+        arrayTitle: "completion (감산 -1 순회)",
+        items: [
+          { value: "stanko", state: "done" },
+          { value: "ana", state: "active" },
+          { value: "mislav", state: "idle" },
+        ],
+        mapState: [
+          { key: "mislav", count: 2 },
+          { key: "stanko", count: 0, delta: "zero" },
+          { key: "ana", count: 0, delta: "zero" },
+        ],
+        note: '"ana" 완주 처리 (-1) → 카운트 0 소거 완료',
+      },
+      {
+        step: 7,
+        label: '감산 3/3 · c = "mislav"',
+        arrayTitle: "completion (감산 -1 순회)",
+        items: [
+          { value: "stanko", state: "done" },
+          { value: "ana", state: "done" },
+          { value: "mislav", state: "active" },
+        ],
+        mapState: [
+          { key: "mislav", count: 1, delta: "dec" },
+          { key: "stanko", count: 0, delta: "zero" },
+          { key: "ana", count: 0, delta: "zero" },
+        ],
+        note: '동명이인 1명만 완주 (-1) → "mislav" 카운트 2 → 1 잔존',
+      },
+      {
+        step: 8,
+        label: "결과 스캔 · 미완주자 검출",
+        arrayTitle: "최종 검출 결과 (entry.value > 0)",
+        items: [
+          { value: "mislav", state: "missing" },
+          { value: "stanko", state: "done" },
+          { value: "mislav", state: "done" },
+          { value: "ana", state: "done" },
+        ],
+        mapState: [
+          { key: "mislav", count: 1, delta: "remain" },
+          { key: "stanko", count: 0, delta: "zero" },
+          { key: "ana", count: 0, delta: "zero" },
+        ],
+        note: '유일한 양수 키 "mislav" (count = 1) 발견 → 즉시 반환',
+      },
+    ],
     signature: {
       java: "String solve(String[] participant, String[] completion)",
       python: "def solve(participant: list[str], completion: list[str]) -> str:",
@@ -133,13 +300,27 @@ export const HASH_UNFINISHED_RUNNER_DETAIL: AlgorithmProblemDetail = {
         "각 참가자마다 completion 배열을 처음부터 훑어 아직 매칭되지 않은 동일 이름을 visited 배열로 소거합니다. 가장 직관적으로 문제 정의를 옮긴 기준선(Baseline)입니다.",
       interviewScript:
         "먼저 문제 정의를 그대로 옮기면 참가자마다 완주자 배열을 순회하며 visited 배열로 중복 매칭을 막는 O(N²) 풀이가 가능합니다. 다만 N이 최대 100,000이므로 최악 약 10¹⁰번의 문자열 비교가 발생해 시간 초과가 납니다. 이 병목인 '선형 탐색'을 없애기 위해 정렬 또는 해시 맵으로 전환하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N=100,000에서 최악 약 10¹⁰회 문자열 비교가 발생해 시간 초과 확정.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "매번 완주자 배열을 훑는 선형 탐색 병목을 정렬 또는 해시 맵으로 제거.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N²·L) (L≤20)이라 제출 불가 · 엣지 검증용 기준선(Oracle)으로만 사용.",
+        },
+      ],
       pros: [
-        "문제 요구사항(1:1 소거 및 동명이인 처리)을 가장 직관적으로 표현",
-        "별도의 자료구조 지식 없이도 엣지 케이스 검증용 기준선(Oracle)으로 활용 가능",
+        "직관적 구현: 1:1 소거와 동명이인 처리를 가장 단순하게 표현",
+        "검증 기준선: 자료구조 없이 엣지 케이스 Oracle로 활용 가능",
       ],
       cons: [
-        "N = 100,000 최악 케이스에서 약 5×10⁹~10¹⁰회 비교로 즉시 시간 초과",
-        "문자열 길이 L(최대 20)까지 곱해져 캐시 효율도 급격히 저하",
+        "시간 초과 확정: N=100,000 최악 약 5×10⁹~10¹⁰회 비교",
+        "캐시 효율 저하: 문자열 길이 L(최대 20)까지 곱해져 비교 비용 누적",
       ],
       snippetLang: "java",
       snippetCode: `// Baseline (N=100,000에서 시간 초과 - 사고 전개 설명용)
@@ -167,13 +348,27 @@ for (String p : participant) {
         "두 배열을 사전순으로 정렬하면 같은 이름(동명이인 포함)이 동일한 인덱스 구간에 나란히 놓입니다. 앞에서부터 비교하다 처음 달라지는 지점의 participant[i], 모두 같다면 마지막 원소가 미완주자입니다.",
       interviewScript:
         "선형 탐색 병목을 줄이기 위한 1차 대안으로 두 배열을 정렬한 뒤 인덱스별로 1:1 비교하겠습니다. 추가 HashMap 메모리를 거의 쓰지 않는 장점이 있고 시간복잡도도 O(N log N)으로 내려갑니다. 단, 원본 배열을 in-place로 변경하고 문자열 전체 비교가 N log N번 반복된다는 점이 아쉽습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "원본 배열을 in-place 변형하고 문자열 전체 비교가 반복됨.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "사전순 정렬로 동명이인까지 같은 인덱스에 맞춰 첫 불일치만 검출.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N·L)로 10⁵ 입력 통과 · HashMap 버킷 할당 부담 최소화.",
+        },
+      ],
       pros: [
-        "추가 해시 테이블 할당 없이(특히 원시 정렬 기준) 비교적 작은 보조 메모리로 동작",
-        "구현이 짧고, 정렬 완료 후 첫 불일치에서 즉시 종료 가능",
+        "낮은 추가 공간: 해시 테이블 할당 없이 작은 보조 메모리로 동작",
+        "빠른 조기 종료: 정렬 완료 후 첫 불일치 인덱스에서 즉시 반환",
       ],
       cons: [
-        "Arrays.sort / list.sort가 호출자 입력 배열의 순서를 변경(부수효과)",
-        "Java TimSort/Python Timsort 특성상 최악의 경우(정렬상 맨 끝 미완주자) O(N log N) 비교를 끝까지 수행",
+        "원본 배열 변형: Arrays.sort / list.sort의 in-place 부수효과",
+        "최악 비교 비용: 맨 끝 미완주자면 TimSort O(N log N) 끝까지 수행",
       ],
       snippetLang: "java",
       snippetCode: `Arrays.sort(participant);
@@ -196,14 +391,28 @@ return participant[participant.length - 1];`,
         "참가자 이름을 키로 등장 횟수를 +1 누적(merge 또는 getOrDefault)하고, 완주자 이름을 순회하며 -1 감산합니다. 최종적으로 값이 0보다 큰 유일한 키가 미완주자입니다. 모든 입력을 최소 1회는 읽어야 하는 Ω(N) 하한에 평균적으로 도달합니다.",
       interviewScript:
         "추가 O(N) 메모리가 허용된다면 HashMap으로 이름별 빈도를 집계해 평균 O(N)에 해결할 수 있습니다. Java에서는 participant 길이를 기준으로 load factor 0.75를 반영한 초기 용량을 지정해 리해싱을 방지하고, merge(name, 1, Integer::sum)으로 가산 후 -1 감산해 값이 양수인 키를 반환하겠습니다. 동명이인은 카운트가 2 이상으로 저장되어 정확히 소거됩니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "고유 키 수 U만큼 O(U) 추가 메모리와 이론상 해시 충돌 위험 존재.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "참가자 +1, 완주자 −1 빈도 집계로 동명이인(2→1)까지 정확히 소거.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "하한 Ω(N)에 평균 O(N·L) 도달 · 초기 용량 선할당으로 리해싱 제거.",
+        },
+      ],
       pros: [
-        "평균 O(N)으로 이론적 시간 하한 Ω(N)에 도달(실측상 정렬 대비 Java 8.23x, Python 4.05x 빠름)",
-        "원본 입력 배열(participant, completion)을 전혀 변형하지 않는 순수 함수",
-        "미완주자가 K명으로 늘어나도 마지막 스캔 조건만 바꾸면 그대로 확장 가능",
+        "이론적 하한 도달: 평균 O(N) · 정렬 대비 Java 8.23x, Python 4.05x 빠름",
+        "순수 함수 보장: 원본 participant / completion 배열 미변형",
+        "유연한 확장성: 미완주자 K명 조건에도 최종 스캔만 바꾸면 적용",
       ],
       cons: [
-        "고유 이름 수 U에 비례하는 추가 메모리 O(U) 필요",
-        "이론상 최악 해시 충돌 시 O(N²) 위험(Java 8+ HashMap은 버킷당 트리화로 O(N log N) 완화)",
+        "추가 메모리 사용: 고유 이름 수 U에 비례하는 O(U) 공간 필요",
+        "해시 충돌 위험: 최악 O(N²)이나 Java 8+ 트리화로 O(N log N) 완화",
       ],
       snippetLang: "java",
       snippetCode: `// getOrDefault 기반 동일 의미 패턴
@@ -523,13 +732,14 @@ def solve_counter(participant: list[str], completion: list[str]) -> str:
         "추가로 O(N) 크기의 HashMap을 할당할 메모리가 없다면 어떻게 전환하시겠습니까? 그 대가로 무엇을 포기해야 하나요?",
       intent: "시간-공간 트레이드오프를 명확히 인지하고, 부수효과(원본 변형)와 안정성을 함께 설명하는지 확인",
       keyPoints: [
-        "Approach 2인 in-place 정렬(Arrays.sort / list.sort) + 인덱스 순차 비교로 전환해 해시 테이블 할당을 제거",
-        "시간복잡도가 평균 O(N) → O(N log N)으로 상승하고, 입력 배열 원본 순서가 변형됨(불변성이 필요하면 복사본 생성으로 다시 O(N) 공간 발생)",
-        "참고: 이름이 정수 ID나 바이트 스트림으로 고정된 특수 조건이라면 XOR 누적으로 O(1) 공간 · O(N) 시간이 가능하지만, 임의 길이 문자열에서는 인코딩·버퍼 비용 때문에 실효성이 낮음을 구분해 설명",
+        "in-place 정렬 전환: Arrays.sort / list.sort + 순차 비교로 해시 테이블 할당 제거",
+        "시간·부수효과 대가: 평균 O(N) → O(N log N) 상승, 원본 배열 변형(복사 시 다시 O(N) 공간)",
+        "고정 폭 정수 ID 예외: 단 1명 차이라면 XOR 누적으로 O(N) 시간 · O(1) 공간 가능(문자열엔 비실용)",
       ],
       answerScript:
-        "가장 먼저 in-place 정렬 후 선형 스캔으로 전환합니다. 추가 O(N) 해시 버킷과 엔트리 객체 할당을 없앨 수 있는 대신, 시간복잡도가 O(N log N)으로 오르고 원본 배열이 변형되는 트레이드오프가 있습니다. 만약 호출자가 원본 순서를 보존해야 한다면 결국 방어적 복사 비용이 들기 때문에, 정렬 전에 불변성 요구사항부터 확인하겠습니다. 덧붙여 단 1명 차이이고 값이 고정 폭 정수 ID라면 XOR 누적만으로 O(N) 시간 · O(1) 공간도 가능합니다.",
-      tradeoffNote: "Java Arrays.sort(Object[])는 TimSort 구현상 부분 run 병합용 임시 버퍼를 사용할 수 있어 엄밀히 O(1)이 아닌 O(N) 최악 보조 공간 가능성까지 덧붙이면 시니어 수준 답변이 됩니다.",
+        "in-place 정렬 후 선형 스캔으로 전환해 O(N) 해시 버킷 할당을 제거합니다. 대가는 시간복잡도 O(N log N) 상승과 원본 배열 변형입니다. 불변성이 필요하면 방어적 복사 비용이 들므로 사전 확인이 필수이며, 고정 폭 정수 ID라면 XOR 누적으로 O(1) 공간도 가능합니다.",
+      tradeoffNote:
+        "Java Arrays.sort(Object[])는 TimSort 병합용 임시 버퍼를 쓸 수 있어 최악 O(N) 보조 공간 가능성까지 짚으면 완성도가 높습니다.",
     },
     {
       id: "fu-2-hash-collision",
@@ -538,13 +748,14 @@ def solve_counter(participant: list[str], completion: list[str]) -> str:
         "HashMap은 정말 항상 O(N)인가요? 의도적인 해시 충돌 입력이 들어오면 어떻게 되고, Java는 이를 어떻게 방어하나요?",
       intent: "자료구조 내부 동작(버킷 체이닝, Treeify, 문자열 해시 함수)에 대한 실무 이해도 평가",
       keyPoints: [
-        "모든 키가 동일 버킷으로 몰리는 해시 충돌(Hash Flooding) 시 단순 체이닝은 탐색·삽입이 O(N), 전체 N건 처리 시 O(N²)로 퇴화",
-        "Java 8+ HashMap은 버킷 노드 수가 TREEIFY_THRESHOLD(8) 이상이고 전체 테이블 용량이 MIN_TREEIFY_CAPACITY(64) 이상이면 해당 버킷을 Red-Black Tree(TreeNode)로 전환해 단일 버킷 최악 비용을 O(log N), 전체를 O(N log N)으로 제한",
-        "String.hashCode()는 31 곱셈 다항 롤링 해시(결정론적)이므로 같은 해시 충돌 쌍(\"Aa\", \"BB\")을 반복 조합해 충돌 입력 생성 가능 → 보안 경계에서는 랜덤 시드 해시(Python PYTHONHASHSEED / SipHash) 또는 입력 길이·횟수 제한이 필요",
+        "Hash Flooding 퇴화: 단일 버킷 집중 시 체이닝 탐색이 O(N), 전체 O(N²)로 악화",
+        "Java 8+ Treeify: 버킷 8개 이상(TREEIFY_THRESHOLD=8) & 용량 64 이상(MIN_TREEIFY_CAPACITY=64) 시 Red-Black Tree 전환 → O(N log N)",
+        "결정론적 해시 한계: String.hashCode() (31 배수)는 (\"Aa\",\"BB\") 충돌 조합 가능 → SipHash / PYTHONHASHSEED · 레이트 리밋 필요",
       ],
       answerScript:
-        "HashMap은 평균 O(1)이지만, 모든 키가 같은 버킷에 몰리면 체이닝 길이가 N이 되어 전체가 O(N²)로 무너질 수 있습니다. Java 8 이후 HashMap은 한 버킷에 8개 이상이 쌓이고 테이블 용량이 64 이상이면 연결 리스트를 Red-Black Tree로 전환해 최악을 O(N log N)으로 방어합니다. 다만 String.hashCode()는 결정론적 31 배수 해시라 외부 입력 기반 서비스에서는 충돌 공격이 가능하므로, Python의 SipHash(랜덤 시드)처럼 예측 불가능한 해시나 요청 레이트 리밋을 함께 고려해야 합니다.",
-      tradeoffNote: "트리 노드는 일반 Node보다 메모리 오버헤드가 크고, 버킷 크기가 6(UNTREEIFY_THRESHOLD) 이하로 줄어들면 다시 연결 리스트로 되돌아갑니다.",
+        "모든 키가 한 버킷에 몰리면 체이닝 길이가 N이 되어 O(N²)로 퇴화합니다. Java 8+ HashMap은 버킷 8개·용량 64 이상에서 Red-Black Tree로 전환해 최악을 O(N log N)으로 방어합니다. 다만 String.hashCode()는 결정론적이라 외부 입력은 랜덤 시드 해시(SipHash)와 요청 제한을 병행합니다.",
+      tradeoffNote:
+        "TreeNode는 일반 Node보다 메모리 오버헤드가 크며, 버킷 크기가 6(UNTREEIFY_THRESHOLD) 이하로 줄면 연결 리스트로 복귀합니다.",
     },
     {
       id: "fu-3-k-non-completers",
@@ -553,13 +764,14 @@ def solve_counter(participant: list[str], completion: list[str]) -> str:
         "조건이 바뀌어 미완주자가 K명이고, 동명이인 중 여러 명이 완주하지 못했다면 중복된 횟수까지 모두 반환하도록 어떻게 수정하겠습니까?",
       intent: "설계한 빈도 카운팅 추상화가 요구사항 변경에 유연하게 확장되는지 검증",
       keyPoints: [
-        "Approach 3(HashMap 빈도 카운팅)은 핵심 가감산 로직을 한 줄도 바꾸지 않고 확장 가능",
-        "마지막 스캔에서 첫 양수 키를 반환하는 대신, entry.getValue() > 0인 동안 해당 키를 count번 결과 리스트에 추가",
-        "결과 정렬 순서 요구사항이 추가되면 반환 리스트만 O(K log K) 정렬(단 K가 작으면 전체 정렬보다 훨씬 유리)",
+        "핵심 로직 재사용: HashMap 가감산 코드는 수정 없이 그대로 유지",
+        "양수 엔트리 전체 수집: entry.getValue() > 0인 키를 count번 결과 리스트에 추가",
+        "부분 정렬 최적화: 사전순 조건 추가 시 결과 K건만 O(K log K) 정렬",
       ],
       answerScript:
-        "HashMap 빈도 카운팅 구조는 그대로 유지됩니다. 가산·감산이 끝난 뒤 값이 0보다 큰 첫 키에서 return하는 대신, 값이 양수인 모든 엔트리에 대해 value 횟수만큼 이름을 결과 리스트에 append하면 됩니다. 전체 시간복잡도는 여전히 평균 O(N)이고, 만약 사전순 출력 조건이 붙는다면 결과 K건만 O(K log K)로 정렬하면 되므로 전체 입력을 정렬하는 것보다 효율적입니다.",
-      tradeoffNote: "정렬 기반(Approach 2)은 투 포인터로 불일치 시 participant 포인터만 전진시켜야 하며, 인덱스 오프셋 관리 실수가 잦아져 확장성 면에서 HashMap이 훨씬 안전합니다.",
+        "HashMap 가감산 구조는 그대로 둡니다. 마지막 스캔에서 즉시 return하는 대신 값이 양수인 모든 키를 count만큼 리스트에 추가하면 평균 O(N)이 유지됩니다. 사전순 출력이 필요해도 결과 K건만 O(K log K) 정렬하면 전체 정렬보다 유리합니다.",
+      tradeoffNote:
+        "정렬 기반(Approach 2)은 투 포인터 불일치 시 오프셋 관리 실수가 잦아 확장성은 HashMap이 훨씬 안전합니다.",
     },
     {
       id: "fu-4-external-memory",
@@ -568,13 +780,14 @@ def solve_counter(participant: list[str], completion: list[str]) -> str:
         "참가자가 1억 건(수 GB 이상)이라 단일 머신 메모리에 배열도, HashMap도 올릴 수 없다면 어떻게 처리하시겠습니까?",
       intent: "알고리즘을 분산/외부 메모리(External Memory) 백엔드 아키텍처로 연결하는 시야 확인",
       keyPoints: [
-        "방법 A — 해시 파티셔닝(Partitioned Hash Join/Count): 동일 해시 함수 hash(name) % M으로 participant/completion을 M개 디스크 버킷 파일로 분할 → 같은 이름은 반드시 같은 버킷에 모이므로 버킷별 메모리 HashMap 집계 수행",
-        "방법 B — 외부 병합 정렬(External Merge Sort): 메모리 청크 단위로 정렬한 run 파일들을 생성한 뒤 k-way merge로 스트리밍 비교",
-        "운영 관점 체크: 특정 인기 이름(핫 키/스큐) 때문에 한 버킷이 메모리를 초과하면 2차 해시 파티셔닝(Salting) 또는 외부 정렬로 폴백",
+        "해시 파티셔닝: hash(name) % M으로 M개 디스크 버킷 분할 후 버킷별 HashMap 집계",
+        "외부 병합 정렬: 청크별 정렬 run 생성 후 k-way merge로 스트리밍 비교",
+        "핫 키(스큐) 대응: 버킷 초과 시 2차 해시 파티셔닝(Salting) 또는 외부 정렬 폴백",
       ],
       answerScript:
-        "단일 메모리에 올릴 수 없다면 디스크 기반 분할 정복으로 접근하겠습니다. 우선 동일한 해시 함수로 두 파일을 M개 파티션 파일로 나누는 해시 파티셔닝을 쓰면, 동명이인까지 같은 파티션에 모이므로 각 파티션만 메모리에 올려 O(N) 빈도 카운팅을 수행할 수 있습니다. 만약 특정 이름이 비정상적으로 많아 파티션 스큐가 발생한다면 2차 파티셔닝이나 청크 정렬 후 k-way merge를 쓰는 외부 정렬(External Merge Sort)로 전환하고, 실제 분산 환경이라면 MapReduce/Spark shuffle 모델과 동일하게 키 기준 리듀스 집계를 적용하겠습니다.",
-      tradeoffNote: "해시 파티셔닝은 평균 I/O 패스(분할 1회 + 집계 1회)가 적어 빠르지만 스큐에 취약하고, 외부 병합 정렬은 최악 메모리 상한 예측이 안정적입니다.",
+        "디스크 기반 분할 정복을 적용합니다. 동일 hash(name) % M으로 두 파일을 M개 파티션으로 나누면 동명이인까지 같은 버킷에 모여 메모리 내 O(N) 집계가 가능합니다. 스큐가 심하면 Salting 재분할이나 External Merge Sort(k-way merge)로 전환하며, 분산 환경은 Spark shuffle과 동일 구조입니다.",
+      tradeoffNote:
+        "해시 파티셔닝은 I/O 패스가 적어 빠르지만 스큐에 취약하고, 외부 병합 정렬은 메모리 상한 예측이 안정적입니다.",
     },
   ],
 };

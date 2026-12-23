@@ -43,6 +43,168 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "덧셈·뺄셈 식에 괄호를 쳐서 얻을 수 있는 최댓값을 구간 DP(max/min 쌍)와 O(N) 역방향 부호전환 DP로 해결하는 문제입니다.",
+    specSummary: {
+      goal: "덧셈·뺄셈 수식에 괄호를 자유롭게 추가해 만들 수 있는 연산 결과 최댓값 반환",
+      input: '숫자와 "+"/"-"가 번갈아 담긴 홀수 길이 문자열 배열 arr (길이 ≤ 201)',
+      output: "괄호 배치로 얻을 수 있는 최댓값 int (음수 허용)",
+      keyConstraints: [
+        "피연산자 N ≤ 101",
+        "숫자 1~1,000 자연수",
+        "음수 결과 허용 (-INF 초기화)",
+        "뺄셈 부호 반전 추적",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 101 (배열 길이 ≤ 201)",
+      budget: "Catalan 불가 · 101³/6 ≈ 1.7×10⁵ 연산",
+      targetComplexity: "O(N³) (구간 DP) → O(N) (역방향 DP)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "음수 최댓값 경계",
+        sampleInput: '["10", "-", "25"]',
+        handling: "maxDp 초기값을 0이 아닌 -INF로 설정해 -15 보존",
+      },
+      {
+        caseName: "연속 뺄셈 이중 부정",
+        sampleInput: '["1","-","10","-","10","-","10"]',
+        handling: "1 - (10 - (10 + 10)) = 11처럼 minDp 동시 추적 필수",
+      },
+      {
+        caseName: "전부 덧셈 (결합불변)",
+        sampleInput: '["3","+","7","+","11"]',
+        handling: "괄호 배치와 무관하게 전체 합 21 반환",
+      },
+      {
+        caseName: "O(N) 3분기 전이 주의",
+        sampleInput: "-10 - 10 형태 음수 tail",
+        handling: "-(num+sum)+minVal 분기 포함해 5,000건 무작위 검증 일치",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "len=1 · 단일 숫자 기저 초기화",
+        arrayTitle: 'arr = ["1", "-", "3", "+", "5", "-", "8"]',
+        items: [
+          { value: "1", state: "active" },
+          { value: "-", state: "idle" },
+          { value: "3", state: "active" },
+          { value: "+", state: "idle" },
+          { value: "5", state: "active" },
+          { value: "-", state: "idle" },
+          { value: "8", state: "active" },
+        ],
+        mapState: [
+          { key: "dp[0][0]", count: 1 },
+          { key: "dp[1][1]", count: 3 },
+          { key: "dp[2][2]", count: 5 },
+          { key: "dp[3][3]", count: 8 },
+        ],
+        note: "피연산자 4개 구간 [i, i]의 maxDp = minDp = nums[i] 초기화",
+      },
+      {
+        step: 2,
+        label: "len=2 · 인접 2항 구간 계산",
+        arrayTitle: 'arr = ["1", "-", "3", "+", "5", "-", "8"]',
+        items: [
+          { value: "1", state: "active" },
+          { value: "-", state: "active" },
+          { value: "3", state: "active" },
+          { value: "+", state: "idle" },
+          { value: "5", state: "idle" },
+          { value: "-", state: "idle" },
+          { value: "8", state: "idle" },
+        ],
+        mapState: [
+          { key: "[0,1] (1-3)", count: -2 },
+          { key: "[1,2] (3+5)", count: 8 },
+          { key: "[2,3] (5-8)", count: -3 },
+        ],
+        note: "길이 2 구간은 분할점이 1개뿐이므로 max == min 확정",
+      },
+      {
+        step: 3,
+        label: "len=3 · 구간 [0, 2] (1 - 3 + 5)",
+        arrayTitle: 'arr = ["1", "-", "3", "+", "5", "-", "8"]',
+        items: [
+          { value: "1", state: "active" },
+          { value: "-", state: "active" },
+          { value: "3", state: "active" },
+          { value: "+", state: "active" },
+          { value: "5", state: "active" },
+          { value: "-", state: "idle" },
+          { value: "8", state: "idle" },
+        ],
+        mapState: [
+          { key: "k=0: 1-(3+5)", count: -7, delta: "dec" },
+          { key: "k=1: (1-3)+5", count: 3, delta: "inc" },
+          { key: "max[0][2]", count: 3 },
+          { key: "min[0][2]", count: -7 },
+        ],
+        note: "분할점 k=0(-7)과 k=1(3) 비교 → max[0][2]=3, min[0][2]=-7",
+      },
+      {
+        step: 4,
+        label: "len=3 · 구간 [1, 3] (3 + 5 - 8)",
+        arrayTitle: 'arr = ["1", "-", "3", "+", "5", "-", "8"]',
+        items: [
+          { value: "1", state: "done" },
+          { value: "-", state: "done" },
+          { value: "3", state: "active" },
+          { value: "+", state: "active" },
+          { value: "5", state: "active" },
+          { value: "-", state: "active" },
+          { value: "8", state: "active" },
+        ],
+        mapState: [
+          { key: "k=1: 3+(5-8)", count: 0 },
+          { key: "k=2: (3+5)-8", count: 0 },
+          { key: "max[1][3]", count: 0, delta: "zero" },
+          { key: "min[1][3]", count: 0, delta: "zero" },
+        ],
+        note: "두 분할 모두 0 → 구간 [1, 3]의 최솟값 0 확보",
+      },
+      {
+        step: 5,
+        label: "len=4 · 전체 [0, 3] 분할 k=0..2 비교",
+        arrayTitle: 'arr = ["1", "-", "3", "+", "5", "-", "8"]',
+        items: [
+          { value: "1", state: "active" },
+          { value: "-", state: "active" },
+          { value: "3", state: "active" },
+          { value: "+", state: "active" },
+          { value: "5", state: "active" },
+          { value: "-", state: "active" },
+          { value: "8", state: "active" },
+        ],
+        mapState: [
+          { key: "k=0: 1-min[1][3]", count: 1, delta: "inc" },
+          { key: "k=1: -2+(-3)", count: -5, delta: "dec" },
+          { key: "k=2: max[0][2]-8", count: -5, delta: "dec" },
+        ],
+        note: "k=0에서 max[0][0] - min[1][3] = 1 - 0 = 1 최댓값 도출",
+      },
+      {
+        step: 6,
+        label: "결과 반환 · maxDp[0][3] = 1 확정",
+        arrayTitle: "최적 괄호 식: 1 - (3 + 5 - 8) = 1",
+        items: [
+          { value: "1", state: "done" },
+          { value: "-", state: "done" },
+          { value: "3", state: "done" },
+          { value: "+", state: "done" },
+          { value: "5", state: "done" },
+          { value: "-", state: "done" },
+          { value: "8", state: "done" },
+        ],
+        mapState: [
+          { key: "maxDp[0][3]", count: 1, delta: "remain" },
+          { key: "minDp[0][3]", count: -15 },
+        ],
+        note: "minDp 추적으로 뺄셈 뒤 최소화로 최종 최댓값 1 반환",
+      },
+    ],
     signature: {
       java: "int solve(String[] arr)",
       python: "def solve(arr: list[str]) -> int:",
@@ -108,8 +270,22 @@ export const problem: AlgorithmProblemDetail = {
         "구간 `[i, j]` 내 모든 연산자 `k`를 마지막 연산으로 두고 왼쪽·오른쪽 부분식의 min/max를 재귀 호출로 계산합니다.",
       interviewScript:
         "분할 정복 관점에서 마지막에 계산할 연산자 `k`를 고르면 왼쪽 `[i, k]`와 오른쪽 `[k+1, j]`가 독립적인 부분 문제로 나뉩니다. 다만 메모이제이션이 없으면 카탈란 수만큼 중복 호출이 폭발하므로 구간 DP 테이블 `maxDp[i][j]`, `minDp[i][j]`에 결과를 저장해야 합니다.",
-      pros: ["구간 분할 점화식의 원형을 직관적으로 도출"],
-      cons: ["N=101에서 지수 폭발로 시간 초과"],
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "동일 구간 (i, j)가 거듭 재호출되어 O(Catalan(N)) 지수 폭발로 N=101 시간 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "연산자 k를 분할점으로 두고 중복 부분 구간의 max/min을 DP 테이블에 메모.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(4^N/N^1.5)로 제출 불가 · 구간 분할 점화식 원형을 도출하는 출발점으로만 사용.",
+        },
+      ],
+      pros: ["점화식 원형 도출: 분할점 k 기준 구간 재귀 구조를 가장 직관적으로 표현"],
+      cons: ["지수 폭발 확정: 메모이제이션 없이는 N=101에서 즉시 시간 초과"],
       snippetLang: "python",
       snippetCode: `def solve_rec(i, j):
     if i == j: return (nums[i], nums[i])
@@ -126,11 +302,25 @@ export const problem: AlgorithmProblemDetail = {
         "구간 길이 `len = 2..N`, 시작점 `i`, 분할점 `k`를 순회하며 덧셈·뺄셈 부호 규칙에 따라 `maxDp[i][j]`와 `minDp[i][j]`를 동시에 채웁니다.",
       interviewScript:
         "코테 라이브코딩에서 가장 표준적이고 설명하기 좋은 구간 DP입니다. `A - B`의 최댓값은 `max(A) - min(B)`, 최솟값은 `min(A) - max(B)`가 되므로 두 테이블을 함께 관리해야 합니다. N ≤ 101이므로 루프 횟수는 약 101³/6 ≈ 17만 회로 매우 안정적으로 통과합니다.",
-      pros: [
-        "연산자에 곱셈(`*`)이 추가되어도 부호 조합 4가지(max*max, max*min, min*max, min*min)만 넣으면 즉시 확장 가능",
-        "누구나 직관적으로 정당성을 납득할 수 있는 구간 DP 정석",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "O(N³) 시간 · O(N²) 공간이라 N=10,000 이상 대규모 식에서는 시간·메모리 초과.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "모든 구간 [i, j]의 maxDp와 minDp를 함께 갱신해 뺄셈 부호 반전에 대응.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N³) ≈ 1.7×10⁵ 연산 · N=101 Java 0.562 ms, Python 17.64 ms 안정 통과.",
+        },
       ],
-      cons: ["O(N³) 시간 · O(N²) 공간으로 N=10,000 규모에는 부적합"],
+      pros: [
+        "연산 확장성: 곱셈(*)이 추가되어도 4가지 부호 조합만으로 즉시 확장 가능",
+        "표준 정석 구조: 면접관이 뺄셈 부호 반전 처리를 직관적으로 검증하기 좋음",
+      ],
+      cons: ["대규모 한계: O(N³) 시간·O(N²) 공간으로 N=10,000 규모에는 부적합"],
       snippetLang: "java",
       snippetCode: `for (int len = 2; len <= n; len++) {
     for (int i = 0; i <= n - len; i++) {
@@ -158,11 +348,25 @@ export const problem: AlgorithmProblemDetail = {
         "수식을 뒤에서 앞으로 읽으며 다음 `'-'` 전까지의 `+` 합 `sumVal`을 모으고, `'-'`를 만날 때마다 괄호 닫기 위치 3가지(`-(num+sum+tail)`, `-(num+sum)+tail`, `-num+sum+tail`)로 `minVal`과 `maxVal`을 O(1)에 전이합니다.",
       interviewScript:
         "만약 면접관께서 N을 10만 이상으로 키운다면 구간 DP O(N³)는 불가능합니다. 이때 덧셈과 뺄셈만 있다는 성질을 쓰면 뒤에서 앞으로 한 번만 훑어 O(N) 시간·O(1) 공간으로 풀 수 있습니다. `'-'` 뒤에 이어진 `+` 합 `sumVal`에 대해, 괄호를 `num` 바로 뒤에서 닫거나(`-num + sumVal + tail`), 다음 `'-'` 앞에서 닫거나(`-(num + sumVal) + tail`), 끝까지 열어두는(`-(num + sumVal + tail)`) 3가지 전이만으로 구간 DP와 100% 동일한 `min/max`를 유지합니다.",
-      pros: [
-        "O(N) 시간 · O(1) 공간 달성 (N=101 기준 Python 886.55x, Java 37.23x 빠름)",
-        "5,000건 무작위 수식에서 구간 DP와 100% 일치 검증 완료",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "+/- 결합 성질에 의존하므로 곱셈(*)이나 음수 항이 추가되면 성립하지 않음.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "역방향 순회 중 '-'마다 괄호 경계 3가지 전이로 minVal/maxVal을 O(1)에 갱신.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N) 시간·O(1) 공간 · Python 886.55x(0.020 ms), Java 37.23x(0.015 ms) 가속.",
+        },
       ],
-      cons: ["곱셈/나눗셈이 포함되면 성립하지 않으므로 곱셈 확장 질문에선 구간 DP로 복귀해야 함"],
+      pros: [
+        "최적 복잡도: O(N) 시간·O(1) 공간으로 Python 886.55x, Java 37.23x 가속",
+        "교차 검증 완료: 5,000건 무작위 수식에서 구간 DP와 100% 출력 일치",
+      ],
+      cons: ["연산 제약 의존: 곱셈(*)이나 수식 문자열 복원 요구 시 구간 DP로 복귀 필요"],
       snippetLang: "java",
       snippetCode: `int minVal = 0, maxVal = 0, sumVal = 0;
 for (int idx = arr.length - 1; idx >= 0; idx -= 2) {
@@ -442,8 +646,8 @@ for (int idx = arr.length - 1; idx >= 0; idx -= 2) {
         "반면 O(N³) 구간 DP는 `ops[k] == '*'`일 때 4가지 조합(`max*max, max*min, min*max, min*min`)을 취해 그대로 일반화 가능!",
       ],
       answerScript:
-        "곱셈 `*`가 추가되면 `-` 뒤의 덧셈만 묶어 부호를 뒤집던 O(N) 역방향 DP는 사용할 수 없습니다. 음수×음수가 양수 최댓값이 될 수 있고 곱셈에 따른 크기 역전이 일어나기 때문입니다. 대신 O(N³) 구간 DP(`maxDp`, `minDp`)는 그대로 유지한 채, 분할점 `k`의 연산자가 `*`일 때 `(maxL, minL) × (maxR, minR)` 4가지 곱 중 최댓값과 최솟값을 갱신하는 코드 몇 줄만 추가하면 완벽히 동작합니다.",
-      tradeoffNote: "이 때문에 면접에서는 먼저 범용적인 구간 DP를 설명하고, `+`/`-` 전용 제약일 때 O(N) 최적화가 가능함을 덧붙이는 흐름이 가장 이상적입니다.",
+        "곱셈 `*`가 추가되면 `-` 뒤 덧셈만 묶던 O(N) 역방향 DP는 음수×음수 부호 역전 때문에 깨집니다. 대신 O(N³) 구간 DP(`maxDp`, `minDp`)를 유지하고 분할점 `k`가 `*`일 때 `(maxL, minL) × (maxR, minR)` 4가지 곱을 비교하도록 확장합니다.",
+      tradeoffNote: "따라서 면접에선 범용 구간 DP를 먼저 제시하고 `+`/`-` 전용 제약일 때 O(N) 최적화를 덧붙이는 흐름이 좋습니다.",
     },
     {
       id: "fu-2-negative-numbers",
@@ -456,8 +660,8 @@ for (int idx = arr.length - 1; idx >= 0; idx -= 2) {
         "음수가 섞이면 `+` 블록 중간에 있는 음수 항 바로 앞에서 괄호를 닫아 `-(-x) = +x`로 만드는 중간 분할이 유리할 수 있어 3가지 분기 외에 일반화가 필요",
       ],
       answerScript:
-        "양수 조건이 깨져 음수가 들어오면 `+`로 연결된 항들 중 앞부분 일부만 괄호에 포함시키는 것이 유리할 수 있습니다. 예를 들어 `- (1 + 2 + (-10))`처럼 `-10` 앞이 아니라 `-10` 뒤에서 괄호를 닫는 것과 앞에서 닫는 것을 구분해야 하므로, 항 하나마다 괄호 열림 여부를 상태로 보거나 구간 DP로 돌아가는 편이 안전합니다.",
-      tradeoffNote: "알고리즘 최적화 전 '입력 값의 부호(양수 여부)' 가정을 확인하는 습관이 중요함을 보여주는 좋은 질문입니다.",
+        "음수가 포함되면 `+` 블록 중간의 음수 항 앞뒤에서 괄호를 닫아 `-(-x) = +x`로 뒤집는 분할이 유리해지므로 기존 3가지 전이만으론 부족합니다. 항마다 괄호 상태를 두거나 범용 구간 DP로 돌아가는 편이 안전합니다.",
+      tradeoffNote: "최적화 전 '입력 값의 양수 가정'이 어디에 쓰였는지 확인하는 습관이 중요함을 보여줍니다.",
     },
     {
       id: "fu-3-expression-reconstruction",
@@ -471,8 +675,8 @@ for (int idx = arr.length - 1; idx >= 0; idx -= 2) {
         "덧셈이나 불필요한 외곽 괄호를 줄이려면 부모 연산자가 `'-'`이고 오른쪽 자식이 복합식일 때만 괄호를 씌우는 정제 규칙 추가 가능",
       ],
       answerScript:
-        "구간 DP에서 `maxDp[i][j]`와 `minDp[i][j]`를 갱신할 때 어느 분할점 `k`에서 최적값이 나왔는지 `bestKMax[i][j]`, `bestKMin[i][j]` 테이블을 함께 저장합니다. 이후 `reconstruct(i, j, needMax)` 재귀 함수에서 `ops[k]`가 `'-'`이고 `needMax`가 true이면 왼쪽은 `needMax=true`, 오른쪽은 `needMax=false`로 내려가며 문자열을 조립하면 `O(N²)` 전처리 후 `O(N)`에 최적 괄호 식을 정확히 복원할 수 있습니다.",
-      tradeoffNote: "O(N) 역방향 부호전환 DP는 상태 압축으로 중간 분할 정보를 버리므로, 수식 문자열 자체를 복원해야 한다면 구간 DP + 역추적 테이블이 정석입니다.",
+        "구간 DP 갱신 시 최적 분할점 `k`를 `bestKMax[i][j]`, `bestKMin[i][j]`에 함께 기록합니다. 이후 `reconstruct(i, j, needMax)` 재귀 함수에서 `ops[k] == '-'`이고 `needMax`면 왼쪽 `true`, 오른쪽 `false`로 내려가며 O(N)에 수식을 조립합니다.",
+      tradeoffNote: "O(N) 역방향 DP는 중간 분할 정보를 버리므로 수식 문자열 복원에는 구간 DP + 역추적 테이블이 정석입니다.",
     },
   ],
 };

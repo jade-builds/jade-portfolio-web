@@ -51,6 +51,163 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "최대 10⁹명의 대기자를 M ≤ 100,000명의 심사관이 병렬 처리할 때 전체 완료 시간의 최솟값을 구하는 대표 Parametric Search(매개변수 탐색) 문제입니다.",
+    specSummary: {
+      goal: "모든 대기자 n명이 입국심사를 마치는 최소 총 시간 반환",
+      input: "대기자 수 n (≤ 10⁹), 심사관별 소요 시간 배열 times (길이 M ≤ 10⁵)",
+      output: "전체 심사 완료 최소 시간 64-bit integer",
+      keyConstraints: [
+        "n ≤ 10⁹",
+        "M ≤ 10⁵",
+        "t ≤ 10⁹ (답 최대 10¹⁸)",
+        "64비트 오버플로 방어",
+      ],
+    },
+    deductionFormula: {
+      constraint: "n = 10⁹, M = 10⁵, t ≤ 10⁹",
+      budget: "O(n) 불가 · log₂(10¹⁸) ≈ 60회 결정 호출",
+      targetComplexity: "O(M log(minT · n))",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "32비트 int 곱셈 오버플로",
+        sampleInput: "n=10⁹, times=[10⁹]",
+        handling: "minT를 long으로 선언해 (long)minT * n = 10¹⁸ 계산",
+      },
+      {
+        caseName: "64비트 long 합산 오버플로",
+        sampleInput: "n=10⁹, times=[1×99999, 10⁹]",
+        handling: "누적 중 processed >= n 도달 시 즉시 break로 포화 탈출",
+      },
+      {
+        caseName: "최소 대기자 n=1",
+        sampleInput: "n=1, times=[100, 200]",
+        handling: "lo=1, hi=100 구간 탐색 후 최솟값 100 반환",
+      },
+      {
+        caseName: "편차 극단 입력",
+        sampleInput: "n=10⁹, times=[1, 10⁹]",
+        handling: "hi = minT × n으로 잡아 불필요한 상위 30회 탐색 절감",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "초기화 · hi = min(7, 10) × 6 = 42",
+        arrayTitle: "이분탐색 구간 [lo, mid, hi]",
+        items: [
+          { value: "lo=1", state: "active" },
+          { value: "mid=-", state: "idle" },
+          { value: "hi=42", state: "active" },
+        ],
+        mapState: [
+          { key: "target_n", count: 6 },
+          { key: "ans", count: 42, delta: "remain" },
+        ],
+        note: "가장 빠른 7분 심사관 단독 상한 42로 탐색 구간 [1, 42] 설정",
+      },
+      {
+        step: 2,
+        label: "1회차 · mid = 21 (처리 5 < 6)",
+        arrayTitle: "이분탐색 구간 [lo, mid, hi]",
+        items: [
+          { value: "lo=1", state: "done" },
+          { value: "mid=21", state: "missing" },
+          { value: "hi=42", state: "idle" },
+        ],
+        mapState: [
+          { key: "t7(21/7)", count: 3 },
+          { key: "t10(21/10)", count: 2 },
+          { key: "processed", count: 5, delta: "dec" },
+          { key: "ans", count: 42 },
+        ],
+        note: "3 + 2 = 5명 < 6 → 시간 부족, lo = 22로 우측 이동",
+      },
+      {
+        step: 3,
+        label: "2회차 · mid = 32 (처리 7 ≥ 6)",
+        arrayTitle: "이분탐색 구간 [lo, mid, hi]",
+        items: [
+          { value: "lo=22", state: "idle" },
+          { value: "mid=32", state: "active" },
+          { value: "hi=42", state: "done" },
+        ],
+        mapState: [
+          { key: "t7(32/7)", count: 4 },
+          { key: "t10(32/10)", count: 3 },
+          { key: "processed", count: 7, delta: "inc" },
+          { key: "ans", count: 32, delta: "inc" },
+        ],
+        note: "4 + 3 = 7명 ≥ 6 → 가능, ans = 32 기록 후 hi = 31",
+      },
+      {
+        step: 4,
+        label: "3회차 · mid = 26 (처리 5 < 6)",
+        arrayTitle: "이분탐색 구간 [lo, mid, hi]",
+        items: [
+          { value: "lo=22", state: "done" },
+          { value: "mid=26", state: "missing" },
+          { value: "hi=31", state: "idle" },
+        ],
+        mapState: [
+          { key: "t7(26/7)", count: 3 },
+          { key: "t10(26/10)", count: 2 },
+          { key: "processed", count: 5, delta: "dec" },
+          { key: "ans", count: 32 },
+        ],
+        note: "3 + 2 = 5명 < 6 → 시간 부족, lo = 27로 우측 이동",
+      },
+      {
+        step: 5,
+        label: "4회차 · mid = 29 (처리 6 ≥ 6)",
+        arrayTitle: "이분탐색 구간 [lo, mid, hi]",
+        items: [
+          { value: "lo=27", state: "idle" },
+          { value: "mid=29", state: "active" },
+          { value: "hi=31", state: "done" },
+        ],
+        mapState: [
+          { key: "t7(29/7)", count: 4 },
+          { key: "t10(29/10)", count: 2 },
+          { key: "processed", count: 6, delta: "inc" },
+          { key: "ans", count: 29, delta: "inc" },
+        ],
+        note: "4 + 2 = 6명 ≥ 6 → 가능, ans = 29 갱신 후 hi = 28",
+      },
+      {
+        step: 6,
+        label: "5회차 · mid = 27 (처리 5 < 6)",
+        arrayTitle: "이분탐색 구간 [lo, mid, hi]",
+        items: [
+          { value: "lo=27", state: "done" },
+          { value: "mid=27", state: "missing" },
+          { value: "hi=28", state: "idle" },
+        ],
+        mapState: [
+          { key: "t7(27/7)", count: 3 },
+          { key: "t10(27/10)", count: 2 },
+          { key: "processed", count: 5, delta: "dec" },
+          { key: "ans", count: 29 },
+        ],
+        note: "3 + 2 = 5명 < 6 → 시간 부족, lo = 28로 우측 이동",
+      },
+      {
+        step: 7,
+        label: "6회차 종료 · mid = 28 (처리 6 ≥ 6)",
+        arrayTitle: "이분탐색 구간 [lo, mid, hi]",
+        items: [
+          { value: "lo=28", state: "done" },
+          { value: "mid=28", state: "active" },
+          { value: "hi=28", state: "done" },
+        ],
+        mapState: [
+          { key: "t7(28/7)", count: 4 },
+          { key: "t10(28/10)", count: 2 },
+          { key: "processed", count: 6, delta: "zero" },
+          { key: "ans", count: 28, delta: "remain" },
+        ],
+        note: "4 + 2 = 6명 ≥ 6 → ans = 28 확정 후 hi = 27(lo > hi) 종료",
+      },
+    ],
     signature: {
       java: "long solve(int n, int[] times)",
       python: "def solve(n: int, times: list[int]) -> int:",
@@ -131,11 +288,25 @@ export const problem: AlgorithmProblemDetail = {
         "각 심사관의 '다음 가용 시각 = 현재 종료 시각 + 소요 시간'을 최소 힙에 넣고 n번 pop하며 가장 빨리 비는 심사대에 다음 사람을 배정합니다.",
       interviewScript:
         "사람을 한 명씩 가장 빨리 비는 심사대에 넣는 최소 힙 시뮬레이션은 n이 작을 때 직관적이지만, n이 최대 10억이므로 O(n log M)은 수백 초가 걸려 시간 초과합니다. 대신 '완료 시간 T를 고정하고 그 안에 n명을 처리할 수 있는가'를 묻는 Parametric Search로 방향을 전환하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "대기자 n ≤ 10⁹이므로 1명씩 힙에 넣으면 O(n log M)으로 시간 초과 확정.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "시간 T를 고정해 n명 처리 가능 여부를 판별하는 Parametric Search로 환원.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "n에 비례하는 시뮬레이션은 불가 · 소규모 스케줄 복원 검증용으로만 활용.",
+        },
+      ],
       pros: [
-        "각 사람이 실제로 몇 번 심사대에 언제 배정되는지 스케줄까지 복원 가능",
+        "스케줄 복원 가능: 각 대기자의 배정 심사대와 시작·종료 시각까지 추적 가능",
       ],
       cons: [
-        "n = 10⁹에서 즉시 시간 초과",
+        "시간 초과 확정: n = 10⁹ 환경에서 O(n log M)으로 수백 초 소요",
       ],
       snippetLang: "python",
       snippetCode: `# Baseline (n = 10^9에서 시간 초과)
@@ -153,11 +324,25 @@ export const problem: AlgorithmProblemDetail = {
         "탐색 범위를 [1, max(times) * n]으로 잡고 결정 함수 `sum(mid / t) >= n`으로 Lower Bound를 찾습니다.",
       interviewScript:
         "시간 T 안에 처리 가능한 총 인원은 sum(T // t)이고 이는 T에 대해 단조 증가하므로 이분탐색이 가능합니다. 가장 느린 심사관 기준으로도 `max(times) * n` 안에 무조건 끝나므로 이를 상한으로 잡을 수 있습니다. 여기에 상한을 min(times) * n으로 줄이고, 내부 합산 시 n 이상이 되면 즉시 break해 long 오버플로를 막겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "maxT × n 상한은 편차 큰 입력에서 불필요한 30회 안팎의 상위 탐색을 수행.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "단조 함수 f(T)=Σ⌊T/t⌋ ≥ n의 Lower Bound를 [1, maxT·n]에서 이분탐색.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(M log R) (log₂ 10¹⁸ ≤ 60)으로 10만 심사관도 수 ms 이내 통과.",
+        },
+      ],
       pros: [
-        "O(M log R) (R ≤ 10¹⁸이므로 log₂ R ≤ 60)으로 10만 심사관도 수 밀리초 내 통과",
+        "다항 로그 달성: O(M log R) (R ≤ 10¹⁸)으로 10만 심사관도 수 밀리초 내 통과",
       ],
       cons: [
-        "가장 빠른 심사관 혼자 모든 인원을 처리하는 시간 `min(times) * n`보다 불필요하게 넓은 탐색 구간 사용",
+        "넓은 탐색 상한: 가장 빠른 심사관 단독 완료 시간 minT·n보다 불필요하게 넓은 구간 사용",
       ],
       snippetLang: "java",
       snippetCode: `long hi = maxT * n; // maxT는 반드시 long`,
@@ -173,13 +358,27 @@ export const problem: AlgorithmProblemDetail = {
         "가장 빠른 심사관 한 명만 사용해도 `min(times) * n` 시간이면 모두 처리하므로 이를 상한 `hi`로 두고, 결정 루프에서 `processed >= n` 도달 즉시 `break`하여 64비트 long 합산 오버플로를 차단합니다.",
       interviewScript:
         "상한을 가장 빠른 심사관 기준 `minT * n`으로 좁히면 편차가 큰 입력에서 이분탐색 반복 횟수를 최대 30회 가까이 줄일 수 있습니다. 또한 결정 함수 루프 안에서 `processed += mid / t`를 계산할 때, 10만 명이 모두 t=1이면 합이 `10^23`까지 커져 Java 64비트 long마저 오버플로될 수 있으므로 반드시 `if (processed >= n) break;`로 포화 즉시 탈출하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "t=1이 10만 개면 합산 시 10²³으로 64비트 long마저 오버플로될 위험 존재.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "상한을 minT × n으로 축소하고, 누적 중 processed ≥ n 도달 즉시 break.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(M log(minT·n)) · Java 100k 실측 2.95 ms (maxT 대비 1.14x 빠름) · O(1) 공간.",
+        },
+      ],
       pros: [
-        "64비트 signed long 합산 오버플로를 원천 차단 (`processed ≤ n + mid / t ≤ 2×10¹⁸ < 9.22×10¹⁸`)",
-        "탐색 구간 최소화로 Java 100k 실측 2.95 ms (bsMax 3.37 ms 대비 1.14x 빠름)",
-        "추가 메모리 O(1)",
+        "오버플로 차단: long minT와 processed >= n 조기 break로 64비트 합산 초과 방지",
+        "탐색 구간 축소: Java 100k 실측 2.95 ms (maxT 3.37 ms 대비 1.14x 가속)",
+        "상수 공간: 추가 배열·힙 없이 O(1) 메모리로 동작",
       ],
       cons: [
-        "정답이 0이 될 수 있는 변형 문제(n=0)라면 `lo = 0`으로 시작해야 함",
+        "n=0 변형 주의: 대기자 0명 조건 추가 시 하한 lo = 0으로 시작 필요",
       ],
       snippetLang: "java",
       snippetCode: `long lo = 1L, hi = minT * n, ans = hi;
@@ -502,8 +701,8 @@ while (lo <= hi) {
         "오버플로로 음수가 되면 `processed >= n`이 false로 판정되어 이분탐색이 오른쪽으로 잘못 분기하는 치명적 버그 발생",
       ],
       answerScript:
-        "예를 들어 99,999명의 심사관이 1분, 1명이 10⁹분이고 `maxT * n`으로 상한을 잡으면 첫 `mid`가 `5×10¹⁷`이 됩니다. 조기 `break` 없이 10만 명분을 다 더하면 약 `5×10²²`가 되어 64비트 `long` 상한 `9.22×10¹⁸`마저 오버플로되어 음수로 뒤집힙니다. 따라서 `processed >= n`이 되는 순간 즉시 루프를 빠져나와 합산을 포화시키는 것이 정확성·성능 양쪽에서 필수입니다.",
-      tradeoffNote: "만약 `minT * n` 상한까지 함께 적용하면 위 예시에서 `minT = 1`이므로 `hi = 10⁹`가 되어 `mid` 자체가 작아지는 이중 안전장치가 됩니다.",
+        "99,999명이 1분, 1명이 10⁹분이고 `maxT * n` 상한을 쓰면 첫 `mid`가 `5×10¹⁷`이 됩니다. 조기 `break` 없이 모두 더하면 약 `5×10²²`로 64비트 `long` 상한을 초과해 음수로 뒤집히므로 `processed >= n` 즉시 탈출이 필수입니다.",
+      tradeoffNote: "`minT * n` 상한까지 병행하면 위 입력에서 `hi = 10⁹`로 줄어 이중 안전장치가 됩니다.",
     },
     {
       id: "fu-2-duplicate-times",
@@ -517,8 +716,8 @@ while (lo <= hi) {
         "복잡도가 O(M log R) → O(M + U log R)로 축소",
       ],
       answerScript:
-        "고유 심사 시간 종류 U가 심사관 수 M보다 훨씬 적다면, 먼저 `(시간 t, 인원수 count)`로 압축한 뒤 이분탐색에서는 U개만 순회하며 `(mid / t) * count`를 더하면 됩니다. 이때도 곱셈 오버플로를 막기 위해 `long quota = mid / t; if (quota >= (n - processed + count - 1) / count)` 형태로 조기 포화 검사를 넣으면 안전하게 O(M + U log R)로 단축할 수 있습니다.",
-      tradeoffNote: "모든 심사 시간 값이 서로 다를 때는 압축 효과가 없으므로 실제 데이터 분포에 따라 적용 여부를 결정합니다.",
+        "고유 시간 종류 U가 작다면 `(시간 t, 인원 count)` 빈도 맵으로 O(M) 압축 후 이분탐색에서 U개만 순회해 `(mid / t) * count`를 누적합니다. 곱셈 오버플로 방어를 위해 나눗셈 기반 상한 검사 후 조기 break하면 O(M + U log R)로 단축됩니다.",
+      tradeoffNote: "심사 시간이 모두 다르면 압축 이득이 없으므로 데이터 분포에 따라 선택합니다.",
     },
     {
       id: "fu-3-tie-breaking-and-assignment",
@@ -532,8 +731,8 @@ while (lo <= hi) {
         "`O(M log R)` 이분탐색 후 `O(M)` 단일 스캔만으로 전체 시뮬레이션 없이 배정 완료",
       ],
       answerScript:
-        "최적 시각 `T`를 찾았다면 `T - 1`분까지 이미 심사를 마친 인원 `doneBefore = sum((T - 1) / times[i])`를 먼저 계산합니다. 그다음 아직 남아 있는 `rem = n - doneBefore`명의 사람은 모두 정확히 `T`분에 심사가 끝나는 심사관들, 즉 `T % times[i] == 0`을 만족하는 심사관들에게 앞 번호부터 순서대로 1명씩 배정되므로 `O(M)` 스캔 1회로 N번째 사람의 심사관 번호를 정확히 찾아낼 수 있습니다.",
-      tradeoffNote: "이 패턴은 백준 1561(놀이 공원) 등 Parametric Search + 마지막 원소 추적 유형의 정석 마무리 패턴입니다.",
+        "최적 시각 `T`를 구한 뒤 `T - 1`분까지 완료된 인원 `doneBefore = sum((T - 1) / times[i])`를 계산합니다. 남은 `n - doneBefore`명은 모두 정확히 `T`분에 끝나는 심사관(`T % times[i] == 0`)에게 앞 번호부터 배정되므로 O(M) 스캔 1회로 찾습니다.",
+      tradeoffNote: "Parametric Search로 경계 시각을 찾은 뒤 마지막 구간만 시뮬레이션하는 정석 패턴입니다.",
     },
   ],
 };

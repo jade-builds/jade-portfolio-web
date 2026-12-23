@@ -43,6 +43,153 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "시작 단어 begin을 한 번에 한 글자씩 words 내 단어로만 치환하여 target으로 바꾸는 최소 변환 횟수를 구하세요. 변환 불가 시 0을 반환합니다. (원문 복제 대신 엔지니어링 스펙으로 재구성했으며, 정확한 조건은 하단 프로그래머스 원문 링크를 참고하세요.)",
+    specSummary: {
+      goal: "begin에서 한 번에 한 글자씩 치환해 target에 도달하는 최소 변환 횟수 반환",
+      input: "begin, target (길이 L: 3~10), words 배열 (길이 N: 3~50)",
+      output: "최소 변환 단계 수 int (도달 불가 시 0)",
+      keyConstraints: [
+        "N ≤ 50",
+        "단어 길이 L ≤ 10",
+        "1글자 치환만 허용",
+        "변환 불가 시 0 반환",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 50, L = 10",
+      budget: "약 2.5 × 10⁴ ~ 10⁵ 연산 이내",
+      targetComplexity: "O(N² · L) ~ O(N · L²)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "target 사전에 없음",
+        sampleInput: 'target="cog", words=["hot","dot","dog"]',
+        handling: "탐색 전 words 내 target 존재 검사 후 즉시 0 반환",
+      },
+      {
+        caseName: "단절 그래프 (경로 없음)",
+        sampleInput: 'begin="hit", target="xyz", words=["hot","xyz"]',
+        handling: "BFS 큐 소진 후 도달 실패 시 0 반환",
+      },
+      {
+        caseName: "1단계 직접 변환",
+        sampleInput: 'begin="hit", target="hot", words=["hot","dot"]',
+        handling: "첫 레벨 확장 즉시 target 일치 → 최솟값 1 반환",
+      },
+      {
+        caseName: "대규모 확장 (N ≥ 5,000)",
+        sampleInput: "N = 10,000, L = 10",
+        handling: "Pairwise O(N²) 대신 와일드카드 버킷 O(N·L²)로 전환",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: '초기화 · 시작점 begin = "hit"',
+        arrayTitle: "words 사전 (BFS 방문 상태)",
+        items: [
+          { value: "hot", state: "idle" },
+          { value: "dot", state: "idle" },
+          { value: "dog", state: "idle" },
+          { value: "lot", state: "idle" },
+          { value: "log", state: "idle" },
+          { value: "cog", state: "idle" },
+        ],
+        mapState: [
+          { key: "dist:hit", count: 0, delta: "inc" },
+          { key: "target:cog", count: 0, delta: "remain" },
+        ],
+        note: 'target "cog" 존재 확인 → 큐에 ("hit", 0) 삽입',
+      },
+      {
+        step: 2,
+        label: 'dist=1 · "hit" → "hot"',
+        arrayTitle: "words 사전 (BFS 방문 상태)",
+        items: [
+          { value: "hot", state: "active" },
+          { value: "dot", state: "idle" },
+          { value: "dog", state: "idle" },
+          { value: "lot", state: "idle" },
+          { value: "log", state: "idle" },
+          { value: "cog", state: "idle" },
+        ],
+        mapState: [
+          { key: "dist:hit", count: 0, delta: "zero" },
+          { key: "dist:hot", count: 1, delta: "inc" },
+        ],
+        note: '"h*t" 패턴으로 "hot" 발견 → dist=1 큐 삽입',
+      },
+      {
+        step: 3,
+        label: 'dist=2 · "hot" → "dot", "lot"',
+        arrayTitle: "words 사전 (BFS 방문 상태)",
+        items: [
+          { value: "hot", state: "done" },
+          { value: "dot", state: "active" },
+          { value: "dog", state: "idle" },
+          { value: "lot", state: "active" },
+          { value: "log", state: "idle" },
+          { value: "cog", state: "idle" },
+        ],
+        mapState: [
+          { key: "dist:hot", count: 1, delta: "zero" },
+          { key: "dist:dot", count: 2, delta: "inc" },
+          { key: "dist:lot", count: 2, delta: "inc" },
+        ],
+        note: '"*ot" 버킷에서 미방문 "dot", "lot" 일괄 확장 (dist=2)',
+      },
+      {
+        step: 4,
+        label: 'dist=3 · "dot"→"dog", "lot"→"log"',
+        arrayTitle: "words 사전 (BFS 방문 상태)",
+        items: [
+          { value: "hot", state: "done" },
+          { value: "dot", state: "done" },
+          { value: "dog", state: "active" },
+          { value: "lot", state: "done" },
+          { value: "log", state: "active" },
+          { value: "cog", state: "idle" },
+        ],
+        mapState: [
+          { key: "dist:dot", count: 2, delta: "zero" },
+          { key: "dist:dog", count: 3, delta: "inc" },
+          { key: "dist:log", count: 3, delta: "inc" },
+        ],
+        note: '"do*" → "dog", "lo*" → "log" 확장 (dist=3)',
+      },
+      {
+        step: 5,
+        label: 'dist=4 · "dog" → "cog" 발견',
+        arrayTitle: "words 사전 (BFS 방문 상태)",
+        items: [
+          { value: "hot", state: "done" },
+          { value: "dot", state: "done" },
+          { value: "dog", state: "done" },
+          { value: "lot", state: "done" },
+          { value: "log", state: "done" },
+          { value: "cog", state: "active" },
+        ],
+        mapState: [
+          { key: "dist:dog", count: 3, delta: "zero" },
+          { key: "dist:cog", count: 4, delta: "inc" },
+        ],
+        note: '"*og" 버킷에서 "cog" 발견 → dist=4 큐 삽입 후 버킷 비움',
+      },
+      {
+        step: 6,
+        label: '결과 반환 · "cog" pop (dist=4)',
+        arrayTitle: "words 사전 (최종 도달 완료)",
+        items: [
+          { value: "hot", state: "done" },
+          { value: "dot", state: "done" },
+          { value: "dog", state: "done" },
+          { value: "lot", state: "done" },
+          { value: "log", state: "done" },
+          { value: "cog", state: "done" },
+        ],
+        mapState: [{ key: "answer", count: 4, delta: "remain" }],
+        note: '"cog" == target 확인 → 최단 변환 횟수 4 즉시 반환',
+      },
+    ],
     signature: {
       java: "int solve(String begin, String target, String[] words)",
       python: "def solve(begin: str, target: str, words: list[str]) -> int:",
@@ -119,11 +266,25 @@ export const problem: AlgorithmProblemDetail = {
         "현재 단어에서 1글자 다른 모든 미사용 단어로 재귀 이동하며 target 도달 시 최소 깊이를 갱신합니다. 현재 깊이가 이미 찾은 최적해 이상이면 가지치기합니다.",
       interviewScript:
         "먼저 직관적으로 생각할 수 있는 방식은 DFS로 가능한 변환 체인을 모두 탐색해 최소 깊이를 찾는 것입니다. 하지만 1글자 차이 그래프가 밀집되면 동일 단어를 다른 경로로 중복 탐색해 최악 지수 시간이 걸릴 수 있으므로 최단 단계를 보장하는 BFS로 전환하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "밀집 그래프·병렬 경로에서 중복 방문 누적으로 최악 O(N!·L) 지수 시간 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "모든 간선 가중치가 1인 최단 단계 문제이므로 레벨 순 탐색인 BFS로 전환.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "DFS는 최단 보장 위해 전수 분기 필요 · 소규모 기준선 검증용으로만 활용.",
+        },
+      ],
       pros: [
-        "최소 거리뿐만 아니라 변환 경로를 단순하게 추적하기 쉬움",
+        "경로 추적 용이: 최소 깊이뿐 아니라 실제 변환 문자열 목록까지 단순 기록 가능",
       ],
       cons: [
-        "그래프에 사이클이나 병렬 경로가 많을 때 중복 방문이 발생해 최악 O(N!)으로 느려짐",
+        "최악 지수 폭발: 사이클·분기 밀집 시 중복 방문으로 O(N!·L) 시간 초과 위험",
       ],
       snippetLang: "python",
       snippetCode: `def dfs(curr: str, depth: int) -> None:
@@ -149,12 +310,26 @@ export const problem: AlgorithmProblemDetail = {
         "visited boolean[N] 배열을 두고 큐에서 꺼낸 단어마다 words 전체를 순회하며 미방문이고 1글자만 다른 단어를 enqueue합니다.",
       interviewScript:
         "가중치 1 최단 단계이므로 BFS가 최적입니다. N ≤ 50이라는 작은 제약에서는 별도의 해시맵과 문자열 슬라이싱 객체들을 생성하는 대신, 배열을 순회하며 charAt 비교로 1글자 차이를 판별하는 Pairwise BFS가 객체 할당이 없어 오히려 실측(Java 0.053 ms)이 매우 빠릅니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "매 정점마다 words 전체 N개를 순회해 N이 수천 이상이면 O(N²·L) 병목 발생.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "큐에서 단어를 꺼내 charAt 비교로 1글자 차이 미방문 단어만 즉시 enqueue.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "N≤50에서 O(N²·L) ≤ 25,000 연산 · 해시 할당 없어 Java 실측 0.053 ms 최속.",
+        },
+      ],
       pros: [
-        "해시맵·패턴 문자열 생성 오버헤드가 없어 작은 N(≤ 50)에서 Java 기준 가장 빠름(0.053 ms)",
-        "코드가 간결하고 실수 여지가 적음",
+        "소규모 최속 실측: 해시·문자열 할당 없어 N≤50 Java 기준 0.053 ms 최단",
+        "간결한 구현: visited[N] 배열만으로 실수 없이 최단 거리 보장",
       ],
       cons: [
-        "단어 수 N이 5,000 이상으로 커지면 N² = 2.5×10^7 비교로 급격히 느려짐",
+        "대규모 확장 한계: N≥5,000 이상이면 O(N²·L) 비교 비용 급증",
       ],
       snippetLang: "java",
       snippetCode: `while (!qWord.isEmpty()) {
@@ -181,12 +356,26 @@ export const problem: AlgorithmProblemDetail = {
         "사전의 모든 단어 w에 대해 L개의 와일드카드 키(예: *ot, h*t, ho*)를 HashMap 버킷에 색인한 뒤, BFS에서 현재 단어의 L개 패턴 버킷만 조회하고 사용한 버킷은 즉시 비웁니다.",
       interviewScript:
         "만약 면접 후속 질문처럼 사전 단어 수 N이 5,000~50,000개로 늘어난다면 O(N²) 비교는 시간 초과입니다. 각 단어를 한 글자씩 '*'로 가린 L개의 와일드카드 패턴 버킷에 사전 인덱싱하면, BFS 시 한 단어당 L개 버킷만 조회하면 되므로 시간복잡도가 O(N · L²)로 떨어집니다. 한 번 방문한 패턴 버킷은 비워(remove/clear) 재탐색까지 막겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N=50 Java에선 N·L개 패턴 String·List 할당 오버헤드로 Pairwise보다 느림.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "단어당 L개 와일드카드(*ot 등) 버킷 색인 후 조회 즉시 버킷 clear로 재탐색 차단.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N·L²)로 N에 선형 확장 · Python N=50 실측 0.249 ms (Pairwise 대비 1.38x 빠름).",
+        },
+      ],
       pros: [
-        "N에 대해 선형(O(N · L²))으로 확장되어 대규모 사전(N=10,000+)에서 필수적",
-        "Python N=50 실측에서도 Pairwise(0.343 ms) 대비 0.249 ms로 1.38배 빠름",
+        "대규모 선형 확장: O(N·L²)로 N=10,000+ 대규모 사전에서도 안정 통과",
+        "Python 실측 우위: C 해시 버킷 조회로 Pairwise(0.343 ms) 대비 0.249 ms (1.38x)",
       ],
       cons: [
-        "Java에서는 N=50 수준일 때 N·L=500개의 패턴 String과 List 할당 비용 때문에 Pairwise보다 소폭 느림(0.224 ms vs 0.053 ms)",
+        "소규모 할당 비용: N=50 Java에서는 패턴 객체 생성으로 0.224 ms (vs 0.053 ms)",
       ],
       snippetLang: "python",
       snippetCode: `buckets = defaultdict(list)
@@ -555,8 +744,8 @@ def solution(begin: str, target: str, words: list[str]) -> int:
         "BFS 종료 후 target에서 begin으로(또는 begin에서 target으로) `parents` DAG를 따라 DFS 백트래킹으로 모든 경로를 복원",
       ],
       answerScript:
-        "단순 boolean visited로 막아버리면 동일 거리에서 합류하는 복수 최단 경로가 유실됩니다. 따라서 BFS를 레벨 단위로 돌리면서 이번 레벨에서 도달한 단어들은 현재 레벨 루프가 끝난 뒤 한꺼번에 visited에 추가하고, 동시에 `parents[nxt].add(cur)`로 최단 경로 DAG를 구성하겠습니다. 그 후 target에서 역방향 DFS로 모든 최단 경로를 복원합니다.",
-      tradeoffNote: "target부터 역추적하면 도달 불가능한 막다른 가지를 밟지 않아 경로 복원 비용이 크게 줄어듭니다.",
+        "단순 boolean visited는 동일 거리 합류 경로를 막아 버립니다. BFS를 레벨 단위로 돌며 현재 레벨 종료 후 일괄 visited에 반영하고 `parents[nxt].add(cur)`로 최단 경로 DAG를 구축한 뒤 target부터 역방향 DFS로 복원합니다.",
+      tradeoffNote: "target부터 역추적하면 막다른 가지를 밟지 않아 경로 복원 비용이 줄어듭니다.",
     },
     {
       id: "fu-2-scale-n-5000",
@@ -569,8 +758,8 @@ def solution(begin: str, target: str, words: list[str]) -> int:
         "또한 L ≤ 10이고 N = 50,000처럼 N이 매우 크다면 26 × L = 260개 후보 문자열을 만들어 HashSet 사전에서 O(1) 조회하는 방식이 N·L개 버킷 메모리보다 가벼울 수 있음",
       ],
       answerScript:
-        "begin과 target 양방향에서 집합 크기가 작은 쪽을 우선 확장하는 Bidirectional BFS를 적용하면 탐색 공간을 극적으로 줄일 수 있습니다. 또한 사전이 수만 개이고 단어 길이가 짧다면(L ≤ 10), 거대한 와일드카드 버킷 맵을 만들기보다 각 글자 위치마다 'a'~'z' 26개만 바꿔서 HashSet 사전에 있는지 O(26·L)로 조회하는 편이 메모리 효율 면에서 유리할 수 있습니다.",
-      tradeoffNote: "양방향 BFS는 두 집합이 교차하는 순간 즉시 종료할 수 있어 밀집 그래프에서 특히 큰 효과를 냅니다.",
+        "begin과 target 양쪽에서 집합 크기가 작은 쪽만 확장하는 Bidirectional BFS로 탐색 공간을 대폭 축소합니다. 또한 N이 수만 개고 L ≤ 10이면 와일드카드 맵 대신 26·L개 치환 후보를 HashSet 사전에서 조회하는 편이 메모리 효율이 높습니다.",
+      tradeoffNote: "양방향 BFS는 두 집합 교차 순간 즉시 종료되어 밀집 그래프에서 특히 큰 효과를 냅니다.",
     },
     {
       id: "fu-3-weighted-cost",
@@ -583,8 +772,8 @@ def solution(begin: str, target: str, words: list[str]) -> int:
         "우선순위 큐 기반 다익스트라(O((V+E) log V)) 또는 1/2 가중치 특화(비용 2를 더미 노드 2단계로 쪼개거나 큐 2개 유지)로 전환",
       ],
       answerScript:
-        "간선 가중치가 1과 2로 섞이면 먼저 도달한 경로가 비용 면에서 최선이 아닐 수 있으므로 BFS 대신 우선순위 큐 기반 다익스트라로 전환해 누적 비용이 작은 단어부터 확정하겠습니다.",
-      tradeoffNote: "가중치가 작은 상수(1, 2)뿐이라면 더미 정점이나 2-버킷 큐로 다익스트라의 log V 인자도 제거할 수 있습니다.",
+        "간선 가중치가 1과 2로 혼재하면 먼저 방문한 경로가 최소 비용이 아닐 수 있어 BFS 불변식이 깨집니다. 우선순위 큐 기반 다익스트라로 전환해 누적 비용이 가장 작은 단어부터 확정하겠습니다.",
+      tradeoffNote: "가중치가 1·2뿐이라면 더미 정점이나 2-버킷 큐로 log V 인자도 제거할 수 있습니다.",
     },
   ],
 };

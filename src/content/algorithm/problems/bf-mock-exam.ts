@@ -45,6 +45,146 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "정답 배열 answers와 세 수포자의 주기적 찍기 패턴을 대조해 최고 득점자의 번호를 오름차순 배열로 반환하세요.",
+    specSummary: {
+      goal: "세 수포자의 주기 패턴 대비 정답 수를 집계해 최고 득점자(오름차순) 반환",
+      input: "1~5 정수 배열 answers (길이 1 ≤ N ≤ 10,000)",
+      output: "최고 득점자 번호(1, 2, 3)의 오름차순 배열",
+      keyConstraints: [
+        "1 ≤ N ≤ 10,000",
+        "주기 5 · 8 · 10 고정",
+        "동점자 오름차순 반환",
+        "O(1) 보조 공간 가능",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 10,000 (패턴 길이 5, 8, 10)",
+      budget: "10⁵ 이내 (단일 순회)",
+      targetComplexity: "O(N) 시간 · O(1) 공간",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "N=1 최소 입력",
+        sampleInput: "answers = [3]",
+        handling: "3번만 1점 적중 → [3] 반환",
+      },
+      {
+        caseName: "전원 0점 동점",
+        sampleInput: "answers = [4]",
+        handling: "maxScore=0 == 0 포함 처리로 [1, 2, 3] 반환",
+      },
+      {
+        caseName: "전원 2점 공동 1위",
+        sampleInput: "answers = [1, 3, 2, 4, 2]",
+        handling: "1→2→3 순 비교로 별도 정렬 없이 [1, 2, 3] 반환",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "문항 1/5 · ans=1 (i=0)",
+        arrayTitle: "answers = [1, 2, 3, 4, 5] 채점",
+        items: [
+          { value: "1", state: "active" },
+          { value: "2", state: "idle" },
+          { value: "3", state: "idle" },
+          { value: "4", state: "idle" },
+          { value: "5", state: "idle" },
+        ],
+        mapState: [
+          { key: "1번(p=1)", count: 1, delta: "inc" },
+          { key: "2번(p=2)", count: 0, delta: "zero" },
+          { key: "3번(p=3)", count: 0, delta: "zero" },
+        ],
+        note: "p1[0%5]=1 일치 → 1번 +1점",
+      },
+      {
+        step: 2,
+        label: "문항 2/5 · ans=2 (i=1)",
+        arrayTitle: "answers = [1, 2, 3, 4, 5] 채점",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "active" },
+          { value: "3", state: "idle" },
+          { value: "4", state: "idle" },
+          { value: "5", state: "idle" },
+        ],
+        mapState: [
+          { key: "1번(p=2)", count: 2, delta: "inc" },
+          { key: "2번(p=1)", count: 0, delta: "zero" },
+          { key: "3번(p=3)", count: 0, delta: "zero" },
+        ],
+        note: "p1[1%5]=2 일치 → 1번 +1점 (누적 2점)",
+      },
+      {
+        step: 3,
+        label: "문항 3/5 · ans=3 (i=2)",
+        arrayTitle: "answers = [1, 2, 3, 4, 5] 채점",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "done" },
+          { value: "3", state: "active" },
+          { value: "4", state: "idle" },
+          { value: "5", state: "idle" },
+        ],
+        mapState: [
+          { key: "1번(p=3)", count: 3, delta: "inc" },
+          { key: "2번(p=2)", count: 0, delta: "zero" },
+          { key: "3번(p=1)", count: 0, delta: "zero" },
+        ],
+        note: "p1[2%5]=3 일치 → 1번 +1점 (누적 3점)",
+      },
+      {
+        step: 4,
+        label: "문항 4/5 · ans=4 (i=3)",
+        arrayTitle: "answers = [1, 2, 3, 4, 5] 채점",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "done" },
+          { value: "3", state: "done" },
+          { value: "4", state: "active" },
+          { value: "5", state: "idle" },
+        ],
+        mapState: [
+          { key: "1번(p=4)", count: 4, delta: "inc" },
+          { key: "2번(p=3)", count: 0, delta: "zero" },
+          { key: "3번(p=1)", count: 0, delta: "zero" },
+        ],
+        note: "p1[3%5]=4 일치 → 1번 +1점 (누적 4점)",
+      },
+      {
+        step: 5,
+        label: "문항 5/5 · ans=5 (i=4)",
+        arrayTitle: "answers = [1, 2, 3, 4, 5] 채점",
+        items: [
+          { value: "1", state: "done" },
+          { value: "2", state: "done" },
+          { value: "3", state: "done" },
+          { value: "4", state: "done" },
+          { value: "5", state: "active" },
+        ],
+        mapState: [
+          { key: "1번(p=5)", count: 5, delta: "inc" },
+          { key: "2번(p=2)", count: 0, delta: "zero" },
+          { key: "3번(p=2)", count: 0, delta: "zero" },
+        ],
+        note: "p1[4%5]=5 일치 → 1번 5점 만점 달성",
+      },
+      {
+        step: 6,
+        label: "결과 집계 · maxScore=5 → [1]",
+        arrayTitle: "1→2→3 순 최댓값 비교",
+        items: [
+          { value: "1번:5점", state: "done" },
+          { value: "2번:0점", state: "missing" },
+          { value: "3번:0점", state: "missing" },
+        ],
+        mapState: [
+          { key: "maxScore", count: 5, delta: "remain" },
+          { key: "1번", count: 5, delta: "remain" },
+        ],
+        note: "정렬 없이 1→2→3 순차 비교로 [1] 반환",
+      },
+    ],
     signature: {
       java: "int[] solve(int[] answers)",
       python: "def solve(answers: list[int]) -> list[int]:",
@@ -110,13 +250,27 @@ export const problem: AlgorithmProblemDetail = {
         "세 수포자의 패턴을 문제 수 N 길이에 맞게 미리 반복 생성해 둔 뒤 answers와 원소별로 비교합니다. 직관적이지만 O(N) 추가 메모리를 할당합니다.",
       interviewScript:
         "가장 직관적인 기준선은 각 수포자의 패턴을 N 길이만큼 반복 복제한 배열 3개를 만들고 answers와 비교하는 방식입니다. 시간은 O(N)이지만 N=10,000일 때 불필요한 O(N) 공간 3개를 할당하게 됩니다. 인덱스 나머지 연산(%)을 쓰면 추가 배열 할당을 완전히 없앨 수 있습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N 길이에 비례해 O(N) 배열 3개를 불필요하게 할당해 대용량에서 메모리 낭비.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "각 수포자 패턴을 길이 N까지 미리 반복 생성한 뒤 answers와 1:1 대조.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N) 시간·O(N) 공간 · 인덱스 나머지(%) 조회로 O(1) 공간 최적화 가능.",
+        },
+      ],
       pros: [
-        "수포자 답안 전체를 눈으로 확인·디버깅하기 쉬움",
-        "Python에서는 C 레벨 zip 순회 덕분에 소규모 입력에서 의외로 빠른 처리량",
+        "시각적 디버깅: 확장된 수포자 답안 전체를 직관적으로 확인 가능",
+        "CPython 가속: C 레벨 zip 순회 덕분에 소규모 Python 입력에서 빠름",
       ],
       cons: [
-        "N에 비례하는 O(N) 메모리 3배 할당",
-        "문제 수 N이 수백만 건으로 커지면 메모리 초과 위험",
+        "메모리 3배 할당: N에 비례하는 O(N) 배열 3개를 추가로 생성",
+        "대용량 한계: N이 수백만 건 이상으로 커지면 메모리 초과 위험",
       ],
       snippetLang: "java",
       snippetCode: `int[] p1 = new int[n], p2 = new int[n], p3 = new int[n];
@@ -136,13 +290,27 @@ for (int i = 0; i < n; i++) {
         "답안 배열을 복제하지 않고 i % 5, i % 8, i % 10으로 즉시 매칭하며 1번의 순회로 3명의 점수를 동시에 집계합니다. 이후 1→2→3 순차 비교로 동점자를 정렬 없이 반환합니다.",
       interviewScript:
         "answers를 단 한 번만 순회하면서 인덱스 i에 대해 i % 5, i % 8, i % 10으로 각 수포자의 답안을 바로 조회하면 추가 공간이 상수 O(1)로 줄어듭니다. 점수를 모두 모은 뒤 1번부터 3번까지 순서대로 maxScore와 같은 번호를 결과 배열에 넣으면 별도 정렬 없이 오름차순 반환까지 보장됩니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "Python 바이트코드 루프에서는 % 연산 3만 회가 C-level zip보다 소폭(0.98 vs 0.83 ms) 느림.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "배열 복제 없이 i % 5, i % 8, i % 10으로 즉시 조회해 단일 루프로 채점.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N) 시간·O(1) 공간 달성 · Java 실측 0.0631 ms로 확장 배열 대비 1.62배 가속.",
+        },
+      ],
       pros: [
-        "O(N) 시간 · O(1) 보조 공간으로 이론적 최적",
-        "answers를 단 1회만 읽어 CPU 캐시 지역성이 우수(Java 실측 0.0631 ms)",
-        "1→2→3 순회 자체가 오름차순 정렬을 대체",
+        "공간 복잡도 최적: O(N) 시간 · O(1) 보조 공간으로 대용량 스트림 대응",
+        "캐시 지역성: answers 1회 순회로 Java 실측 0.0631 ms 달성",
+        "정렬 생략: 1→2→3 순회 비교만으로 오름차순 반환 보장",
       ],
       cons: [
-        "Python 순수 인터프리터에서는 매 루프 % 연산 비용 때문에 C-level zip보다 약간 느릴 수 있음(실측 0.98 ms vs 0.83 ms)",
+        "인터프리터 비용: Python 순수 루프에서는 % 연산으로 인해 C zip 대비 1.19배 차이",
       ],
       snippetLang: "java",
       snippetCode: `int s1 = 0, s2 = 0, s3 = 0;
@@ -390,8 +558,8 @@ for (int i = 0; i < answers.length; i++) {
         "각 패턴 길이 L_j가 작다면(예: ≤ 20) answers의 빈도나 주기별(i % L_j) 위치별 선택지 빈도표 count[j][pos][choice]를 미리 집계하면 O(N + ΣL_j)에 채점 가능",
       ],
       answerScript:
-        "우선 하드코딩된 세 변수를 `patterns` 배열로 추상화해 K명에 대응합니다. 만약 문제 수 N이 매우 크고 수포자 수 K도 많은 반면 패턴 길이 L이 작다면, 각 주기 길이 L별로 `freq[pos][answer]` 빈도 테이블을 미리 한 번만 만들어 두고 수포자별로 패턴이 맞춘 빈도를 합산하면 매 수포자마다 N을 다시 순회하지 않아도 됩니다.",
-      tradeoffNote: "모든 패턴 길이가 서로 다르다면 길이 종류 수 D에 대해서만 answers를 묶어 집계하므로 O(N·D + ΣL)로 줄어듭니다.",
+        "patterns 배열로 수포자 패턴을 추상화하면 K명에게 O(N · K)로 일반화됩니다. 문제 수 N과 수포자 K가 크고 패턴 길이 L이 작다면, 고유 주기 길이별로 freq[pos][answer] 빈도표를 한 번만 집계해 각 수포자는 자기 패턴 길이만큼만 합산하는 O(N·D + ΣL)로 최적화할 수 있습니다.",
+      tradeoffNote: "고유 패턴 길이 종류 수 D가 적을수록 빈도표 재사용의 이득이 극대화됩니다.",
     },
     {
       id: "fu-2-zero-tie",
@@ -404,8 +572,8 @@ for (int i = 0; i < answers.length; i++) {
         "구현 시 maxScore 초기값을 0이 아닌 -1로 두면 비교 로직의 일관성을 명확히 유지 가능",
       ],
       answerScript:
-        "명세는 '가장 높은 점수를 받은 사람'을 모두 반환하므로 모두가 0점이면 최고 점수가 0점이고 세 명 모두 해당되어 [1, 2, 3]이 됩니다. 실무 API라면 '최소 1문항 이상 정답자만 순위 인정' 같은 비즈니스 정책이 있는지 먼저 질문하고, maxScore 비교 기준을 명확히 문서화하겠습니다.",
-      tradeoffNote: "maxScore 초기값을 `Integer.MIN_VALUE`로 두는 습관은 점수에 음수(감점)가 도입되는 확장에도 안전합니다.",
+        "문제 명세가 최고 득점자 전원 오름차순 반환이므로 전원 0점이어도 최고점 0점에 해당하는 [1, 2, 3]을 반환합니다. 실무 API라면 '최소 1문항 이상 정답자만 인정' 같은 정책 여부를 먼저 확인하고, maxScore 비교 기준을 명확히 정의하겠습니다.",
+      tradeoffNote: "maxScore 초기값을 Integer.MIN_VALUE로 두면 음수 감점이 추가되어도 일관성이 유지됩니다.",
     },
     {
       id: "fu-3-streaming-and-weighted",
@@ -419,8 +587,8 @@ for (int i = 0; i < answers.length; i++) {
         "주기 패턴 길이가 고정되어 있으므로 `idx % patternLen`만 순차 증가시켜 나눗셈(`%`) 대신 조건부 리셋(`if (++p == len) p = 0`)으로 CPU 파이프라인 분기 최적화 가능",
       ],
       answerScript:
-        "이미 O(1) 공간 스트리밍 구조이므로 문항과 배점 쌍 `(answer, weight)`가 들어올 때마다 각 수포자의 포인터를 1칸씩 전진(`if (++idx == pattern.length) idx = 0`)시키며 일치할 때만 `score += weight`를 더하면 됩니다. 이때 N이 1억 건이라면 총점이 `int` 범위를 초과하므로 누적 점수 배열을 `long[]`으로 변경하고, 매 스텝 `%` 연산 대신 포인터 래핑을 사용해 연산 비용까지 줄이겠습니다.",
-      tradeoffNote: "포인터 래핑(`idx + 1 == len ? 0 : idx + 1`)은 정수 나눗셈 명령어보다 사이클이 훨씬 짧아 초고속 스트리밍 채점에 유리합니다.",
+        "O(1) 공간 스트리밍 구조 그대로 (answer, weight) 쌍을 1건씩 읽으며 각 수포자의 포인터를 전진시키고 일치 시 score += weight를 누적합니다. N=1억이면 총점이 int를 초과하므로 누적 배열을 long[]으로 승격하고, % 대신 포인터 래핑(if (++p == len) p = 0)으로 분기 비용을 줄이겠습니다.",
+      tradeoffNote: "조건부 포인터 리셋은 정수 나눗셈(%) 명령어보다 CPU 사이클이 짧아 스트리밍 채점에 유리합니다.",
     },
   ],
 };

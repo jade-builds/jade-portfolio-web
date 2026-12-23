@@ -51,6 +51,122 @@ export const problem: AlgorithmProblemDetail = {
     ],
     summary:
       "회전 가능한 명함 크기 목록 sizes가 주어질 때, 모든 명함을 수납하는 직사각형의 최소 넓이를 반환하세요.",
+    specSummary: {
+      goal: "90도 회전 허용 조건 하에 모든 명함을 수납하는 지갑 최소 넓이 반환",
+      input: "명함 [가로, 세로] 2차원 배열 sizes (1 ≤ N ≤ 10,000)",
+      output: "최소 직사각형 넓이 max(긴 변) × max(짧은 변)",
+      keyConstraints: [
+        "1 ≤ N ≤ 10,000",
+        "1 ≤ w, h ≤ 1,000",
+        "90도 회전([w,h]↔[h,w])",
+        "최대 넓이 ≤ 10⁶ (int 안전)",
+      ],
+    },
+    deductionFormula: {
+      constraint: "N = 10,000",
+      budget: "10⁵ 이내 (단일 순회)",
+      targetComplexity: "O(2^N) → O(N log N) → O(N)",
+    },
+    edgeCaseMatrix: [
+      {
+        caseName: "N=1 최소 입력",
+        sampleInput: "[[1, 1000]]",
+        handling: "단일 루프 후 1000 × 1 = 1000 정상 반환",
+      },
+      {
+        caseName: "전원 동일 크기 100건",
+        sampleInput: "[[10, 20] × 100]",
+        handling: "maxW=20, maxH=10 유지로 200 반환",
+      },
+      {
+        caseName: "긴 변이 세로(h)에만 편중",
+        sampleInput: "[[10, 100], [20, 90]]",
+        handling: "max/min 정규화로 (100, 10), (90, 20) 정렬 후 2000",
+      },
+    ],
+    visualTrace: [
+      {
+        step: 1,
+        label: "명함 1/4 · [60, 50] → (60, 50)",
+        arrayTitle: "sizes 회전 정규화 단일 순회",
+        items: [
+          { value: "[60,50]", state: "active" },
+          { value: "[30,70]", state: "idle" },
+          { value: "[60,30]", state: "idle" },
+          { value: "[80,40]", state: "idle" },
+        ],
+        mapState: [
+          { key: "maxW", count: 60, delta: "inc" },
+          { key: "maxH", count: 50, delta: "inc" },
+        ],
+        note: "긴 변 60, 짧은 변 50으로 초기 최댓값 설정",
+      },
+      {
+        step: 2,
+        label: "명함 2/4 · [30, 70] 회전 → (70, 30)",
+        arrayTitle: "sizes 회전 정규화 단일 순회",
+        items: [
+          { value: "[60,50]", state: "done" },
+          { value: "[30,70]", state: "active" },
+          { value: "[60,30]", state: "idle" },
+          { value: "[80,40]", state: "idle" },
+        ],
+        mapState: [
+          { key: "maxW", count: 70, delta: "inc" },
+          { key: "maxH", count: 50, delta: "remain" },
+        ],
+        note: "90도 회전으로 긴 변 70→maxW 갱신, maxH는 50 유지",
+      },
+      {
+        step: 3,
+        label: "명함 3/4 · [60, 30] → (60, 30)",
+        arrayTitle: "sizes 회전 정규화 단일 순회",
+        items: [
+          { value: "[60,50]", state: "done" },
+          { value: "[30,70]", state: "done" },
+          { value: "[60,30]", state: "active" },
+          { value: "[80,40]", state: "idle" },
+        ],
+        mapState: [
+          { key: "maxW", count: 70, delta: "remain" },
+          { key: "maxH", count: 50, delta: "remain" },
+        ],
+        note: "60 ≤ 70, 30 ≤ 50이므로 기존 최댓값 그대로 유지",
+      },
+      {
+        step: 4,
+        label: "명함 4/4 · [80, 40] → (80, 40)",
+        arrayTitle: "sizes 회전 정규화 단일 순회",
+        items: [
+          { value: "[60,50]", state: "done" },
+          { value: "[30,70]", state: "done" },
+          { value: "[60,30]", state: "done" },
+          { value: "[80,40]", state: "active" },
+        ],
+        mapState: [
+          { key: "maxW", count: 80, delta: "inc" },
+          { key: "maxH", count: 50, delta: "remain" },
+        ],
+        note: "80 > 70으로 maxW=80 갱신, 순회 종료",
+      },
+      {
+        step: 5,
+        label: "결과 반환 · 80 × 50 = 4000",
+        arrayTitle: "최소 지갑 넓이 확정",
+        items: [
+          { value: "[60,50]", state: "done" },
+          { value: "[70,30]", state: "done" },
+          { value: "[60,30]", state: "done" },
+          { value: "[80,40]", state: "done" },
+        ],
+        mapState: [
+          { key: "maxW", count: 80 },
+          { key: "maxH", count: 50 },
+          { key: "area", count: 4000, delta: "remain" },
+        ],
+        note: "O(N) 시간·O(1) 공간으로 넓이 4000 반환",
+      },
+    ],
     signature: {
       java: "int solve(int[][] sizes)",
       python: "def solve(sizes: list[list[int]]) -> int:",
@@ -116,13 +232,27 @@ export const problem: AlgorithmProblemDetail = {
         "각 명함마다 그대로 둘지 90도 회전할지 2가지 선택지를 모두 탐색하거나, 등장한 변 길이들의 (W, H) 후보 쌍마다 전수 검증하는 원초적 기준선입니다.",
       interviewScript:
         "가장 단순하게는 N개 명함의 회전 여부 2^N가지를 모두 시도해 최대 가로·세로의 곱을 구할 수 있습니다. 하지만 N이 최대 10,000이므로 지수 시간 탐색은 불가능합니다. 각 명함의 긴 변을 항상 가로로 맞춘다는 정규화 관점을 도입하면 조합 폭발을 즉시 제거할 수 있습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "N=10,000에서 2^N 분기 폭발이 발생하며 후보 (W,H) 전수 검증도 O(N²) 이상.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "각 명함의 회전(그대로/90도) 선택을 모두 재귀 분기해 최소 넓이를 시뮬레이션.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(2^N·N)으로 실행 불가 · 긴 변·짧은 변 정규화 불변식으로 O(N) 전환.",
+        },
+      ],
       pros: [
-        "문제의 '90도 회전 가능' 문구를 별도 증명 없이 그대로 시뮬레이션",
-        "작은 N(≤ 10)에서 최적해 검증용 오라클로 사용 가능",
+        "직관적 모델링: '90도 회전 가능' 조건을 증명 없이 그대로 시뮬레이션",
+        "검증 오라클: 소규모 입력(N ≤ 10)에서 최적해 대조용으로 활용",
       ],
       cons: [
-        "N = 10,000에서 2^N 연산이 발생해 실행 불가",
-        "후보 (W, H) 쌍 전수 검증도 O(N²) 이상으로 비효율적",
+        "지수 시간 초과: N=10,000에서 2^N 연산으로 실행 불가",
+        "후보 검증 비효율: 변 쌍 전수 검사도 O(N²) 이상 소요",
       ],
       snippetLang: "java",
       snippetCode: `// 개념적 Baseline (N <= 15 수준에서만 가능)
@@ -144,12 +274,26 @@ int dfs(int idx, int maxW, int maxH, int[][] sizes) {
         "모든 명함을 (긴 변, 짧은 변)으로 분리해 두 배열에 담은 뒤 각각 내림차순(또는 오름차순) 정렬해 최댓값을 꺼냅니다.",
       interviewScript:
         "모든 명함의 긴 변을 가로, 짧은 변을 세로로 정렬(정규화)해 두 배열로 모으면 각각을 정렬해 최댓값을 취할 수 있습니다. O(N log N)으로 10,000건도 충분히 통과하지만, 사실 필요한 값은 전체 중 최댓값 1개씩뿐이므로 정렬과 O(N) 배열 할당까지도 불필요합니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "최댓값 2개만 필요한데 전체 배열을 정렬해 O(N log N) 시간과 O(N) 공간 낭비.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "모든 명함을 (긴 변, 짧은 변)으로 정규화해 두 배열로 분리한 뒤 정렬.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "O(N log N) 시간·O(N) 공간 · 정렬 없이 변수 2개 최댓값 갱신으로 O(N) 가능.",
+        },
+      ],
       pros: [
-        "정규화된 긴 변/짧은 변 분포를 한눈에 확인 가능",
-        "O(N log N)으로 N=10,000 제약 내 1 ms 내외 통과",
+        "분포 가시성: 정규화된 긴 변/짧은 변 분포 확인 용이",
+        "실용적 통과: N=10,000 제약을 1 ms 내외로 통과",
       ],
       cons: [
-        "최댓값만 필요한데 전체를 정렬해 O(N log N) 시간과 O(N) 추가 메모리 낭비",
+        "불필요한 정렬 비용: 최댓값만 필요한 상황에서 O(N log N) 시간·O(N) 메모리 낭비",
       ],
       snippetLang: "java",
       snippetCode: `int n = sizes.length;
@@ -173,13 +317,27 @@ return ws[n - 1] * hs[n - 1];`,
         "각 명함을 순회하면서 max(w, h)의 최댓값과 min(w, h)의 최댓값을 변수 두 개에 즉시 갱신합니다. 입력 변형 없이 O(N) 시간 · O(1) 공간으로 이론적 하한에 도달합니다.",
       interviewScript:
         "모든 명함을 (긴 변, 짧은 변)으로 통일해 생각하면, 지갑의 한 변은 모든 긴 변 중 최댓값, 다른 한 변은 모든 짧은 변 중 최댓값 이상이어야 합니다. 반대로 이 두 최댓값이면 모든 명함을 회전해 넣을 수 있으므로 이것이 곧 최소 넓이입니다. 단일 루프로 O(N) 시간 · O(1) 공간에 해결하겠습니다.",
+      spokenCues: [
+        {
+          cue: "한계 지적",
+          text: "긴 변·짧은 변 분리 정규화가 항상 최적이라는 불변식 증명을 구술로 뒷받침해야 함.",
+        },
+        {
+          cue: "전환 아이디어",
+          text: "단일 순회 중 max(w,h)의 최댓값과 min(w,h)의 최댓값 2개만 즉시 갱신.",
+        },
+        {
+          cue: "복잡도 근거",
+          text: "하한 Ω(N) 시간·O(1) 공간 달성 · 정렬 대비 Java 12.04배, Python 7.55배 가속.",
+        },
+      ],
       pros: [
-        "이론적 하한 Ω(N) 시간과 O(1) 보조 공간 달성",
-        "원본 입력 배열을 수정하지 않는 순수 함수",
-        "실측상 정렬 방식 대비 Java 12.04배, Python 7.55배 빠른 성능",
+        "이론적 하한 달성: O(N) 시간 · O(1) 보조 공간으로 추가 할당 제로",
+        "순수 함수 보장: 원본 입력 배열을 수정하지 않음",
+        "압도적 실측: 정렬 대비 Java 12.04배(0.086 ms), Python 7.55배(0.378 ms) 가속",
       ],
       cons: [
-        "정규화가 최적이라는 그리디 불변식 설명이 빠지면 직관만 푼 것처럼 보일 수 있음",
+        "불변식 설명 필수: 정규화 최적성 증명이 빠지면 직관 의존으로 보일 수 있음",
       ],
       snippetLang: "java",
       snippetCode: `int maxW = 0, maxH = 0;
@@ -425,8 +583,8 @@ public class Solution {
         "따라서 W ≥ L_max, H ≥ max_i min(w_i, h_i)가 모든 유효 지갑의 하한이므로 곱 WH의 최솟값은 정확히 두 하한의 곱",
       ],
       answerScript:
-        "전체 명함 중 가장 긴 변을 L이라고 할 때, 어떤 지갑이든 L 이상의 변을 최소 하나는 가져야 합니다. 그 변을 가로 W로 잡으면 W ≥ L은 절대 하한입니다. 이때 나머지 세로 H에 대해, 각 명함의 두 변 중 긴 변은 이미 W 이하이므로 가로로 눕힐 수 있고, 결국 짧은 변 min(w_i, h_i)만 세로 H 이하이면 됩니다. 반대로 어떤 명함이든 짧은 변조차 H보다 크다면 가로·세로 어느 쪽으로 놓아도 H를 넘기므로 수납이 불가능합니다. 즉 W ≥ max(긴 변)와 H ≥ max(짧은 변)이 필요충분조건이므로 두 최댓값의 곱이 유일한 최솟값입니다.",
-      tradeoffNote: "증명 자체에 추가 조건이 필요 없으며, 2차원 회전 자유도가 180도(동치)와 90도뿐인 직사각형 기하 특성에서 성립합니다.",
+        "가장 긴 변 L을 수납하려면 지갑 한 변 W는 최소 L 이상이어야 합니다. 이때 다른 모든 명함의 긴 변은 W에 들어가므로 세로 H는 모든 명함의 짧은 변 이상이어야 하며, 반대로 어느 하나라도 짧은 변이 H를 넘으면 회전해도 수납 불가하므로 두 하한의 곱이 유일한 최솟값입니다.",
+      tradeoffNote: "직사각형의 90도 회전 자유도만 활용하므로 별도 추가 가정 없이 필요충분조건이 성립합니다.",
     },
     {
       id: "fu-2-3d-box",
@@ -440,8 +598,8 @@ public class Solution {
         "단, 2차원과 달리 '두 번째 변 b_i'의 상한과 '가장 짧은 변 a_i'의 상한을 (max(a_i), max(b_i), max(c_i))로 잡으면 항상 수납 가능하며 이것이 최소 부피인지 여부 검증(각 차원별 독립 하한 성립)",
       ],
       answerScript:
-        "축 정렬 회전만 허용된다면 각 상자의 세 변을 a_i ≤ b_i ≤ c_i로 정렬했을 때, (max(a_i), max(b_i), max(c_i)) 크기의 외곽 박스가 모든 상자를 수납할 수 있는 최소 부피 상자입니다. 가장 큰 변 max(c_i)가 한 축을 점유하면 나머지 두 변 (a_i, b_i)의 2차원 문제로 환원되기 때문에 귀납적으로 동일하게 성립합니다.",
-      tradeoffNote: "단, 비스듬한(임의 각도) 회전이 허용되는 기하 문제라면 축 정렬 논리가 깨지므로 Bounding Box 회전 최적화가 필요합니다.",
+        "축 정렬 90도 회전이 허용되면 각 상자의 세 변을 a_i ≤ b_i ≤ c_i로 정렬한 뒤 (max(a_i), max(b_i), max(c_i))를 잡으면 모든 상자를 수납하는 최소 부피가 됩니다. 가장 긴 변 max(c_i)를 한 축에 고정하면 나머지 (a_i, b_i)의 2차원 문제로 귀납 환원됩니다.",
+      tradeoffNote: "단, 임의 각도(비스듬한) 회전이 허용되면 축 정렬 정규화가 깨져 최소 바운딩 박스 최적화가 필요합니다.",
     },
     {
       id: "fu-3-streaming",
@@ -454,8 +612,8 @@ public class Solution {
         "w, h ≤ 10^9이면 넓이 w × h ≤ 10^18이므로 Java int(최대 약 2.14×10^9)에서 오버플로 발생 → 반환 타입을 long으로 승격",
       ],
       answerScript:
-        "이미 O(1) 공간 스트리밍 알고리즘이므로 배열 전체를 메모리에 올릴 필요 없이 Iterator/Stream으로 1건씩 읽어 maxW와 maxH만 갱신하면 됩니다. 단, 변의 상한이 10^9라면 곱셈 결과가 최대 10^18에 달해 32비트 int가 오버플로되므로 Java에서는 반환 타입과 곱셈 피연산자를 반드시 long으로 선언하겠습니다.",
-      tradeoffNote: "Python은 임의 정밀도 int라 오버플로는 없지만, 대용량 스트림에서는 제너레이터 입력과 C 확장 min/max 루프를 활용합니다.",
+        "O(1) 공간 스트리밍 알고리즘이므로 배열 적재 없이 Iterator/Stream으로 1건씩 읽어 maxW, maxH만 갱신하면 됩니다. 다만 변 길이가 10⁹이면 넓이가 최대 10¹⁸으로 int 범위를 넘으므로 Java에서는 반환 타입과 곱셈을 long으로 승격하겠습니다.",
+      tradeoffNote: "Python은 임의 정밀도 int로 오버플로가 없으며 제너레이터 스트리밍으로 메모리를 O(1)로 유지합니다.",
     },
   ],
 };

@@ -58,10 +58,58 @@ export interface AlgorithmSampleCase {
   explanation: string;
 }
 
+export interface AlgorithmSpecSummary {
+  goal: string;
+  input: string;
+  output: string;
+  keyConstraints: string[];
+}
+
+export interface AlgorithmDeductionFormula {
+  constraint: string;
+  budget: string;
+  targetComplexity: string;
+}
+
+export interface AlgorithmEdgeCaseRow {
+  caseName: string;
+  sampleInput: string;
+  handling: string;
+}
+
+export interface AlgorithmVisualTraceItem {
+  value: string;
+  state: "idle" | "active" | "done" | "missing";
+}
+
+export interface AlgorithmVisualTraceMapEntry {
+  key: string;
+  count: number;
+  delta?: "inc" | "dec" | "zero" | "remain";
+}
+
+export interface AlgorithmVisualTraceStep {
+  step: number;
+  label: string;
+  arrayTitle: string;
+  items: AlgorithmVisualTraceItem[];
+  mapState: AlgorithmVisualTraceMapEntry[];
+  note: string;
+}
+
+export interface AlgorithmSpokenCue {
+  cue: string;
+  text: string;
+}
+
 export interface AlgorithmSpec {
   problemStatement: string[];
   sampleCases: AlgorithmSampleCase[];
   summary: string;
+  specSummary?: AlgorithmSpecSummary;
+  deductionFormula?: AlgorithmDeductionFormula;
+  edgeCaseMatrix?: AlgorithmEdgeCaseRow[];
+  visualTrace?: AlgorithmVisualTraceStep[];
   signature: {
     java: string;
     python: string;
@@ -88,6 +136,7 @@ export interface AlgorithmApproach {
   spaceComplexity: string;
   summary: string;
   interviewScript: string;
+  spokenCues?: AlgorithmSpokenCue[];
   pros: readonly string[];
   cons: readonly string[];
   snippetLang: "java" | "python";
