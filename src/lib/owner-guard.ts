@@ -34,8 +34,14 @@ const PRIVATE_NO_STORE_HEADERS = {
 
 function sanitizeCallbackUrl(callbackUrl?: string): string | null {
   if (!callbackUrl) return null;
-  if (!callbackUrl.startsWith("/workspace")) return null;
-  if (callbackUrl.startsWith("//")) return null;
+  if (
+    !callbackUrl.startsWith("/") ||
+    callbackUrl.startsWith("//") ||
+    callbackUrl.startsWith("/\\") ||
+    callbackUrl.startsWith("/sign-in")
+  ) {
+    return null;
+  }
   return callbackUrl;
 }
 
@@ -104,10 +110,15 @@ async function verifyOwnerSession(requestHeaders: Headers): Promise<Verification
 export async function requireOwnerSession(options?: {
   callbackUrl?: string;
 }): Promise<OwnerSession> {
-  const result = await verifyOwnerSession(await headers());
+  const requestHeaders = await headers();
+  const result = await verifyOwnerSession(requestHeaders);
 
   if (!result.ok) {
-    const safeCallback = sanitizeCallbackUrl(options?.callbackUrl);
+    const rawCallback =
+      options?.callbackUrl ??
+      requestHeaders.get("x-workspace-callback-url") ??
+      undefined;
+    const safeCallback = sanitizeCallbackUrl(rawCallback);
     const params = new URLSearchParams();
     if (result.reason === "forbidden") {
       params.set("error", "forbidden");

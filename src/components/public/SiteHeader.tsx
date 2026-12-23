@@ -50,23 +50,22 @@ const PUBLIC_NAV_ITEMS: readonly NavItem[] = [
   },
 ];
 
-const WORKSPACE_ENTRY_LINKS = [
-  {
-    href: "/workspace/interview",
-    ariaLabel: "Private Interview Workspace",
-    title: "Interview Workspace",
-    Icon: Lock,
-  },
-  {
-    href: "/workspace/jobs",
-    ariaLabel: "Private Jobs CRM",
-    title: "Jobs CRM",
-    Icon: Briefcase,
-  },
-] as const;
-
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
+  const workspaceEntryLinks = [
+    {
+      href: `/sign-in?callbackUrl=${encodeURIComponent(pathname || "/")}`,
+      ariaLabel: "Owner Sign In",
+      title: "Owner Sign In",
+      Icon: Lock,
+    },
+    {
+      href: "/workspace/jobs",
+      ariaLabel: "Private Jobs CRM",
+      title: "Jobs CRM",
+      Icon: Briefcase,
+    },
+  ] as const;
 
   return (
     <header className="sticky top-0 z-30 border-b border-rule bg-canvas/95 backdrop-blur-md">
@@ -105,7 +104,7 @@ export function SiteHeader() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            {WORKSPACE_ENTRY_LINKS.map(({ href, ariaLabel, title, Icon }) => (
+            {workspaceEntryLinks.map(({ href, ariaLabel, title, Icon }) => (
               <Link
                 key={href}
                 href={href}

@@ -250,7 +250,7 @@ export default async function HomePage() {
                 Daily 09:00 KST Automated CS Deep-Dive
               </p>
               <p className="mt-2 max-w-[700px] text-[15px] leading-relaxed text-body">
-                실무 {ROUND_ROBIN_PROJECT_IDS.length}개 프로젝트를 순환하며 중복 없는 5주제 통합 CS 딥다이브 아티클이 매일 자동 발행될 예정입니다. 발행되는 모든 글은{" "}
+                실무 {ROUND_ROBIN_PROJECT_IDS.length}개 프로젝트를 차례로 돌며 주제가 겹치지 않는 5주제 CS 글을 매일 발행합니다. 올라온 글은{" "}
                 <Link href="/blog" className="font-medium text-accent underline underline-offset-4">
                   Writing 아카이브
                 </Link>
@@ -258,7 +258,7 @@ export default async function HomePage() {
                 <a href="/feed.xml" className="font-medium text-accent underline underline-offset-4">
                   RSS 피드
                 </a>
-                에서 바로 열람할 수 있습니다.
+                에서 바로 읽을 수 있습니다.
               </p>
             </div>
           )}

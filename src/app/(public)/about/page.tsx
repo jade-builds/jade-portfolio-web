@@ -14,7 +14,7 @@ import { getPublicContactEmail } from "@/lib/site";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "현대오토에버 · 다우기술 · MDS테크 경력 타임라인, 핵심 기술 스택, 강점과 보완점·완화 장치, Colophon.",
+    "현대오토에버·다우기술·MDS테크 경력, 핵심 기술 스택, 강점과 보완 방식, 사이트 제작 원칙.",
 };
 
 export default function AboutPage() {
@@ -115,7 +115,7 @@ export default function AboutPage() {
           핵심 기술 역량
         </h2>
         <p className="mt-2 text-[14.5px] text-muted">
-          주관적 숙련도 점수 대신 실제 프로덕션·검증 사례와 연결된 기술 범주를 정리합니다.
+          주관적 숙련도 점수 대신 실제 운영·검증 사례와 이어진 기술 범주를 모았습니다.
         </p>
 
         <div className="mt-6 grid gap-5 md:grid-cols-2">
@@ -167,7 +167,7 @@ export default function AboutPage() {
           강점과 의식적 보완점 · 완화 장치
         </h2>
         <p className="mt-2 max-w-[720px] text-[14.5px] text-muted">
-          실무 성과로 검증된 강점과 함께, 작업 과정에서 반복 관찰된 편향을 어떤 구조적 장치로 통제하는지 나란히 기록합니다.
+          실무에서 확인된 강점과 함께, 작업 중 반복해서 나타난 편향을 어떤 장치로 줄이는지 나란히 적었습니다.
         </p>
 
         <div className="mt-6 divide-y divide-rule border-y border-rule">
@@ -350,14 +350,16 @@ export default function AboutPage() {
         </h2>
         <div className="mt-4 max-w-[720px] space-y-3 text-[15px] leading-relaxed text-muted">
           <p>
-            본 사이트는 <strong className="font-medium text-ink">Next.js 16 (App Router)</strong>,{" "}
-            <strong className="font-medium text-ink">Neon Postgres + Drizzle ORM</strong>,{" "}
-            <strong className="font-medium text-ink">Shiki</strong> 서버 하이라이팅, 그리고{" "}
-            <strong className="font-medium text-ink">Newsreader · Pretendard · JetBrains Mono</strong>{" "}
-            타이포그래피로 구축되었습니다.
+            이 사이트는 <strong className="font-medium text-ink">Next.js 16</strong>과{" "}
+            <strong className="font-medium text-ink">Neon Postgres</strong>,{" "}
+            <strong className="font-medium text-ink">Drizzle ORM</strong>,{" "}
+            <strong className="font-medium text-ink">Shiki</strong>로 만들었습니다. 글꼴은{" "}
+            <strong className="font-medium text-ink">Newsreader</strong>,{" "}
+            <strong className="font-medium text-ink">Pretendard</strong>,{" "}
+            <strong className="font-medium text-ink">JetBrains Mono</strong>를 사용합니다.
           </p>
           <p>
-            공개 페이지의 모든 프로젝트 수치와 경계(Boundary)는 Career-OS 단일 진실 공급원에서 검증된 사실만 기록하며, 정적 아카이브인{" "}
+            공개 페이지의 프로젝트 수치와 한계 사항은 Career-OS 원장에서 확인된 사실만 적습니다. 정적 아카이브인{" "}
             <a
               href={CAREER_PROFILE.publicLinks.engineeringNotebook}
               target="_blank"
@@ -366,7 +368,7 @@ export default function AboutPage() {
             >
               Engineering Notebook
             </a>
-            과 병행해 Daily CS 아티클을 축적합니다.
+            과 나란히 Daily CS 글을 쌓아 갑니다.
           </p>
           <p className="font-mono text-[13px]">
             GitHub:{" "}

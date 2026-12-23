@@ -6,7 +6,7 @@ import { getPublicPosts, serializePostSummary } from "@/lib/posts";
 export const metadata: Metadata = {
   title: "Writing",
   description:
-    "실무 10개 프로젝트에서 도출한 Daily CS 딥다이브 아티클과 백엔드·플랫폼 아키텍처 에세이.",
+    "실무 10개 프로젝트에서 뽑아낸 Daily CS 글과 백엔드·플랫폼 아키텍처 에세이.",
 };
 
 export default async function BlogIndexPage() {
@@ -30,7 +30,7 @@ export default async function BlogIndexPage() {
               Technical Writing
             </h1>
             <p className="mt-3 text-[16px] leading-relaxed text-body">
-              아키텍처 의사결정 회고(Essays)와 매일 09:00 KST 실무 프로젝트 기반 5주제 통합 CS 딥다이브(Daily CS) 아티클을 기록합니다.
+              설계 의사결정을 돌아보는 에세이(Essays)와 매일 09:00 KST 실무 프로젝트를 바탕으로 정리하는 5주제 CS 글(Daily CS)을 모읍니다.
             </p>
           </header>
         </div>

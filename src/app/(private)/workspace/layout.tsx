@@ -3,6 +3,7 @@ import { WorkspaceNav } from "@/components/private/WorkspaceNav";
 import { requireOwnerSession } from "@/lib/owner-guard";
 import { Lock } from "lucide-react";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { connection } from "next/server";
 
@@ -25,7 +26,9 @@ export default async function WorkspaceLayout({
   children: React.ReactNode;
 }>) {
   await connection();
-  const owner = await requireOwnerSession({ callbackUrl: "/workspace/interview" });
+  const requestHeaders = await headers();
+  const requestedPath = requestHeaders.get("x-workspace-callback-url") ?? undefined;
+  const owner = await requireOwnerSession({ callbackUrl: requestedPath });
 
   return (
     <div className="min-h-screen bg-canvas text-ink">

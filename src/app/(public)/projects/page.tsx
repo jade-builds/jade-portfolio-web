@@ -6,7 +6,7 @@ import { getPublicPosts } from "@/lib/posts";
 export const metadata: Metadata = {
   title: "Projects",
   description:
-    "금융·MLOps·스마트팩토리·차량 HMI 실무 10선과 Career-OS·정적 생성기 개인 작업 2선의 문제 해결 및 검증 결과.",
+    "금융·MLOps·스마트팩토리·차량 HMI 실무 사례 10건과 Career-OS·정적 생성기 개인 작업 2건의 문제 해결 기록.",
 };
 
 export default async function ProjectsPage() {
@@ -32,7 +32,7 @@ export default async function ProjectsPage() {
               Projects &amp; Systems
             </h1>
             <p className="mt-3 text-[16px] leading-relaxed text-body">
-              실무 프로젝트 10선과 개인 엔지니어링 시스템 2선입니다. 모든 사례는 문제 맥락, 아키텍처 트레이드오프, 실측 지표와 함께 검증 한계(Boundary)를 분리해 기록합니다.
+              실무 사례 10건과 개인 엔지니어링 작업 2건을 모았습니다. 각 사례마다 문제 배경, 설계 선택과 트레이드오프, 실측 지표, 검증 한계를 나눠 적었습니다.
             </p>
           </header>
         </div>

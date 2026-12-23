@@ -318,11 +318,11 @@ export default async function ProjectDetailPage({ params }: ProjectDetailPagePro
           </ul>
         ) : (
           <p className="mt-4 rounded-[2px] border border-rule bg-surface p-4 text-[14.5px] text-muted">
-            아직 이 프로젝트에 연결된 공개 Daily CS 글이 발행되지 않았습니다.{" "}
+            아직 이 프로젝트와 이어진 공개 Daily CS 글이 없습니다.{" "}
             <Link href="/blog" className="text-accent underline underline-offset-4">
               Writing 아카이브
             </Link>
-            에서 다른 주제의 기술 노트를 확인하실 수 있습니다.
+            에서 다른 기술 노트를 볼 수 있습니다.
           </p>
         )}
       </section>

@@ -14,11 +14,16 @@ export const metadata: Metadata = {
   },
 };
 
-function sanitizeWorkspaceCallback(raw?: string | string[]): string {
+function sanitizeCallbackUrl(raw?: string | string[]): string {
   const value = Array.isArray(raw) ? raw[0] : raw;
-  if (!value) return "/workspace/interview";
-  if (!value.startsWith("/workspace") || value.startsWith("//")) {
-    return "/workspace/interview";
+  if (
+    !value ||
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.startsWith("/\\") ||
+    value.startsWith("/sign-in")
+  ) {
+    return "/";
   }
   return value;
 }
@@ -36,7 +41,7 @@ export default async function SignInPage({
 }) {
   await connection();
   const params = await searchParams;
-  const callbackUrl = sanitizeWorkspaceCallback(params.callbackUrl);
+  const callbackUrl = sanitizeCallbackUrl(params.callbackUrl);
   const errorCode = normalizeErrorParam(params.error);
 
   let existingOwner = null;
