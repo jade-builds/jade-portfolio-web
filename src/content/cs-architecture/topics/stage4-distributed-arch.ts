@@ -4,23 +4,23 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "arch-caching-cdn-consistency",
     stageId: "stage4-distributed-arch",
-    title: "다계층 캐싱 전략(Look-Aside/Write-Back)과 정합성·스탬피드 대응",
+    title: "다계층 캐싱 전략과 정합성 · 스탬피드 대응",
     subtitle:
-      "Browser·CDN·Local·Distributed 다계층 캐시 배치와 Cache-Aside/Write-Through/Write-Back 쓰기 전략, 캐시 정합성 붕괴·Thundering Herd·Penetration 방어",
+      "CDN·로컬·분산 캐시 계층 배치, Look-Aside·Write-Through·Write-Back 쓰기 전략, 정합성 경합과 Thundering Herd·Penetration 방어 기법",
     updatedAt: "2026-12-28",
     estimatedMinutes: 25,
     summaryPoints: [
       {
         label: "계층별 캐시 역할 분리",
-        text: "정적·준정적 콘텐츠는 **CDN 엣지**에서 흡수하고, 핫 키 초저지연 읽기는 **L1 로컬 인메모리(Caffeine)**, 인스턴스 간 공유 상태는 **L2 분산 캐시(Redis)**로 분리해 네트워크 홉과 DB 부하를 동시에 줄입니다.",
+        text: "정적·준정적 콘텐츠는 **CDN 엣지**에서 흡수합니다. 핫 키 초저지연 읽기는 **L1 로컬 인메모리(Caffeine)**가 맡고, 인스턴스 간 공유 상태는 **L2 분산 캐시(Redis)**로 분리해 네트워크 홉과 DB 부하를 줄입니다.",
       },
       {
         label: "쓰기 전략과 정합성",
-        text: "실무 주력은 **Look-Aside + 쓰기 시 캐시 삭제(Cache Invalidation)**이며, Update 대신 Delete를 택해야 동시성 역전에 의한 영구 스테일 데이터(Stale Data)를 피할 수 있습니다.",
+        text: "실무 주력은 **Look-Aside와 쓰기 시 캐시 삭제(Cache Invalidation)** 조합입니다. Update 대신 Delete를 택해야 동시성 역전으로 인한 구버전 고착(Stale Data)을 피합니다.",
       },
       {
         label: "캐시 장애 연쇄 차단",
-        text: "대규모 만료 시 DB가 마비되는 **Cache Stampede(Thundering Herd)**는 TTL 지터·Singleflight·PER로 방어하고, **Cache Penetration**은 Null 캐싱·Bloom Filter로 차단합니다.",
+        text: "대규모 만료 시 DB가 마비되는 **Cache Stampede(Thundering Herd)**는 TTL 지터·Singleflight·PER로 방어합니다. 미존재 키를 반복 조회하는 **Cache Penetration**은 Null 캐싱과 Bloom Filter로 앞단에서 차단합니다.",
       },
     ],
     deepDiveConcepts: [
@@ -29,14 +29,14 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
         term: "캐시 읽기·쓰기 전략 (Look-Aside vs Write-Through vs Write-Back)",
         englishTerm: "Cache Read/Write Patterns",
         oneLineDef:
-          "애플리케이션, 캐시, 원본 DB 사이에서 읽기 히트·미스 경로와 쓰기 동기화 시점을 어디에 두느냐에 따라 지연시간·정합성·유실 위험을 교환하는 패턴입니다.",
+          "애플리케이션, 캐시, 원본 DB 사이에서 읽기 적재 경로와 쓰기 동기화 시점을 정해 지연시간·정합성·유실 위험을 조율하는 패턴입니다.",
         whyItExists:
-          "모든 쓰기를 DB에 즉시 반영하면 핫 데이터 쓰기 병목이 생기고, 반대로 캐시만 갱신하면 장애 시 데이터 유실과 정합성 불일치가 발생하기 때문에 워크로드 특성에 맞는 패턴 선택이 필요합니다.",
+          "모든 쓰기를 DB에 즉시 반영하면 핫 데이터 쓰기 병목이 생깁니다. 반대로 캐시만 갱신하면 장애 시 데이터 유실과 불일치가 발생하므로 워크로드 특성에 맞는 패턴 선택이 필요합니다.",
         howItWorks: [
-          "**Look-Aside (Cache-Aside)**: 애플리케이션이 캐시를 먼저 조회하고 미스 시 DB에서 읽어 캐시에 적재(Lazy Loading)하며, 쓰기 시에는 DB 갱신 후 캐시를 무효화합니다.",
-          "**Read-Through / Write-Through**: 캐시 계층 자체가 DB와 통신하며 읽기 미스 적재와 동기 쓰기를 대행해 캐시-DB 정합성을 높이지만, 쓰기 지연시간이 증가합니다.",
-          "**Write-Back (Write-Behind)**: 쓰기를 캐시에만 기록해 즉시 응답한 뒤 비동기 배치로 DB에 반영하므로 쓰기 처리량이 극대화되지만 캐시 노드 장애 시 데이터 유실 위험이 존재합니다.",
-          "**Refresh-Ahead**: TTL 만료 직전에 백그라운드 스레드가 선제 갱신해 사용자 요청 경로에서 캐시 미스 지연을 제거합니다.",
+          "**Look-Aside (Cache-Aside)**: 애플리케이션이 캐시를 먼저 조회하고 미스 시 DB에서 읽어 적재(Lazy Loading)합니다. 쓰기 시에는 DB 갱신 후 캐시를 무효화합니다.",
+          "**Read-Through / Write-Through**: 캐시 계층이 DB와 직접 통신하며 읽기 미스 적재와 동기 쓰기를 대행합니다. 캐시-DB 정합성은 높아지지만 쓰기 지연시간이 증가합니다.",
+          "**Write-Back (Write-Behind)**: 쓰기를 캐시에만 기록해 즉시 응답한 뒤 비동기 배치로 DB에 반영합니다. 쓰기 처리량을 극대화할 수 있지만 캐시 노드 장애 시 데이터 유실 위험이 따릅니다.",
+          "**Refresh-Ahead**: TTL 만료 직전에 백그라운드 스레드가 선제 갱신해 사용자 요청 경로에서 캐시 미스 지연을 없앱니다.",
         ],
         comparison: {
           title: "주요 캐시 쓰기·적재 패턴 비교",
@@ -71,9 +71,9 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
         whyItExists:
           "분산 환경에서 DB와 Redis는 단일 원자적 2PC 트랜잭션으로 묶이지 않으므로, 동시 읽기/쓰기 스레드의 실행 순서 교차(Interleaving)가 정합성 버그를 유발합니다.",
         howItWorks: [
-          "두 쓰기 요청이 동시에 `DB 갱신 → 캐시 Set`을 수행하면, 먼저 DB를 쓴 스레드 A가 느리게 캐시를 덮어써 최신 값 대신 구버전(Stale)을 영구 박제할 수 있으므로 **Update 대신 Delete**를 원칙으로 합니다.",
+          "두 쓰기 요청이 동시에 `DB 갱신 → 캐시 Set`을 수행하면, 먼저 DB를 쓴 스레드 A가 느리게 캐시를 덮어써 구버전(Stale)을 남길 수 있습니다. 따라서 쓰기 시에는 **Update 대신 Delete**를 원칙으로 합니다.",
           "읽기 미스 스레드 R이 구버전 `v1`을 DB에서 읽은 직후, 쓰기 스레드 W가 `DB=v2 갱신 → 캐시 Delete`를 끝내고, 뒤이어 R이 `v1`을 캐시에 Set하면 정합성이 깨집니다.",
-          "이를 완화하려면 쓰기 경로에서 **DB 커밋 완료 후 캐시 Delete**(트랜잭션 훅 `afterCommit`)를 실행하고, 극단적 경합 구간에서는 짧은 **Delayed Double Delete** 또는 **CDC(Debezium) 기반 비동기 무효화**를 결합합니다.",
+          "이 경합을 줄이려면 쓰기 경로에서 **DB 커밋 완료 후 캐시 Delete**(`afterCommit` 트랜잭션 훅)를 실행합니다. 경합이 극심한 구간에서는 짧은 **Delayed Double Delete**나 **CDC(Debezium) 기반 비동기 무효화**를 결합합니다.",
           "최종 일관성(Eventual Consistency)조차 허용되지 않는 재고·잔액 데이터는 캐시 대신 DB Row Lock이나 Redis 단일 원자 연산(Lua)으로 직접 처리합니다.",
         ],
         keyFieldsOrFlags: [
@@ -94,7 +94,7 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
           },
         ],
         mentalModel:
-          "캐시 정합성의 제1원칙은 **캐시를 수정하려 들지 말고 지워버리는 것(Invalidate)**이며, 지연된 읽기 스레드의 역전까지 막으려면 **버전 비교나 CDC**로 마감해야 합니다.",
+          "캐시 정합성의 핵심은 **캐시를 직접 수정하지 않고 지워버리는 것(Invalidate)**입니다. 지연된 읽기 스레드의 역전까지 막으려면 **버전 비교나 CDC**로 마감합니다.",
       },
       {
         id: "stampede-penetration-avalanche",
@@ -105,9 +105,9 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
         whyItExists:
           "캐시 적중률이 99%에서 0%로 떨어지는 단 몇 초 동안 DB에 평소의 100배 트래픽이 쏠리면 커넥션 풀이 고갈되어 전체 서비스 장애로 전이됩니다.",
         howItWorks: [
-          "**Cache Stampede (Thundering Herd)**: 인기 키 만료 순간 수천 요청이 동시에 DB를 조회하는 현상으로, 프로세스 내 `Singleflight`(동일 키 1회만 DB 호출), 분산 뮤텍스(`SET NX`), 또는 **PER(Probabilistic Early Expiration)**로 만료 전 확률적 선제 갱신을 수행합니다.",
-          "**Cache Penetration**: DB에도 없는 잘못된/악의적 ID를 계속 조회해 매번 캐시 미스가 발생하는 현상으로, **Null Object 캐싱**(짧은 TTL)과 **Bloom Filter**로 미존재 키를 캐시 앞에서 차단합니다.",
-          "**Cache Avalanche**: 배치 적재 등으로 동일 TTL을 가진 키가 한꺼번에 만료되거나 Redis 노드가 다운되는 현상으로, **TTL Jitter**(랜덤 오프셋 추가)와 L1 로컬 캐시 폴백, 서킷 브레이커로 완화합니다.",
+          "**Cache Stampede (Thundering Herd)**: 인기 키 만료 순간 수천 요청이 동시에 DB를 조회하는 현상입니다. 프로세스 내에서는 `Singleflight`(동일 키 1회만 DB 호출), 분산 환경에서는 뮤텍스(`SET NX`)나 **PER(Probabilistic Early Expiration)**로 만료 전 확률적 선제 갱신을 수행합니다.",
+          "**Cache Penetration**: DB에도 없는 잘못된 ID나 악의적 요청을 반복 조회해 매번 캐시 미스가 나는 현상입니다. 짧은 TTL의 **Null Object 캐싱**과 **Bloom Filter**로 미존재 키를 캐시 앞에서 걸러냅니다.",
+          "**Cache Avalanche**: 배치 적재 등으로 동일 TTL을 가진 키가 한꺼번에 만료되거나 Redis 노드가 다운되는 현상입니다. **TTL Jitter**(랜덤 오프셋 추가), L1 로컬 캐시 폴백, 서킷 브레이커로 DB 충격을 완화합니다.",
         ],
         comparison: {
           title: "캐시 3대 장애 유형별 원인과 핵심 방어선",
@@ -201,7 +201,7 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "동시성 환경에서 DB와 캐시 간 Race Condition에 의한 Stale Data 고착 현상을 이해하고 있는지 확인합니다.",
         modelAnswer:
-          "두 쓰기 요청 A(구버전)와 B(신버전)가 동시에 실행될 때 DB에서는 A→B 순으로 커밋되었더라도 네트워크 지연으로 캐시 Update는 B→A 순으로 역전될 수 있습니다. 이 경우 캐시에는 영구히 A의 구버전 데이터가 남게 됩니다. 반면 쓰기 시 캐시를 삭제(Delete)하면 역전 확률이 크게 줄고, 읽기 미스 시점에 DB에서 최신 값을 다시 적재하므로 정합성 회복이 훨씬 안전합니다. 또한 실제로 읽히지 않을 데이터까지 캐시 메모리에 미리 적재해 직렬화 비용을 치르는 낭비도 방지합니다.",
+          "두 쓰기 요청 A(구버전)와 B(신버전)가 동시에 실행될 때 DB에서는 A→B 순으로 커밋되었더라도 네트워크 지연으로 캐시 Update는 B→A 순으로 역전될 수 있습니다. 이 경우 캐시에는 A의 구버전 데이터가 남게 됩니다. 반면 쓰기 시 캐시를 삭제(Delete)하면 다음 읽기 미스 시점에 DB에서 최신 값을 다시 적재하므로 구버전이 고착될 위험이 크게 줄어듭니다. 실제로 읽히지 않을 데이터까지 캐시 메모리에 미리 적재하고 직렬화하는 비용도 아낄 수 있습니다.",
         followUp:
           "그렇다면 읽기 스레드가 DB에서 구버전 v1을 읽은 뒤 지연되었다가, 쓰기 스레드의 DB=v2 커밋 및 캐시 Delete 이후에 v1을 캐시에 Set하는 역전은 어떻게 막을 수 있나요?",
       },
@@ -211,7 +211,7 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "다계층 캐시 도입 시 발생하는 서버별 데이터 불일치 문제와 실무 해결 패턴을 아는지 평가합니다.",
         modelAnswer:
-          "L1 로컬 캐시는 각 서버 JVM/프로세스 메모리에 격리되어 있으므로 한 서버가 DB와 L2 Redis를 갱신해도 다른 서버의 L1에는 구버전이 남습니다. 이를 해결하려면 첫째, L1 TTL을 매우 짧게(예: 3~10초) 제한해 불일치 창(Staleness Window)을 통제하고, 둘째, 갱신 서버가 Redis Pub/Sub이나 Kafka 브로드캐스트 토픽에 무효화 키 이벤트를 발행해 모든 WAS 인스턴스가 수신 즉시 자신의 L1 키를 evict하도록 구성합니다. 네트워크 유실 가능성을 대비해 짧은 L1 TTL을 최후의 안전장치로 반드시 병행합니다.",
+          "L1 로컬 캐시는 각 서버 JVM/프로세스 메모리에 격리되어 있어 한 서버가 DB와 L2 Redis를 갱신해도 다른 서버의 L1에는 구버전이 남습니다. 이를 막으려면 L1 TTL을 3~10초 정도로 짧게 제한해 불일치 창(Staleness Window)을 통제해야 합니다. 동시에 갱신 서버가 Redis Pub/Sub이나 Kafka 브로드캐스트 토픽에 무효화 키 이벤트를 발행해 모든 WAS 인스턴스가 수신 즉시 자신의 L1 키를 evict하도록 구성합니다. 네트워크 단절로 메시지가 유실될 가능성에 대비해 짧은 L1 TTL을 최후의 안전장치로 반드시 병행합니다.",
         followUp:
           "만약 Redis Pub/Sub 메시지가 일시적 네트워크 단절로 유실되면 어떤 보완책을 둘 수 있나요?",
       },
@@ -221,7 +221,7 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "Singleflight, 분산 락, PER(Probabilistic Early Expiration) 등 실무 스탬피드 방어 전략 비교 능력을 검증합니다.",
         modelAnswer:
-          "먼저 동일 JVM/인스턴스 내부로 몰리는 동시 요청은 `Singleflight` 패턴으로 묶어 대표 스레드 1개만 DB를 조회하고 나머지는 해당 Future/Promise 결과를 공유하게 합니다. 여러 서버 인스턴스에 걸쳐 발생하는 동시 미스는 Redis 분산 뮤텍스(`SET key NX PX`)로 1대만 갱신하게 하거나, 더 우아하게는 **PER(Probabilistic Early Expiration)** 알고리즘을 적용합니다. PER은 TTL이 완전히 0이 되기 전 남은 시간과 재계산 소요 시간(`delta`)을 기반으로 일부 요청이 확률적으로 먼저 백그라운드/단일 갱신을 수행하므로, 락 대기 없이 만료 절벽 자체를 없앱니다.",
+          "동일 JVM/인스턴스 내부로 몰리는 동시 요청은 `Singleflight` 패턴으로 묶어 대표 스레드 1개만 DB를 조회하고 나머지는 해당 Future/Promise 결과를 공유하게 합니다. 여러 서버 인스턴스에 걸친 동시 미스는 Redis 분산 뮤텍스(`SET key NX PX`)로 1대만 갱신하게 하거나 **PER(Probabilistic Early Expiration)** 알고리즘을 적용합니다. PER은 TTL이 완전히 0이 되기 전 남은 시간과 재계산 소요 시간(`delta`)을 계산해 일부 요청이 확률적으로 먼저 갱신을 수행하므로, 락 대기 없이 만료 절벽 자체를 없앱니다.",
         followUp:
           "분산 락으로 DB 갱신을 직렬화할 때 락을 획득한 서버가 갱신 도중 죽거나 타임아웃이 나면 대기 중인 수천 개 요청은 어떻게 처리해야 하나요?",
       },
@@ -264,23 +264,23 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "arch-async-messaging-eda-outbox",
     stageId: "stage4-distributed-arch",
-    title: "비동기 메시징, EDA와 Transactional Outbox / Saga 패턴",
+    title: "비동기 메시징, EDA와 Transactional Outbox · Saga 패턴",
     subtitle:
-      "모놀리스/MSA 간 결합도를 낮추는 Event-Driven Architecture, Dual-Write 문제를 해결하는 Transactional Outbox & CDC, 분산 트랜잭션 Choreography/Orchestration Saga",
+      "모놀리스와 MSA 간 결합도를 낮추는 EDA, Dual-Write를 해결하는 Transactional Outbox & CDC, Choreography/Orchestration 기반 분산 트랜잭션",
     updatedAt: "2026-12-28",
     estimatedMinutes: 25,
     summaryPoints: [
       {
         label: "EDA의 핵심 가치",
-        text: "동기 REST 호출 사슬을 이벤트 발행-구독으로 전환해 서비스 간 **시간적·공간적 결합도**를 낮추고 트래픽 스파이크를 메시지 버퍼로 흡수합니다.",
+        text: "동기 REST 호출 사슬을 이벤트 발행-구독으로 바꾸면 서비스 간 **시간적·공간적 결합도**가 낮아집니다. 갑작스러운 트래픽 스파이크도 메시지 브로커가 버퍼링해 흡수합니다.",
       },
       {
         label: "Dual-Write 해결",
-        text: "DB 저장과 Kafka 발행을 2PC 없이 묶으면 부분 실패(유실·유령 이벤트)가 발생하므로, 같은 DB 트랜잭션에 이벤트를 적재하는 **Transactional Outbox + CDC/Polling**으로 원자성을 보장합니다.",
+        text: "DB 저장과 Kafka 발행을 2PC 없이 따로 호출하면 부분 실패(유실·유령 이벤트)가 발생합니다. 같은 DB 트랜잭션에 이벤트를 기록하는 **Transactional Outbox와 CDC/Polling**으로 원자성을 보장합니다.",
       },
       {
         label: "Saga와 멱등성",
-        text: "MSA 분산 트랜잭션은 2PC 대신 로컬 트랜잭션과 **보상 트랜잭션(Compensating Transaction)** 연쇄인 Saga로 구현하며, 모든 컨슈머는 At-least-once 전달을 전제로 **멱등성**을 갖춰야 합니다.",
+        text: "MSA 분산 트랜잭션은 2PC 대신 로컬 트랜잭션과 **보상 트랜잭션(Compensating Transaction)**을 잇는 Saga로 구현합니다. At-least-once 전달이 기본이므로 모든 컨슈머는 **멱등성**을 갖춰야 합니다.",
       },
     ],
     deepDiveConcepts: [
@@ -289,14 +289,14 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
         term: "Dual-Write 문제와 Transactional Outbox 패턴",
         englishTerm: "Dual-Write Problem & Transactional Outbox",
         oneLineDef:
-          "비즈니스 DB 상태 변경과 메시지 브로커(Kafka/RabbitMQ) 발행을 단일 로컬 DB 트랜잭션으로 묶어 상태-이벤트 불일치를 원천 차단하는 패턴입니다.",
+          "비즈니스 DB 상태 변경과 메시지 브로커(Kafka/RabbitMQ) 발행을 단일 로컬 DB 트랜잭션으로 묶어 상태-이벤트 불일치를 차단하는 패턴입니다.",
         whyItExists:
-          "RDB와 Kafka는 서로 다른 분산 시스템이므로 DB 커밋 후 Kafka 발행이 실패하거나(이벤트 유실), Kafka 발행 후 DB가 롤백되면(유령 이벤트) 두 시스템 상태가 영구히 어긋납니다.",
+          "RDB와 Kafka는 서로 다른 분산 시스템이므로 DB 커밋 후 Kafka 발행이 실패하면 이벤트가 유실됩니다. 반대로 Kafka 발행 후 DB가 롤백되면 실체 없는 유령 이벤트가 전파되어 두 시스템 상태가 영구히 어긋납니다.",
         howItWorks: [
           "비즈니스 테이블(`orders`)을 INSERT/UPDATE할 때 **동일한 DB 로컬 트랜잭션** 안에서 `outbox_events` 테이블에 이벤트 페이로드를 함께 INSERT합니다.",
           "트랜잭션이 커밋되면 두 작업이 모두 반영되고, 롤백되면 둘 다 사라지므로 원자성이 보장됩니다.",
-          "별도의 **Message Relay** 프로세스가 `outbox` 테이블을 주기적으로 폴링(Polling Publisher)하거나, **Debezium 같은 CDC(Change Data Capture)**가 DB Transaction Log(Binlog/WAL)를 tailing해 Kafka 토픽으로 발행합니다.",
-          "발행 보장 모델은 **At-least-once**이므로 Relay 장애 재시작 시 동일 이벤트가 중복 발행될 수 있어, 컨슈머 측에서 `event_id` 기반 중복 제거(Inbox/Idempotency)가 필수입니다.",
+          "별도의 **Message Relay** 프로세스가 `outbox` 테이블을 주기적으로 폴링(Polling Publisher)하거나, **Debezium 같은 CDC(Change Data Capture)**가 DB 트랜잭션 로그(Binlog/WAL)를 읽어 Kafka 토픽으로 발행합니다.",
+          "발행 보장은 **At-least-once**이므로 Relay 장애 재시작 시 동일 이벤트가 중복 발행될 수 있습니다. 컨슈머 측에서 `event_id` 기반 중복 제거(Inbox/Idempotency)가 필수입니다.",
         ],
         comparison: {
           title: "Outbox Relay 방식 비교: Polling Publisher vs Log-Tailing CDC",
@@ -368,9 +368,9 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
         whyItExists:
           "브로커가 아무리 안정적이어도 컨슈머가 DB 커밋 후 오프셋 커밋 직전에 죽으면 메시지가 재전달되므로, 비즈니스 계층의 멱등성이 없으면 중복 결제·중복 적립이 발생합니다.",
         howItWorks: [
-          "실전 분산 메시징은 대개 **At-least-once**를 채택하고, 컨슈머에 **Inbox(Processed Event) 테이블**을 두어 비즈니스 변경과 `event_id` 기록을 동일 트랜잭션으로 커밋해 **Effective Exactly-once**를 달성합니다.",
-          "일시적 장애(네트워크 타임아웃)는 지수 백오프 재시도(Retry Topic)로 복구하고, 역직렬화 오류나 비즈니스 검증 실패 같은 영구 오류는 무한 재시도(Head-of-Line Blocking)를 막기 위해 **DLQ(Dead Letter Queue)**로 격리합니다.",
-          "이벤트 페이로드 설계 시 **Thin Event(ID만 전달)**와 **Fat Event(스냅샷 전체 전달)** 중 API 역호출 부하·최신성 요구에 따라 선택하고, Schema Registry로 하위 호환성(Backward/Forward)을 강제합니다.",
+          "실전 분산 메시징은 **At-least-once**를 기본으로 채택합니다. 컨슈머에 **Inbox(Processed Event) 테이블**을 두어 비즈니스 변경과 `event_id` 기록을 동일 트랜잭션으로 커밋하면 **Effective Exactly-once**를 달성합니다.",
+          "일시적 장애(네트워크 타임아웃)는 지수 백오프 재시도(Retry Topic)로 복구합니다. 역직렬화 오류나 비즈니스 검증 실패 같은 영구 오류는 무한 재시도(Head-of-Line Blocking)를 막기 위해 **DLQ(Dead Letter Queue)**로 격리합니다.",
+          "이벤트 페이로드는 API 역호출 부하와 데이터 최신성 요구에 따라 **Thin Event(ID만 전달)**와 **Fat Event(스냅샷 전체 전달)** 중 선택합니다. 스키마 변경 시에는 Schema Registry로 하위 호환성(Backward/Forward)을 강제합니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -478,7 +478,7 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "Saga의 약점인 Dirty Read / Lost Update와 Semantic Lock, Pivot Transaction 같은 실무 완화 기법을 아는지 검증합니다.",
         modelAnswer:
-          "Saga는 각 단계마다 로컬 트랜잭션을 커밋하므로 Saga가 완전히 끝나기 전 중간 상태가 다른 트랜잭션에 노출될 수 있습니다. 이를 완화하기 위해 첫째, **Semantic Lock**을 사용해 첫 단계에서 엔티티 상태를 `PENDING`이나 `RESERVED`로 마킹하고 완료/보상 시점까지 타 트랜잭션의 수정을 막습니다. 둘째, **Commutative Updates(교환 법칙적 연산)**를 적용해 잔액 덮어쓰기 대신 `balance = balance - amount` 형태로 순서에 무관한 증감을 수행합니다. 셋째, **Pivot Transaction** 이전에는 취소 가능한 단계만 배치하고 이후에는 반드시 재시도로 성공시킬 수 있는 단계만 두어 보상 불능 상태를 예방합니다.",
+          "Saga는 각 단계마다 로컬 트랜잭션을 커밋하므로 완료 전 중간 상태가 다른 트랜잭션에 노출될 수 있습니다. 이를 완화하려면 첫 단계에서 **Semantic Lock**으로 엔티티 상태를 `PENDING`이나 `RESERVED`로 마킹해 완료·보상 시점까지 다른 수정을 차단해야 합니다. 잔액 증감처럼 순서와 무관한 연산에는 덮어쓰기 대신 `balance = balance - amount` 형태의 **교환 법칙적 연산(Commutative Updates)**을 적용합니다. 아울러 **Pivot Transaction** 이전에는 취소 가능한 단계만 배치하고, 이후에는 재시도로 반드시 성공시킬 수 있는 단계만 두어 보상 불능 상태를 예방합니다.",
         followUp:
           "보상 트랜잭션 수행 도중 네트워크 타임아웃으로 실패하면 시스템은 어떤 상태가 되며 어떻게 복구하나요?",
       },
@@ -521,23 +521,23 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "arch-resilience-rate-limit-circuit-breaker",
     stageId: "stage4-distributed-arch",
-    title: "장애 격리 전술: Rate Limiter, Circuit Breaker, Retry/Backoff와 멱등성",
+    title: "장애 격리 전략: Rate Limiter, Circuit Breaker, Retry와 멱등성",
     subtitle:
-      "연쇄 장애(Cascading Failure)를 끊어내는 Bulkhead·Timeout·Circuit Breaker 상태 머신, Retry Storm을 막는 Exponential Backoff + Jitter, Idempotency-Key 구현",
+      "연쇄 장애를 끊는 Bulkhead·Timeout·Circuit Breaker 상태 머신, Retry Storm을 막는 Exponential Backoff + Jitter, Idempotency-Key 설계",
     updatedAt: "2026-12-28",
     estimatedMinutes: 25,
     summaryPoints: [
       {
         label: "장애 전파 차단 3종 세트",
-        text: "모든 외부 I/O에는 **Timeout**이 기본이며, 스레드·커넥션 풀을 의존성별로 격리하는 **Bulkhead**와 실패율 임계치 초과 시 즉시 실패(Fail-Fast)하는 **Circuit Breaker**로 연쇄 장애를 차단합니다.",
+        text: "모든 외부 I/O에는 **Timeout**이 기본입니다. 의존성별로 스레드·커넥션 풀을 쪼개는 **Bulkhead**와 실패율 초과 시 즉시 차단(Fail-Fast)하는 **Circuit Breaker**로 연쇄 장애를 끊습니다.",
       },
       {
         label: "재시도 폭풍 억제",
-        text: "무작정 즉시 재시도하면 장애 서버에 N배의 트래픽이 쏠리는 Retry Storm이 발생하므로 **Exponential Backoff + Full Jitter**와 서버별 **Retry Budget**을 함께 적용해야 합니다.",
+        text: "즉시 재시도를 반복하면 장애 서버에 N배 트래픽이 몰리는 Retry Storm이 터집니다. **Exponential Backoff + Full Jitter**와 서버별 **Retry Budget**을 함께 적용해 재시도 폭풍을 막습니다.",
       },
       {
         label: "안전한 재시도의 전제",
-        text: "네트워크 타임아웃은 '실패'가 아니라 '결과 미확인'이므로, 결제·주문 같은 비멱등 쓰기 API는 클라이언트가 발행한 **Idempotency-Key**를 서버가 원자적으로 검증해야 중복 실행을 막습니다.",
+        text: "네트워크 타임아웃은 실패 확정보다는 결과 미확인 상태에 가깝습니다. 결제·주문 같은 비멱등 쓰기 API는 클라이언트가 발행한 **Idempotency-Key**를 서버가 원자적으로 검증해 중복 실행을 막아야 합니다.",
       },
     ],
     deepDiveConcepts: [
@@ -551,9 +551,9 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
           "하위 결제사 API가 30초 타임아웃에 빠지면 요청을 보낸 상위 서버의 톰캣 스레드/커넥션 풀이 모두 대기 상태로 묶여 무관한 정상 API까지 함께 다운됩니다.",
         howItWorks: [
           "**Closed 상태**: 정상 호출을 통과시키며 슬라이딩 윈도우(Count 또는 Time 기반)로 실패율과 느린 호출 비율(`slowCallRateThreshold`)을 감시합니다.",
-          "**Open 상태**: 임계치를 넘기면 회로를 열어 하위 호출 없이 즉시 예외나 **Fallback(캐시 응답, 기본값)**을 반환해 하위 시스템이 회복할 시간을 줍니다.",
-          "**Half-Open 상태**: 대기 시간(`waitDurationInOpenState`) 경과 후 소수의 프로브 요청(`permittedNumberOfCallsInHalfOpenState`)만 통과시켜 성공 시 Closed, 실패 시 다시 Open으로 전이합니다.",
-          "**Bulkhead**: 선박의 격벽처럼 외부 API별로 스레드 풀이나 세마포어 동시성 상한을 분리해 한 외부 연동이 지연되어도 다른 기능의 자원을 침범하지 못하게 격리합니다.",
+          "**Open 상태**: 임계치를 넘기면 회로를 열어 하위 호출 없이 즉시 예외나 **Fallback(캐시 응답, 기본값)**을 반환해 하위 시스템이 회복할 시간을 확보합니다.",
+          "**Half-Open 상태**: 대기 시간(`waitDurationInOpenState`) 경과 후 소수의 프로브 요청(`permittedNumberOfCallsInHalfOpenState`)만 통과시킵니다. 성공하면 Closed로 복귀하고 실패하면 다시 Open으로 전환합니다.",
+          "**Bulkhead**: 선박의 방수 격벽처럼 외부 API별로 스레드 풀이나 세마포어 동시성 상한을 분리합니다. 한 외부 연동이 지연되어도 다른 기능의 자원을 침범하지 못하도록 격리합니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -694,7 +694,7 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
         scenario: "외부 PG사 API 응답이 간헐적으로 15초 이상 지연",
         choice: "Read Timeout(2~3s) + `Bulkhead` + `Circuit Breaker` (Slow Call 감지)",
         why: "에러가 아니더라도 느린 응답(Slow Call)이 스레드 풀을 잠식하므로 지연 비율 기반으로 회로를 열어야 합니다.",
-        pitfall: "Circuit Breaker가 Retry 바깥이 아니라 안쪽에 있으면, 실패한 재시도 3번이 각각 실패 카운트로 집계되거나 Open 상태에서도 재시도 루프를 돌 수 있습니다.",
+        pitfall: "Circuit Breaker가 Retry 안쪽에 위치하면 실패한 재시도 3번이 각각 실패 카운트로 집계되거나 Open 상태에서도 재시도 루프를 돌 수 있습니다.",
       },
       {
         scenario: "단기 네트워크 순단으로 인한 멱등 GET / Idempotent POST 실패",
@@ -726,7 +726,7 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "Resilience4j 등 실무 라이브러리에서 Retry와 Circuit Breaker 순서 착오로 발생하는 장애 증폭 문제를 아는지 검증합니다.",
         modelAnswer:
-          "일반적으로 **Retry가 바깥쪽, Circuit Breaker가 안쪽**(호출 흐름상 `Retry -> CircuitBreaker -> Downstream`)에 위치하거나, 혹은 반대로 `CircuitBreaker -> Retry`로 둘 때의 동작 차이를 정확히 의도해 설계해야 합니다. `Retry -> CircuitBreaker` 구조에서는 매 시도가 Circuit Breaker의 통계를 갱신하므로 장애 감지 시 즉시 Open되어 남은 Retry 시도가 바로 Fail-Fast되거나 Open 예외를 Retry가 삼키지 않도록 `CallNotPermittedException`을 비재시도 예외로 지정해야 합니다. 반대로 `CircuitBreaker -> Retry`는 일시적 1회 오류를 Retry가 복구한 최종 결과만 Circuit Breaker에 반영하므로 불필요한 Open 전이를 줄여줍니다. 핵심은 **Open된 회로에 무의미한 재시도 루프를 돌리지 않는 것**과 **각 계층마다 Retry를 중첩하지 않는 것(계층 최상단에서만 Retry)**입니다.",
+          "호출 흐름상 **Retry 바깥에 Circuit Breaker를 두느냐(`CircuitBreaker -> Retry`)**, **안쪽에 두느냐(`Retry -> CircuitBreaker`)**에 따라 동작이 달라집니다. `Retry -> CircuitBreaker` 구조에서는 매 시도가 Circuit Breaker 통계를 갱신하므로 장애 감지 시 즉시 Open되어 남은 시도가 바로 Fail-Fast됩니다. 이때 Retry가 `CallNotPermittedException`을 재시도하지 않도록 예외 목록에서 제외해야 합니다. 반대로 `CircuitBreaker -> Retry` 구조는 일시적 1회 오류를 Retry로 복구한 최종 결과만 통계에 반영해 불필요한 Open 전이를 줄여줍니다. 어느 쪽을 택하든 **Open된 회로에 무의미한 재시도 루프를 돌리지 않는 것**과 **각 계층마다 Retry를 중첩하지 않고 최상단에서만 재시도하는 것**이 원칙입니다.",
         followUp:
           "멀티 홉 MSA 호출(A -> B -> C)에서 A, B, C 모두 각각 3회씩 재시도할 때 발생하는 문제를 어떻게 통제하나요?",
       },
@@ -769,23 +769,23 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "arch-observability-sre-slo",
     stageId: "stage4-distributed-arch",
-    title: "Observability(Metrics/Logs/Traces)와 SRE SLI/SLO/Error Budget",
+    title: "Observability 3축(Metrics/Logs/Traces)과 SRE SLI · SLO · Error Budget",
     subtitle:
-      "단순 모니터링을 넘어 미지의 장애 원인을 역추적하는 Three Pillars(MELT), OpenTelemetry 기반 분산 추적, SLI·SLO·Error Budget과 Multi-Window Burn Rate 알림 설계",
+      "Metrics·Logs·Traces 상관관계(MELT)와 OpenTelemetry 분산 추적, SLI·SLO·Error Budget, Multi-Window Burn Rate 알림 설계",
     updatedAt: "2026-12-28",
     estimatedMinutes: 20,
     summaryPoints: [
       {
         label: "Monitoring vs Observability",
-        text: "Monitoring은 알려진 임계치 이상을 감시하고, **Observability**는 Metrics·Logs·Traces의 상관관계(TraceID)로 **예상치 못한 신규 장애 원인을 코드 수정 없이 질의·추론**하는 역량입니다.",
+        text: "Monitoring이 알려진 임계치 이상을 감시한다면, **Observability**는 Metrics·Logs·Traces를 `trace_id`로 엮어 **예상치 못한 신규 장애 원인을 코드 수정 없이 추적**하는 역량입니다.",
       },
       {
         label: "지표 체계: RED & USE",
-        text: "요청 중심 서비스는 **RED**(Rate, Errors, Duration), 인프라 자원은 **USE**(Utilization, Saturation, Errors) 방법론으로 측정하며, 지연시간은 평균이 아닌 **P95/P99 백분위**로 봅니다.",
+        text: "요청 중심 서비스는 **RED**(Rate, Errors, Duration), 인프라 자원은 **USE**(Utilization, Saturation, Errors) 방법론으로 측정합니다. 지연시간은 평균 대신 **P95/P99 백분위**로 봅니다.",
       },
       {
         label: "SRE Error Budget과 알림",
-        text: "100% 가용성은 비현실적이므로 **SLO(목표)**와 **Error Budget(허용 오류 예산)**을 설정해 신뢰성과 배포 속도를 조율하며, 알림은 단순 CPU가 아니라 **Error Budget 소진 속도(Burn Rate)** 기준으로 울립니다.",
+        text: "100% 가용성은 현실적 목표가 되기 어려우므로 **SLO(목표)**와 **Error Budget(허용 오류 예산)**으로 신뢰성과 배포 속도를 조율합니다. 알림은 CPU 수치보다 **Error Budget 소진 속도(Burn Rate)** 기준으로 울립니다.",
       },
     ],
     deepDiveConcepts: [
@@ -798,10 +798,10 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
         whyItExists:
           "수십 개 마이크로서비스와 비동기 큐를 거치는 요청에서 특정 API의 P99 지연이 튀었을 때, 개별 서버 로그만으로는 어느 서비스·쿼리·락이 범인인지 찾을 수 없습니다.",
         howItWorks: [
-          "**Metrics**: 시계열 수치(Counter, Gauge, Histogram)로 저비용 장기 추세 감시 및 알림 트리거에 사용하되, 고카디널리티 레이블(userId 등)을 피해야 시계열 폭발(Cardinality Explosion)을 막습니다.",
+          "**Metrics**: 시계열 수치(Counter, Gauge, Histogram)로 저비용 장기 추세 감시 및 알림 트리거에 씁니다. 고카디널리티 레이블(userId 등)을 피해야 시계열 폭발(Cardinality Explosion)을 막을 수 있습니다.",
           "**Logs**: 구조화된 JSON 로그에 `trace_id`, `span_id`, `request_id`를 자동 주입해 특정 실패 요청의 전후 파라미터와 예외 스택을 정밀 추적합니다.",
-          "**Traces**: W3C `traceparent` 헤더로 서비스·Kafka 메시지 경계를 넘어 컨텍스트를 전파하고, 각 구간을 Span으로 기록해 워터폴(Waterfall) 타임라인을 그립니다.",
-          "**Tail-based Sampling**: 모든 정상 트레이스를 저장하면 비용이 폭증하므로, 게이트웨이/컬렉터 버퍼에서 응답 완료를 기다렸다가 **에러나 지연(P99 초과)이 발생한 트레이스만 100% 보존**하는 테일 샘플링을 적용합니다.",
+          "**Traces**: W3C `traceparent` 헤더로 서비스와 Kafka 메시지 경계를 넘어 컨텍스트를 전파합니다. 각 구간을 Span으로 기록해 워터폴(Waterfall) 타임라인을 그립니다.",
+          "**Tail-based Sampling**: 모든 정상 트레이스를 저장하면 비용이 폭증합니다. 게이트웨이/컬렉터 버퍼에서 응답 완료를 기다렸다가 **에러나 지연(P99 초과)이 발생한 트레이스만 100% 보존**하는 테일 샘플링을 적용합니다.",
         ],
         comparison: {
           title: "Observability 3대 축과 지표 설계 프레임워크 비교",
@@ -928,17 +928,17 @@ export const STAGE4_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "롱테일 지연(Tail Latency)의 통계적 왜곡과 마이크로서비스 fan-out 시 P99 증폭 효과를 이해하는지 확인합니다.",
         modelAnswer:
-          "응답 시간 분포는 정규분포가 아니라 오른쪽 꼬리가 긴 형태(Long-tail)입니다. 99명이 10ms를 받고 1명이 GC Pause나 Lock 경합으로 10초를 기다려도 평균은 110ms로 멀쩡해 보이지만 실제 UX는 심각하게 훼손됩니다. 더욱이 마이크로서비스에서 하나의 사용자 요청이 병렬로 20개 하위 서비스를 호출(Fan-out)하면, 각 서비스의 P99 지연 확률이 1%더라도 전체 요청 중 최소 1개 이상이 느릴 확률은 `1 - 0.99^20 ≈ 18.2%`로 급증합니다. 따라서 Tail Latency(P95/P99)를 Histogram/HdrHistogram 기반으로 추적해야 실제 사용자 체감 성능을 관리할 수 있습니다.",
+          "응답 시간 분포는 정규분포와 달리 오른쪽 꼬리가 긴 형태(Long-tail)를 보입니다. 99명이 10ms를 받고 1명이 GC Pause나 Lock 경합으로 10초를 기다려도 평균은 110ms로 멀쩡해 보이지만 실제 UX는 심각하게 훼손됩니다. 더욱이 마이크로서비스에서 하나의 사용자 요청이 병렬로 20개 하위 서비스를 호출(Fan-out)하면, 각 서비스의 P99 지연 확률이 1%더라도 전체 요청 중 최소 1개 이상이 느릴 확률은 `1 - 0.99^20 ≈ 18.2%`로 급증합니다. 따라서 Histogram/HdrHistogram 기반으로 P95/P99 Tail Latency를 추적해야 실제 사용자 체감 성능을 관리할 수 있습니다.",
         followUp:
           "Prometheus 같은 시계열 DB에서 각 인스턴스의 P99 값을 단순 평균(`avg`)내면 왜 잘못된 값이 나오며 어떻게 집계해야 하나요?",
       },
       {
         id: "qa-slo-burn-rate",
-        question: "SLO가 99.9%일 때 단순히 '에러율 > 0.1%'로 알림을 걸면 안 되는 이유와 Burn Rate 알림의 장점은 무엇인가요?",
+        question: "`SLO 99.9%` 환경에서 '에러율 > 0.1%' 정적 임계치 대신 Burn Rate 알림을 쓰는 이유는 무엇인가요?",
         intent:
           "단기 오탐(False Positive)과 저속 소진(Slow Burn) 탐지 실패 문제를 이해하고 Multi-Window Burn Rate를 설명하는지 봅니다.",
         modelAnswer:
-          "단순 '에러율 > 0.1%' 규칙은 트래픽이 적은 새벽 시간에 단 몇 건의 일시적 에러만 발생해도 오탐 알림이 울리는 반면, 0.2%의 에러율이 며칠간 지속되어 Error Budget을 다 까먹는 상황에는 둔감하거나 피로도를 유발합니다. **Burn Rate**는 Error Budget을 얼마나 빠른 속도로 소진하고 있는지를 배수로 나타냅니다. 예를 들어 30일(720시간) 예산에서 Burn Rate 14.4는 현재 속도가 계속되면 50시간(또는 1시간에 전체 예산의 2%)이 소진됨을 의미합니다. 여기에 `5분`과 `1시간` 두 윈도우가 동시에 임계치를 넘을 때만 Page 알림을 발송하면, 순간 스파이크 오탐은 거르고 장애 복구 시 알림도 빠르게 해제되어 온콜 효율을 극대화할 수 있습니다.",
+          "`에러율 > 0.1%` 같은 정적 규칙은 트래픽이 적은 새벽 시간대에 단 몇 건의 일시적 에러만 발생해도 오탐 알림을 울립니다. 반대로 0.2%의 에러율이 며칠간 지속되어 Error Budget을 잠식하는 상황에서는 제때 우선순위를 가리기 어렵습니다. **Burn Rate**는 Error Budget을 얼마나 빠른 속도로 소진하고 있는지를 배수로 나타냅니다. 예를 들어 30일(720시간) 예산에서 Burn Rate 14.4는 현재 속도가 이어지면 1시간 만에 전체 예산의 2%가 소진됨을 의미합니다. `5분`과 `1시간` 두 윈도우가 동시에 임계치를 넘을 때만 Page 알림을 발송하면 순간 스파이크 오탐은 걸러내고 복구 시 알림도 빠르게 해제되어 온콜 피로도를 줄일 수 있습니다.",
         followUp:
           "Error Budget이 모두 소진되었을 때 조직이 실제로 취해야 하는 구체적인 엔지니어링 액션은 무엇인가요?",
       },

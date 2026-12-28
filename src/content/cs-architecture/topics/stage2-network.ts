@@ -6,7 +6,7 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
     stageId: "stage2-network",
     title: "OSI 7계층과 TCP 3-Way Handshake, 흐름 제어·혼잡 제어",
     subtitle:
-      "계층별 캡슐화·TCP 상태 머신(SYN Backlog, TIME_WAIT)과 슬라이딩 윈도우·CUBIC/BBR 혼잡 제어까지",
+      "계층별 캡슐화·TCP 상태 머신(SYN Backlog, TIME_WAIT)과 슬라이딩 윈도우·CUBIC/BBR 혼잡 제어",
     updatedAt: "2026-12-28",
     estimatedMinutes: 40,
     summaryPoints: [
@@ -31,12 +31,12 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "통신 과정을 독립된 프로토콜 계층으로 추상화한 OSI/TCP-IP 모델과, 전송 계층에서 신뢰성(TCP) vs 저지연(UDP)을 가르는 설계 선택입니다.",
         whyItExists:
-          "물리 계층(광케이블, Wi-Fi)이나 라우팅 방식이 바뀌어도 애플리케이션 HTTP 코드는 수정 없이 동작할 수 있는 모듈성을 확보하기 위함입니다.",
+          "물리 계층(광케이블, Wi-Fi)이나 라우팅 방식이 바뀌어도 상위 애플리케이션 코드는 수정 없이 동작할 수 있는 계층 독립성을 확보해야 합니다.",
         howItWorks: [
-          "**L2 Data Link (MAC)**: 동일 서브넷 내 스위치 포워딩과 ARP 기반 MAC 주소 매핑을 담당하며 MTU(보통 1500B) 단위로 프레임을 전송합니다.",
-          "**L3 Network (IP)**: 패킷에 출발지/목적지 IP를 붙여 라우터 간 최적 경로(BGP/OSPF)로 Best-Effort 전달을 수행하며 단편화(Fragmentation)를 피하기 위해 Path MTU Discovery를 씁니다.",
-          "**L4 Transport (TCP/UDP)**: 포트 번호로 프로세스(소켓)를 식별하며, TCP는 시퀀스 번호·ACK·재전송으로 순차·무손실 스트림을, UDP는 최소 8바이트 헤더로 비연결 데이터그램을 제공합니다.",
-          "**L7 Application**: HTTP, gRPC, DNS 등 도메인 프로토콜 페이로드를 직렬화해 TCP 바이트 스트림 위에 올립니다(TCP는 메시지 경계가 없으므로 길이 헤더나 구분자 프레이밍 필수).",
+          "**L2 Data Link (MAC)**: 동일 서브넷 내 스위치 포워딩과 ARP 기반 MAC 주소 매핑을 맡습니다. 데이터는 보통 MTU(1500B) 단위로 프레임에 담아 전송합니다.",
+          "**L3 Network (IP)**: 출발지·목적지 IP를 붙여 라우터 간 최적 경로(BGP/OSPF)로 Best-Effort 전달을 수행합니다. IP 단편화를 피하기 위해 Path MTU Discovery를 함께 씁니다.",
+          "**L4 Transport (TCP/UDP)**: 포트 번호로 프로세스(소켓)를 식별합니다. TCP는 시퀀스 번호·ACK·재전송으로 순차 무손실 스트림을, UDP는 최소 8바이트 헤더로 비연결 데이터그램을 제공합니다.",
+          "**L7 Application**: HTTP, gRPC, DNS 같은 도메인 페이로드를 직렬화해 TCP 바이트 스트림에 실어 보냅니다. TCP는 메시지 경계가 없으므로 길이 헤더나 구분자 프레이밍이 필요합니다.",
         ],
         comparison: {
           title: "전송 계층 TCP vs UDP 핵심 비교",
@@ -58,12 +58,12 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "양방향 연결 수립을 위한 3단계 시퀀스 교환(커널 SYN/Accept 큐 관리 포함)과 안전한 연결 종료를 위한 4단계 및 `TIME_WAIT` 상태입니다.",
         whyItExists:
-          "과거 연결의 지연된 중복 패킷이 새 연결로 오인되는 것을 막고, 양측 모두 초기 시퀀스 번호(ISN)를 무작위로 합의해 연결 무결성과 보안을 확보하기 위함입니다.",
+          "과거 연결의 지연된 중복 패킷이 새 연결로 오인되는 일을 막고, 양측이 초기 시퀀스 번호(ISN)를 무작위로 합의해 연결 무결성과 보안을 보장합니다.",
         howItWorks: [
           "**3-Way Handshake와 커널 큐**: 클라이언트가 `SYN`을 보내면 서버 커널은 `SYN_RCVD` 상태로 **SYN Queue**에 넣고 `SYN+ACK`를 응답합니다. 마지막 `ACK`가 도착하면 완전한 연결을 **Accept Queue**로 옮겨 `accept()` 호출을 기다립니다.",
-          "**SYN Flood & 큐 오버플로우**: 악의적 SYN 폭주 시 SYN Queue가 차므로 **SYN Cookies**로 상태 저장을 우회하며, 애플리케이션이 `accept()`를 못 따라가 Accept Queue(`somaxconn`)가 넘치면 신규 패킷이 드롭되거나 RST가 반환됩니다.",
-          "**4-Way Handshake**: TCP는 전이중(Full-Duplex)이므로 한쪽의 `FIN` 이후에도 상대방 잔여 데이터를 보낼 수 있어 `FIN→ACK` 쌍이 양방향으로 두 번 오갑니다.",
-          "**TIME_WAIT (`2MSL`)**: 능동 종료(Active Close, 먼저 `FIN`을 보낸 쪽) 소켓은 마지막 `ACK` 유실 시 상대의 `FIN` 재전송에 응답하고 망에 떠도는 지연 패킷을 소멸시키기 위해 보통 60초(2MSL) 동안 포트를 점유합니다.",
+          "**SYN Flood & 큐 오버플로우**: 악의적 SYN 폭주 시 SYN Queue가 차므로 **SYN Cookies**로 상태 저장을 우회합니다. 반대로 애플리케이션이 `accept()`를 못 따라가 Accept Queue(`somaxconn`)가 넘치면 신규 패킷이 드롭되거나 RST가 반환됩니다.",
+          "**4-Way Handshake**: TCP는 전이중(Full-Duplex)이므로 한쪽이 `FIN`을 보낸 뒤에도 상대가 잔여 데이터를 보낼 수 있습니다. 이 때문에 `FIN→ACK` 쌍이 양방향으로 두 번 오갑니다.",
+          "**TIME_WAIT (`2MSL`)**: 능동 종료(먼저 `FIN`을 보낸 쪽) 소켓은 마지막 `ACK` 유실 시 상대의 `FIN` 재전송에 응답해야 합니다. 또한 망에 남은 지연 패킷이 사라질 때까지 보통 60초(2MSL) 동안 포트를 유지합니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -89,12 +89,12 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "수신자의 처리 버퍼 한계(`rwnd`)와 중간 네트워크 경로의 혼잡 한계(`cwnd`)를 동시에 준수해 패킷 드롭과 재전송 폭주를 막는 TCP 전송률 조절 메커니즘입니다.",
         whyItExists:
-          "송신자가 무조건 최대 속도로 패킷을 쏘면 수신 애플리케이션 버퍼가 넘치거나 중간 라우터 큐가 포화되어 전체 인터넷 망의 처리량이 급락(Congestion Collapse)하기 때문입니다.",
+          "송신자가 무조건 최대 속도로 패킷을 보내면 수신 버퍼가 넘치거나 중간 라우터 큐가 포화되어 전체 망 처리량이 급락(Congestion Collapse)하는 사태를 막아야 합니다.",
         howItWorks: [
-          "**흐름 제어 (Sliding Window)**: 수신자는 TCP 헤더의 `Window Size(rwnd)` 필드로 자신의 남은 수신 버퍼 크기를 알리고, 송신자는 ACK 없이 보낼 수 있는 양을 이 범위 내로 제한합니다.",
-          "**혼잡 제어 4단계**: 초기 **Slow Start**로 `cwnd`를 지수적(`2^n`)으로 늘리다 `ssthresh`에 도달하면 **Congestion Avoidance**로 선형 증가시키며, 3 Duplicate ACK 감지 시 **Fast Retransmit / Fast Recovery**로 절반만 줄이고, RTO 타임아웃 시 1 MSS로 리셋합니다.",
-          "**손실 기반(CUBIC) vs 병목 기반(BBR)**: 리눅스 기본 `CUBIC`은 패킷 유실이 일어날 때까지 창을 키워 대역폭-지연 곱(BDP)이 큰 망에서 버퍼블로트를 유발할 수 있는 반면, Google `BBR`은 RTT와 전송 대역폭(BtlBw)을 측정해 큐잉 지연을 최소화합니다.",
-          "**Nagle vs Delayed ACK 충돌**: 작은 패킷을 모으는 Nagle 알고리즘과 ACK를 지연시키는 Delayed ACK가 동시에 켜지면 매 요청마다 40~200ms 스톨이 생기므로 실시간 API에는 `TCP_NODELAY`를 켭니다.",
+          "**흐름 제어 (Sliding Window)**: 수신자는 TCP 헤더의 `Window Size(rwnd)`로 남은 수신 버퍼 크기를 알립니다. 송신자는 ACK 없이 보낼 수 있는 양을 이 값 이내로 제한합니다.",
+          "**혼잡 제어 4단계**: 초기 **Slow Start**로 `cwnd`를 지수적(`2^n`)으로 늘리다가 `ssthresh`에 도달하면 **Congestion Avoidance**로 선형 증가시킵니다. 3 Duplicate ACK 감지 시 **Fast Retransmit / Fast Recovery**로 절반만 줄이고, RTO 타임아웃 시에는 1 MSS로 리셋합니다.",
+          "**손실 기반(CUBIC) vs 병목 기반(BBR)**: 리눅스 기본 `CUBIC`은 패킷 유실이 날 때까지 창을 키워 BDP가 큰 망에서 버퍼블로트를 일으킬 수 있습니다. 반면 Google `BBR`은 RTT와 전송 대역폭(BtlBw)을 측정해 큐잉 지연을 낮춥니다.",
+          "**Nagle vs Delayed ACK 충돌**: 작은 패킷을 모으는 Nagle 알고리즘과 ACK를 지연시키는 Delayed ACK가 겹치면 요청마다 40~200ms 멈춤이 발생합니다. 실시간 API 소켓에서는 `TCP_NODELAY`를 켜서 우회합니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -188,7 +188,7 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "4-Way Handshake의 마지막 ACK 유실 복구 및 지연 패킷(Delayed Duplicate Segment) 소멸 목적과 실무 포트 고갈 대응을 검증합니다.",
         modelAnswer:
-          "`TIME_WAIT`는 두 가지 이유로 필요합니다. 첫째, Active Close 측이 보낸 마지막 `ACK`가 네트워크에서 유실되면 상대방이 `FIN`을 재전송하는데, 소켓이 이미 닫혀 `RST`를 보내지 않고 정상 응답하기 위해서입니다. 둘째, 네트워크를 떠돌던 이전 연결의 지연 패킷이 동일한 4-튜플(IP/Port 쌍)로 새로 열린 연결에 섞여 데이터를 오염시키는 것을 막기 위해 `2MSL`(Linux 기준 약 60초) 동안 대기합니다. 서버가 외부 API나 DB에 매번 새 연결을 맺고 먼저 닫는 구조라면 클라이언트 측 임시 포트가 고갈될 수 있으므로, 근본적으로는 **커넥션 풀(Keep-Alive)**로 연결을 재사용해야 합니다.",
+          "`TIME_WAIT`는 두 가지 안전장치 역할을 합니다. 먼저 Active Close 측이 보낸 마지막 `ACK`가 유실돼 상대방이 `FIN`을 재전송할 때, 소켓이 살아 있어야 `RST` 대신 정상 `ACK`로 응답해 줄 수 있습니다. 또한 네트워크를 떠돌던 이전 연결의 지연 패킷이 같은 4-튜플(IP/Port 쌍)의 새 연결에 섞여 데이터를 오염시키지 않도록 `2MSL`(Linux 기준 약 60초) 동안 소켓을 유지합니다. 서버가 외부 API나 DB에 매번 새 연결을 열고 먼저 닫으면 클라이언트 임시 포트가 고갈될 수 있으므로 **커넥션 풀(Keep-Alive)**로 연결을 재사용해야 합니다.",
         followUp:
           "서버가 먼저 연결을 끊지 않고 클라이언트가 먼저 끊도록 설계하면 `TIME_WAIT`는 어느 쪽에 생기며, 서버의 리스닝 포트(80/443)도 고갈되나요?",
       },
@@ -241,7 +241,7 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
     stageId: "stage2-network",
     title: "HTTP/1.1 → HTTP/2 → HTTP/3(QUIC) 진화와 TLS 핸드셰이크",
     subtitle:
-      "HTTP/TCP Head-of-Line Blocking 해소, HPACK/QPACK, TLS 1.2 vs 1.3(1-RTT/0-RTT)과 인증서 검증까지",
+      "HTTP/TCP Head-of-Line Blocking 해소, HPACK/QPACK, TLS 1.2·1.3 핸드셰이크와 인증서 검증",
     updatedAt: "2026-12-28",
     estimatedMinutes: 40,
     summaryPoints: [
@@ -266,12 +266,12 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "웹 요청의 동시성(Multiplexing)을 높이고 계층별 Head-of-Line(HOL) 블로킹을 제거하기 위해 TCP에서 UDP 기반 QUIC으로 이동한 HTTP 아키텍처의 진화입니다.",
         whyItExists:
-          "웹 페이지와 API 호출이 수십~수백 개 리소스를 동시에 요구하는 환경에서 TCP 연결 수 제한(브라우저 호스트당 6개)과 3-Way+TLS 핸드셰이크 지연, 패킷 손실 시 전체 스트림 정지 병목을 없애기 위함입니다.",
+          "웹 페이지와 API가 수십~수백 개 리소스를 동시에 요청하는 환경에서 브라우저 TCP 연결 수 제한(호스트당 6개)과 3-Way+TLS 지연, 패킷 유실 시 전체 스트림이 멈추는 병목을 줄여야 했습니다.",
         howItWorks: [
-          "**HTTP/1.1 (Keep-Alive & Pipelining 한계)**: 한 연결에서 순차 응답만 가능해 앞선 무거운 응답이 뒤 요청을 막는 **HTTP HOL Blocking**이 발생하며, 이를 우회하려 브라우저가 6개 TCP 연결을 열어 커넥션 오버헤드가 커졌습니다.",
-          "**HTTP/2 (Binary Framing & Multiplexing)**: 메시지를 `HEADERS`, `DATA` 프레임으로 쪼개 `Stream ID`를 붙여 단일 TCP 연결에 섞어 보내므로 HTTP 계층 HOL은 해소되었지만, TCP는 순서 보장 바이트 스트림이라 패킷 1개만 유실되어도 해당 TCP 위 모든 스트림이 멈추는 **TCP HOL Blocking**이 발생합니다.",
+          "**HTTP/1.1 (Keep-Alive & Pipelining 한계)**: 한 연결에서 순차 응답만 가능해 앞선 무거운 응답이 뒤 요청을 막는 **HTTP HOL Blocking**이 생깁니다. 이를 피하려 브라우저가 6개 TCP 연결을 열면서 커넥션 비용이 커졌습니다.",
+          "**HTTP/2 (Binary Framing & Multiplexing)**: 메시지를 `HEADERS`, `DATA` 프레임으로 쪼개 `Stream ID`를 붙여 단일 TCP 연결에 섞어 보냅니다. HTTP 계층 HOL은 풀렸지만 TCP는 순서 보장 바이트 스트림이라 패킷 1개만 유실돼도 해당 TCP 위 모든 스트림이 멈추는 **TCP HOL Blocking**이 남습니다.",
           "**HTTP/3 (QUIC over UDP)**: QUIC이 자체적으로 스트림별 순서·재전송을 처리하므로 스트림 A의 패킷이 유실돼도 스트림 B는 즉시 애플리케이션에 전달됩니다.",
-          "**Connection Migration & QPACK**: QUIC은 `(IP, Port)` 튜플 대신 **64비트 Connection ID**로 연결을 식별해 모바일에서 Wi-Fi→5G 전환 시에도 재연결 없이 세션을 이어가며, 비순차 스트림 환경에 맞춘 QPACK 헤더 압축을 씁니다.",
+          "**Connection Migration & QPACK**: QUIC은 `(IP, Port)` 대신 **64비트 Connection ID**로 연결을 식별해 Wi-Fi↔5G 전환 시에도 세션을 유지합니다. 헤더 압축에는 비순차 스트림 환경에 맞춘 QPACK을 씁니다.",
         ],
         comparison: {
           title: "HTTP 버전별 전송·멀티플렉싱·HOL 블로킹 비교",
@@ -292,12 +292,12 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "클라이언트와 서버가 서로를 신뢰(인증서)하고 도청 불가능한 임시 대칭키를 합의(키 교환)해 암호화 통신을 여는 보안 프로토콜입니다.",
         whyItExists:
-          "평문 HTTP의 도청·변조·스푸핑 위험을 막되, 비대칭키(RSA/ECDSA) 암호화의 극심한 연산 비용을 피하기 위해 초기 키 합의에만 비대칭키·ECDHE를 사용하고 본문은 대칭키로 암복호화하기 위함입니다.",
+          "평문 HTTP의 도청·변조·스푸핑 위험을 막으면서 비대칭키(RSA/ECDSA)의 과도한 연산 비용을 피해야 합니다. 초기 키 합의에만 비대칭키·ECDHE를 쓰고 본문은 빠른 대칭키로 암호화합니다.",
         howItWorks: [
-          "**TLS 1.2 (2-RTT)**: `ClientHello` → `ServerHello + Cert + ServerKeyExchange` → (검증 후) `ClientKeyExchange + ChangeCipherSpec` → `Finished`까지 2번의 네트워크 왕복(RTT)이 필요합니다. 구형 RSA 키 교환은 서버 개인키 유출 시 과거 녹화 트래픽까지 복호화되는 취약점이 있었습니다.",
+          "**TLS 1.2 (2-RTT)**: `ClientHello`부터 `Finished`까지 2번의 네트워크 왕복(RTT)을 거칩니다. 구형 RSA 키 교환 방식은 서버 개인키가 유출되면 과거 녹화 트래픽까지 복호화되는 취약점이 있었습니다.",
           "**TLS 1.3 (1-RTT & PFS 필수)**: 취약한 암호 스위트(RSA 키 교환, SHA-1, CBC 등)를 제거하고 **ECDHE(임시 키 교환)**만 허용해 **완전 순방향 비밀성(PFS)**을 강제합니다.",
-          "**1-RTT 단축 원리**: 클라이언트가 `ClientHello`를 보낼 때 서버가 지원할 법한 키 공유 파라미터(`key_share`)를 미리 실어 보내므로, 서버는 `ServerHello + EncryptedExtensions + Certificate + Finished`를 한 번에 내려보내 1-RTT 만에 암호화 데이터를 주고받습니다.",
-          "**0-RTT Resumption 주의**: 이전에 세션 티켓(PSK)을 받은 클라이언트는 첫 패킷부터 HTTP 데이터를 보낼 수 있으나, 동일 패킷 재전송 공격(Replay Attack)에 노출되므로 멱등한 `GET` 요청 등에만 제한적으로 써야 합니다.",
+          "**1-RTT 단축 원리**: 클라이언트가 `ClientHello`를 보낼 때 서버가 지원할 법한 키 공유 파라미터(`key_share`)를 미리 실어 보냅니다. 덕분에 서버는 `ServerHello + EncryptedExtensions + Certificate + Finished`를 한 번에 응답해 1-RTT 만에 암호화 통신을 엽니다.",
+          "**0-RTT Resumption 주의**: 이전에 세션 티켓(PSK)을 받은 클라이언트는 첫 패킷부터 HTTP 데이터를 보낼 수 있습니다. 다만 동일 패킷 재전송 공격(Replay Attack)에 노출되므로 멱등한 `GET` 요청 등에만 제한적으로 써야 합니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -362,7 +362,7 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
       {
         scenario: "내부 마이크로서비스 간 고성능·강타입 RPC 통신 (gRPC)",
         choice: "HTTP/2 (gRPC) + mTLS",
-        why: "HTTP/2의 바이너리 프레이밍, 양방향 스트리밍, HPACK 헤더 압축을 네이티브로 활용하며 사내망은 패킷 손실이 극히 적어 TCP HOL 영향이 작기 때문입니다.",
+        why: "HTTP/2의 바이너리 프레이밍, 양방향 스트리밍, HPACK 헤더 압축을 그대로 활용할 수 있습니다. 사내망은 패킷 손실이 적어 TCP HOL 영향도 작습니다.",
         pitfall: "단일 L4 로드밸런서 뒤에 HTTP/2 백엔드가 여러 대 있을 때, 커넥션이 1개만 유지되면 트래픽이 특정 파드 1대로만 쏠리므로 L7 LB나 클라이언트 사이드 LB가 필요합니다.",
       },
       {
@@ -386,7 +386,7 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "HTTP 계층의 HOL Blocking과 TCP 계층의 HOL Blocking을 명확히 구분하고, OS 커널에 묶인 TCP 진화의 경직성을 이해하는지 평가합니다.",
         modelAnswer:
-          "HTTP/2는 하나의 TCP 연결 위에서 여러 스트림의 프레임을 섞어 보내 HTTP 계층의 HOL Blocking은 해결했지만, 기반 프로토콜이 **TCP**이기 때문에 패킷이 단 하나만 유실되어도 TCP가 순서 보장을 위해 커널 버퍼에서 대기하며 전혀 무관한 다른 스트림 데이터까지 애플리케이션으로 올려보내지 못하는 **TCP HOL Blocking**이 남았습니다. 또한 TCP는 OS 커널에 구현되어 있어 업그레이드가 느리고 핸드셰이크(TCP+TLS) RTT를 더 줄이기 어려웠습니다. 이에 유저 공간에서 UDP 위에 **스트림별 독립 신뢰성·순서 보장**과 **TLS 1.3(1-RTT)**, **Connection ID 기반 망 전환 유지**를 통합한 QUIC/HTTP/3를 도입했습니다.",
+          "HTTP/2는 단일 TCP 연결 위에서 여러 스트림의 프레임을 섞어 보내 HTTP 계층의 HOL Blocking을 해결했습니다. 그러나 기반 프로토콜이 **TCP**라 패킷 1개만 유실돼도 커널 수신 버퍼가 순서 보장을 위해 대기하면서 무관한 다른 스트림까지 멈추는 **TCP HOL Blocking**이 남았습니다. 또한 TCP는 OS 커널에 묶여 업그레이드가 느리고 핸드셰이크 RTT 단축에도 한계가 있었습니다. 이를 풀기 위해 유저 공간 UDP 위에 스트림별 독립 재전송, TLS 1.3(1-RTT), Connection ID 기반 망 전환 유지를 통합한 QUIC/HTTP/3를 도입했습니다.",
         followUp:
           "UDP는 신뢰성을 보장하지 않는데 HTTP/3는 어떻게 데이터 손실 없는 전송을 보장하나요?",
       },
@@ -397,7 +397,7 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "비대칭키 vs 대칭키 연산 성능 차이, PKI 인증과 ECDHE 키 교환의 역할, TLS 1.3의 선제적 `key_share` 전송 원리를 묻는 질문입니다.",
         modelAnswer:
-          "RSA·ECC 같은 비대칭키 암호화는 큰 수 모듈러 연산 등이 필요해 대칭키(AES-GCM, ChaCha20)보다 수백~수천 배 느리므로 대량 HTTP 본문 암호화에 적합하지 않습니다. 따라서 핸드셰이크 단계에서만 서버 인증서(비대칭 서명 검증)와 임시 키 교환(ECDHE)으로 안전한 세션 대칭키를 합의한 뒤, 실제 데이터 전송은 고속 대칭키 암호화를 사용합니다. TLS 1.3은 기존 1.2에서 협상 후 키를 교환하던 순서를 뒤집어 클라이언트가 `ClientHello`에 지원 가능한 **ECDHE `key_share`**를 미리 담아 보내고, 구형 RSA 키 교환을 폐지함으로써 **1-RTT** 만에 암호화 통신을 시작할 수 있습니다.",
+          "RSA나 ECC 같은 비대칭키 암호화는 큰 수 모듈러 연산이 들어가 대칭키(AES-GCM, ChaCha20)보다 수백~수천 배 느립니다. 따라서 핸드셰이크 단계에서만 서버 인증서 검증과 임시 키 교환(ECDHE)으로 세션 대칭키를 합의하고, 본문 전송에는 고속 대칭키 암호화를 씁니다. TLS 1.3은 기존 1.2의 협상 후 키 교환 순서를 앞당겨 클라이언트가 `ClientHello`에 **ECDHE `key_share`**를 미리 실어 보냅니다. 구형 RSA 키 교환을 폐지하고 선제적 키 공유를 채택해 **1-RTT** 만에 암호화 통신을 시작할 수 있습니다.",
         followUp:
           "TLS 핸드셰이크에서 중간자(MITM)가 서버 공개키를 자기 공개키로 바꿔치기하는 공격을 브라우저가 어떻게 탐지하나요?",
       },
@@ -437,9 +437,9 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "net-dns-loadbalancer-io-multiplexing",
     stageId: "stage2-network",
-    title: "DNS, L4/L7 로드밸런서와 커널 I/O 멀티플렉싱(`epoll`/`kqueue`)",
+    title: "DNS, L4/L7 로드밸런서와 커널 I/O 멀티플렉싱(epoll/kqueue)",
     subtitle:
-      "계층형 DNS 해석·TTL 캐싱, DSR L4 vs 리버스 프록시 L7, 그리고 Reactor 패턴·커널 `epoll` 내부 동작까지",
+      "계층형 DNS 해석·TTL 캐싱, DSR L4와 리버스 프록시 L7, 커널 epoll 이벤트 루프 동작 원리",
     updatedAt: "2026-12-28",
     estimatedMinutes: 45,
     summaryPoints: [
@@ -464,12 +464,12 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "도메인 이름을 IP 주소나 서비스 메타데이터로 변환하는 분산 계층형 데이터베이스와 캐시 만료(TTL) 제어 체계입니다.",
         whyItExists:
-          "사람이 기억하기 쉬운 도메인을 물리 서버 IP 교체·리전 장애 복구·CDN 엣지 라우팅과 독립적으로 연결하고, 전 세계 질의를 단일 서버에 집중시키지 않기 위함입니다.",
+          "사람이 읽기 쉬운 도메인을 물리 서버 IP 교체, 리전 장애 복구, CDN 엣지 라우팅과 분리해 운영하고 전 세계 질의를 계층적으로 분산해야 합니다.",
         howItWorks: [
-          "**재귀적 질의 vs 반복적 질의**: 클라이언트는 로컬 리졸버(ISP/8.8.8.8)에 재귀(최종 답 요청) 질의를 보내고, 리졸버는 Root(`.`) → TLD(`.com`) → Authoritative 네임서버에 반복(다음 서버 위임) 질의해 답을 얻습니다.",
-          "**A / AAAA / CNAME / ALIAS**: `A`/`AAAA`는 IPv4/IPv6 직접 매핑, `CNAME`은 별칭 도메인(최상위 Apex 도메인에 사용 불가하므로 클라우드에서는 `ALIAS`/`ANAME` 사용)을 가리킵니다.",
-          "**TTL(Time To Live)과 Negative Caching**: TTL이 길면 캐시 적중률이 높아 빠르지만 서버 IP 변경 시 구 IP로 트래픽이 남고, 너무 짧으면(예: 10~30초) 리졸버 부하와 초기 TLS 연결 전 DNS 지연이 늘어납니다.",
-          "**Anycast & GeoDNS**: 동일 DNS 서버 IP를 전 세계 라우터에 광고(Anycast)해 가장 가까운 POP으로 유도하고, 클라이언트 서브넷(EDNS0) 기반 GeoDNS로 인접 리전 LB 주소를 응답합니다.",
+          "**재귀적 질의 vs 반복적 질의**: 클라이언트는 로컬 리졸버(ISP/8.8.8.8)에 최종 답을 요구하는 재귀 질의를 보냅니다. 리졸버는 Root(`.`) → TLD(`.com`) → Authoritative 네임서버 순으로 반복 질의해 답을 얻습니다.",
+          "**A / AAAA / CNAME / ALIAS**: `A`/`AAAA`는 IPv4/IPv6 직접 매핑, `CNAME`은 별칭 도메인을 가리킵니다. 최상위 Apex 도메인에는 표준상 `CNAME`을 둘 수 없어 클라우드에서는 `ALIAS`/`ANAME`을 씁니다.",
+          "**TTL(Time To Live)과 Negative Caching**: TTL이 길면 캐시 적중률이 높아 빠르지만 서버 IP 변경 시 구 IP로 트래픽이 남습니다. 반대로 10~30초처럼 너무 짧으면 리졸버 부하와 초기 연결 전 DNS 조회 지연이 늘어납니다.",
+          "**Anycast & GeoDNS**: 동일 DNS 서버 IP를 전 세계 라우터에 광고(Anycast)해 가까운 POP으로 트래픽을 유도합니다. 클라이언트 서브넷(EDNS0) 기반 GeoDNS로 인접 리전 LB 주소를 응답하기도 합니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -495,11 +495,11 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "전송 계층 주소(IP/Port)만 검사해 고속 분산하는 L4와, 연결을 종료해 애플리케이션 프로토콜(HTTP/gRPC) 내용을 이해하고 라우팅하는 L7의 아키텍처 차이입니다.",
         whyItExists:
-          "대규모 트래픽에서 초고속 패킷 처리가 필요한 앞단(L4)과 세밀한 경로 분기·TLS 종단·카나리 배포·WAF가 필요한 응용 계층(L7)의 요구사항이 다르기 때문입니다.",
+          "대규모 트래픽 앞단에서 초고속 패킷 전달을 맡는 계층(L4)과 경로 분기·TLS 종단·카나리 배포·WAF를 처리하는 응용 계층(L7)의 요구사항이 다릅니다.",
         howItWorks: [
-          "**L4 NAT 모드**: 클라이언트와 백엔드 서버가 하나의 TCP 연결을 공유하며 LB가 IP/Port 헤더(DNAT/SNAT)만 바꿔치기합니다. L7 페이로드를 파싱하지 않아 지연이 극히 낮습니다.",
-          "**L4 DSR(Direct Server Return)**: 요청 패킷만 LB가 목적지 MAC 주소를 백엔드 서버로 바꿔 전달하고, 백엔드는 루프백에 LB VIP를 바인딩한 채 응답을 **LB를 거치지 않고 클라이언트로 직접** 보냅니다(대용량 응답 미디어/CDN 환경에서 LB 아웃바운드 병목 제거).",
-          "**L7 리버스 프록시(Envoy/ALB/Nginx)**: 클라이언트와 TCP/TLS를 먼저 맺고(Termination) 요청을 파싱한 뒤 백엔드와 별도 TCP 연결(Keep-Alive 풀)을 맺어 전달하므로 URL 경로(`/api`, `/static`), 쿠키, 헤더 기반 라우팅과 gRPC HTTP/2 부하 분산이 가능합니다.",
+          "**L4 NAT 모드**: 클라이언트와 백엔드 서버가 하나의 TCP 연결을 공유하며 LB가 IP/Port 헤더(DNAT/SNAT)만 바꿉니다. L7 페이로드를 파싱하지 않아 지연이 극히 낮습니다.",
+          "**L4 DSR(Direct Server Return)**: LB는 요청 패킷의 목적지 MAC 주소만 백엔드로 바꿔 넘깁니다. 루프백에 LB VIP를 바인딩한 백엔드는 응답 패킷을 LB 없이 클라이언트로 직접 반환해 대용량 미디어 서버의 아웃바운드 병목을 없앱니다.",
+          "**L7 리버스 프록시(Envoy/ALB/Nginx)**: 클라이언트와 TCP/TLS를 먼저 종단하고 요청을 파싱한 뒤 백엔드 Keep-Alive 풀로 전달합니다. URI 경로(`/api`, `/static`), 쿠키, 헤더 기반 라우팅과 gRPC 부하 분산이 가능합니다.",
           "**실무 2단 구성**: 대규모 인프라는 앞단에 고가용성 L4(BGP ECMP / NLB)를 두고 뒷단에 L7(Envoy / ALB / Ingress)을 배치해 두 계층의 장점을 결합합니다.",
         ],
         comparison: {
@@ -522,12 +522,12 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "단일 또는 소수의 이벤트 루프 스레드가 수만 개의 논블로킹 소켓을 커널에 등록해 두고, 실제로 읽기/쓰기 준비가 완료된 소켓만 통지받아 처리하는 I/O 아키텍처입니다.",
         whyItExists:
-          "연결마다 스레드 1개를 붙이는 Blocking I/O 모델에서 동시 접속 1만 명 이상일 때 메모리·컨텍스트 스위칭으로 서버가 무너지는 **C10K 문제**를 해결하기 위함입니다.",
+          "연결마다 스레드 1개를 붙이는 Blocking I/O 모델에서 동시 접속 1만 명 이상일 때 메모리와 문맥 전환 비용으로 서버가 무너지는 **C10K 문제**를 넘어서야 합니다.",
         howItWorks: [
-          "**`select`/`poll`의 O(N) 한계**: 매 호출마다 전체 FD 배열(select는 기본 1024개 제한)을 유저→커널로 복사하고 커널이 모든 FD를 순회 검사하므로 연결이 늘수록 급격히 느려집니다.",
-          "**`epoll`의 Red-Black Tree + Ready List**: `epoll_ctl()`로 관심 FD를 커널 내 레드-블랙 트리에 한 번만 등록해 두면, NIC/TCP 스택 인터럽트로 데이터가 도착한 소켓만 콜백을 통해 **Ready List(이중 연결 리스트)**에 넣습니다. `epoll_wait()`는 준비된 M개만 O(1)에 반환합니다.",
-          "**Level-Triggered(LT) vs Edge-Triggered(ET)**: LT(기본)는 수신 버퍼에 데이터가 남아 있으면 `epoll_wait` 호출 시 계속 알려주어 안전하고, ET(Nginx 등)는 상태가 변하는 순간 1번만 알려주므로 논블로킹 소켓에서 `EAGAIN`이 나올 때까지 끝까지 읽어야 합니다.",
-          "**I/O 모델 구분**: `epoll`은 준비 통지 시점에 유저 스레드가 `read()` 시스템 콜을 호출(커널→유저 복사 동안 동기 블로킹)하므로 **Synchronous I/O Multiplexing**에 속하며, 진정한 커널 완료 통지 비동기(Asynchronous)는 Linux `io_uring`이나 Windows IOCP가 담당합니다.",
+          "**`select`/`poll`의 O(N) 한계**: 호출할 때마다 전체 FD 배열(`select`는 기본 1024개 제한)을 유저→커널로 복사하고 커널이 모든 FD를 순회 검사합니다. 연결이 늘수록 지연이 선형으로 커집니다.",
+          "**`epoll`의 Red-Black Tree + Ready List**: `epoll_ctl()`로 관심 FD를 커널 내부 레드-블랙 트리에 한 번만 등록해 둡니다. 데이터가 도착한 소켓만 커널 콜백이 **Ready List**에 올리므로 `epoll_wait()`는 준비된 M개만 O(1)로 반환합니다.",
+          "**Level-Triggered(LT) vs Edge-Triggered(ET)**: LT(기본)는 버퍼에 데이터가 남으면 `epoll_wait` 호출마다 계속 알려줍니다. ET(Nginx 등)는 상태가 변하는 순간 1번만 통지하므로 논블로킹 소켓에서 `EAGAIN`이 나올 때까지 끝까지 읽어야 합니다.",
+          "**I/O 모델 구분**: `epoll`은 준비 통지 시 유저 스레드가 `read()`를 호출해 데이터를 복사하므로 **Synchronous I/O Multiplexing**에 속합니다. 진정한 완료 통지 비동기(Asynchronous)는 Linux `io_uring`이나 Windows IOCP가 맡습니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -589,7 +589,7 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
       {
         scenario: "대용량 정적 파일·미디어 스트리밍 서비스에서 LB 트래픽 대역폭 병목 발생",
         choice: "L4 DSR(Direct Server Return) 모드 적용",
-        why: "보통 요청 크기보다 응답 크기가 수십~수백 배 크므로, 응답 트래픽이 LB를 우회하게 만들면 LB 용량을 늘리지 않고도 처리량을 극대화할 수 있습니다.",
+        why: "보통 응답 크기가 요청보다 수십~수백 배 크므로, 응답 트래픽이 LB를 우회하게 하면 LB 증설 없이 처리량을 크게 높일 수 있습니다.",
         pitfall: "L4 DSR에서는 LB가 응답 패킷을 보지 못하므로 L7 헤더 삽입(`X-Forwarded-For`)이나 TLS 종단 기능을 LB에 둘 수 없습니다.",
       },
       {
@@ -611,9 +611,9 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
         question:
           "`epoll`이 기존 `select`/`poll`보다 C10K 환경에서 압도적으로 빠른 구체적인 커널 내부 자료구조 차이를 설명해 주세요.",
         intent:
-          "단순히 '성능이 좋다'가 아니라 매 호출 O(N) 복사·전체 스캔 vs RB-Tree 등록·콜백 기반 Ready List O(1) 반환 원리를 정확히 아는지 확인합니다.",
+          "성능 우위의 결론보다 매 호출 O(N) 복사·전체 스캔과 RB-Tree 등록·Ready List O(1) 반환의 커널 내부 차이를 설명하는지 확인합니다.",
         modelAnswer:
-          "`select`와 `poll`은 `select()`/`poll()`을 호출할 때마다 감시할 전체 파일 디스크립터(FD) 목록을 유저 공간에서 커널 공간으로 매번 복사해야 하고, 커널도 모든 FD 상태를 처음부터 끝까지 O(N)으로 순회 검사해야 합니다(`select`는 `FD_SETSIZE=1024` 상한도 존재). 반면 **`epoll`**은 `epoll_ctl()`로 관심 FD를 커널 내부 **레드-블랙 트리(Red-Black Tree)**에 한 번만 등록해 두고, 소켓 버퍼에 데이터가 도착하거나 쓰기 가능해질 때 커널 콜백이 해당 FD만 **Ready List**에 즉시 적재합니다. 따라서 `epoll_wait()`는 전체 연결 수가 10만 개여도 실제로 준비된 M개의 FD만 복사 없이 O(1)로 가져올 수 있습니다.",
+          "`select`와 `poll`은 호출할 때마다 감시할 전체 FD 목록을 유저 공간에서 커널로 복사하고 모든 FD 상태를 O(N)으로 순회 검사합니다(`select`는 `FD_SETSIZE=1024` 상한도 존재). 반면 **`epoll`**은 `epoll_ctl()`로 관심 FD를 커널 내부 **레드-블랙 트리(Red-Black Tree)**에 한 번만 등록해 둡니다. 소켓에 데이터가 도착하거나 쓰기 가능해지면 커널 콜백이 해당 FD만 **Ready List**에 적재합니다. 덕분에 `epoll_wait()`는 전체 연결이 10만 개여도 실제로 준비된 M개만 복사 없이 O(1)로 가져옵니다.",
         followUp:
           "`epoll`의 Level-Triggered(LT)와 Edge-Triggered(ET) 모드의 차이와 ET 모드 사용 시 주의사항은 무엇인가요?",
       },
@@ -624,7 +624,7 @@ export const STAGE2_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "패킷 기반 L4와 커넥션 종단 기반 L7의 구조 차이, 그리고 HTTP/2 멀티플렉싱이 연결 단위 분산과 충돌하는 실무 장애 원인을 이해하는지 평가합니다.",
         modelAnswer:
-          "L4 로드밸런서는 IP와 Port(TCP/UDP 계층) 정보만 보고 패킷을 포워딩하므로 속도가 빠르고 TLS를 복호화할 필요가 없지만, 하나의 TCP 연결 내부 요청들을 구분하지 못합니다. 반면 L7 로드밸런서는 클라이언트와 TCP/TLS 연결을 직접 종단(Termination)하고 HTTP/gRPC 프레임을 파싱해 요청 단위로 백엔드에 분배합니다. gRPC는 HTTP/2 위에서 단일 장기 TCP 연결로 수많은 RPC 요청을 멀티플렉싱하기 때문에, L4 LB를 두면 첫 TCP 연결이 맺어진 몇 개 서버로 모든 트래픽이 고정되어 오토스케일링 시 새 서버가 놀게 됩니다. 따라서 L7 프록시(Envoy 등)를 두어 스트림/요청 단위 분산(Per-Request LB)을 해야 합니다.",
+          "L4 로드밸런서는 IP와 Port(TCP/UDP 헤더)만 보고 패킷을 포워딩해 속도가 빠르고 TLS 복호화가 필요 없지만, 단일 TCP 연결 안의 요청들을 구분하지 못합니다. 반면 L7 로드밸런서는 클라이언트와 TCP/TLS 연결을 직접 종단(Termination)한 뒤 HTTP/gRPC 프레임을 파싱해 요청 단위로 분배합니다. gRPC는 HTTP/2 단일 장기 TCP 연결 위에 수많은 RPC 요청을 멀티플렉싱합니다. 이 때문에 L4 LB만 두면 첫 TCP 연결이 맺어진 기존 서버 몇 대로 트래픽이 고정되어 오토스케일링으로 새 서버가 늘어나도 부하가 분산되지 않으므로 L7 프록시(Envoy 등)로 요청 단위 분산을 해야 합니다.",
         followUp:
           "L4 LB의 DSR(Direct Server Return) 모드는 어떻게 응답 패킷을 LB를 거치지 않고 클라이언트에 직접 보낼 수 있나요?",
       },

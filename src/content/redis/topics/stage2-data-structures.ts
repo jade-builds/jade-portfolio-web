@@ -6,7 +6,7 @@ export const STAGE2_REDIS_TOPICS: readonly StudyTopicDetail[] = [
     stageId: "stage2-data-structures",
     title: "String, Hash, List 내부 구조와 캐싱·세션·경량 큐 활용",
     subtitle:
-      "String의 원자적 카운터·비트맵, Hash의 부분 필드 수정(`HSET`/`HEXPIRE`), 그리고 `quicklist` 기반 List의 블로킹 큐(`BLPOP`/`LMOVE`) 패턴",
+      "String의 원자적 카운터·비트맵과 Hash의 부분 필드 수정(`HSET`/`HEXPIRE`) 패턴을 다룹니다. `quicklist` 기반 List의 블로킹 큐(`BLPOP`/`LMOVE`) 활용법도 정리합니다.",
     updatedAt: "2026-12-28",
     estimatedMinutes: 14,
     summaryPoints: [
@@ -26,7 +26,7 @@ export const STAGE2_REDIS_TOPICS: readonly StudyTopicDetail[] = [
     deepDiveConcepts: [
       {
         id: "string-cache-counter-bitmap",
-        term: "String: 단순 캐시를 넘어 원자적 카운터와 Bitmap까지",
+        term: "String: 원자적 카운터와 Bitmap 활용",
         englishTerm: "Binary-Safe String · Atomic Counter · Bitmap",
         oneLineDef:
           "최대 512MB의 바이너리 안전 바이트 시퀀스로, 단일 객체 캐시(`GET`/`SET EX`), `INCR` 원자적 카운터, 비트 연산(`SETBIT`/`BITOP`)을 $O(1)$로 제공합니다.",
@@ -50,7 +50,7 @@ export const STAGE2_REDIS_TOPICS: readonly StudyTopicDetail[] = [
           },
         ],
         mentalModel:
-          "String은 단순한 텍스트 상자가 아니라 **원자적 숫자기(INCR)이자, 1비트로 8명씩 기록하는 초고밀도 체크표(Bitmap)**입니다.",
+          "String은 일반 문자열 버퍼인 동시에 **원자적 숫자기(INCR)이자 1비트로 8명씩 기록하는 고밀도 체크표(Bitmap)**입니다.",
       },
       {
         id: "hash-vs-json-string",
@@ -228,7 +228,7 @@ export const STAGE2_REDIS_TOPICS: readonly StudyTopicDetail[] = [
     stageId: "stage2-data-structures",
     title: "Set, Sorted Set(SkipList)과 실시간 랭킹·지연 큐·Rate Limiter 구현",
     subtitle:
-      "중복 제거 `Set`(`intset`/대용량 집합 연산 주의), `Hash Table + SkipList` 이중 구조 `Sorted Set`과 슬라이딩 윈도우 Rate Limiter",
+      "중복 제거 `Set`(`intset`/대용량 연산 주의점)과 `Hash Table + SkipList` 이중 구조 `Sorted Set`을 분석합니다. 이를 활용한 랭킹·지연 큐·Rate Limiter 구현도 다룹니다.",
     updatedAt: "2026-12-28",
     estimatedMinutes: 15,
     summaryPoints: [
@@ -284,7 +284,7 @@ export const STAGE2_REDIS_TOPICS: readonly StudyTopicDetail[] = [
           "Hash Table만 있으면 `ZRANGE`/`ZRANK` 범위 정렬이 $O(N \log N)$이 되고, SkipList만 있으면 특정 멤버의 현재 점수를 조회(`ZSCORE`)할 때 $O(\log N)$ 탐색이 필요합니다. 둘을 결합해 양쪽을 최적화했습니다.",
         howItWorks: [
           "**확률적 다층 연결 리스트 (SkipList)**: 연결 리스트 위에 확률(Redis `p = 0.25`, 최대 레벨 32)로 상위 익스프레스 레인을 쌓아 평균 $O(\log N)$ 탐색을 제공합니다.",
-          "**왜 Red-Black Tree 대신 SkipList인가?**: (1) 범위 스캔(`ZRANGEBYSCORE`) 시 트리의 중위 순회보다 리프 연결 리스트를 따라가면 되므로 구현이 단순하고 캐시 친화적입니다. (2) 밸런싱 회전(Rotation)이 없어 메모리 수정 범위가 좁고 디버깅이 쉽습니다.",
+          "**왜 Red-Black Tree 대신 SkipList인가?**: 범위 스캔(`ZRANGEBYSCORE`) 시 트리의 중위 순회 대신 리프 연결 리스트를 따라가면 되므로 구현이 간결하고 캐시 친화적입니다. 삽입·삭제 시 밸런싱 회전(Rotation)이 없어 메모리 수정 범위가 좁고 디버깅도 수월합니다.",
           "**동점자(Same Score) 정렬 규칙**: 점수가 같으면 멤버 문자열의 **사전순(Lexicographical Order)**으로 정렬됩니다. 실시간 랭킹에서 동점자 우선권을 주려면 소수점 하위에 역산 타임스탬프를 인코딩하는 복합 스코어를 씁니다.",
         ],
         comparison: {
@@ -322,7 +322,7 @@ export const STAGE2_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         howItWorks: [
           "**실시간 리더보드**: `ZINCRBY rank:daily 50 user:42`로 점수를 원자 갱신하고, `ZREVRANGE rank:daily 0 9 WITHSCORES`로 상위 10명을 $O(\log N + 10)$에 조회하며 `ZREVRANK`로 내 순위를 즉시 반환합니다.",
           "**지연 큐 (Delayed Queue)**: `score`에 **실행 예정 Unix Timestamp(ms)**를 넣어 `ZADD delay:jobs <execTs> <jobId>`로 적재합니다. 워커는 `ZRANGEBYSCORE delay:jobs 0 <nowTs> LIMIT 0 10`으로 만료된 작업을 조회한 뒤 **Lua Script로 조회+`ZREM`을 원자적으로 수행**해 중복 소비를 막습니다.",
-          "**Sliding Window Log Rate Limiter**: Fixed Window의 경계 버스트(창 경계에서 2배 허용) 문제를 해결하기 위해 `score=nowMs`, `member=nowMs:uuid`로 저장합니다. Lua Script 한 번으로 (1) `ZREMRANGEBYSCORE key 0 (now-window)`로 오래된 로그 삭제 → (2) `ZCARD` 확인 → (3) 한도 미만이면 `ZADD` + `PEXPIRE`를 원자 실행합니다.",
+          "**Sliding Window Log Rate Limiter**: Fixed Window의 경계 버스트(창 경계에서 2배 허용) 문제를 막기 위해 `score=nowMs`, `member=nowMs:uuid`로 저장합니다. Lua Script 한 번으로 `ZREMRANGEBYSCORE key 0 (now-window)`로 오래된 로그를 지우고 `ZCARD`를 확인한 뒤, 한도 미만이면 `ZADD`와 `PEXPIRE`를 원자 실행합니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -402,10 +402,10 @@ export const STAGE2_REDIS_TOPICS: readonly StudyTopicDetail[] = [
     interviewQAs: [
       {
         id: "rd05-q1",
-        question: "Redis Sorted Set이 내부적으로 Red-Black Tree가 아니라 SkipList와 Hash Table을 함께 쓰는 이유는 무엇인가요?",
+        question: "Redis Sorted Set이 내부적으로 Red-Black Tree 대신 SkipList와 Hash Table을 함께 쓰는 이유는 무엇인가요?",
         intent: "자료구조의 시간 복잡도뿐 아니라 범위 스캔 성능, 메모리 수정 로컬리티, 구현 단순성을 설명할 수 있는지 봅니다.",
         modelAnswer:
-          "Sorted Set은 `ZSCORE`처럼 멤버로 점수를 바로 찾는 연산과 `ZRANGE`/`ZRANK`처럼 점수 순 범위 탐색을 모두 빠르게 해야 합니다. 이를 위해 **멤버→점수를 $O(1)$로 매핑하는 Hash Table**과 **정렬 순서를 유지하는 SkipList**를 이중으로 둡니다. Red-Black Tree 대신 SkipList를 택한 이유는, 첫째 `ZRANGE` 범위 조회 시 시작 노드를 찾은 뒤 0레벨 포인터만 직진하면 되어 트리 중위 순회보다 단순하고 빠르며, 둘째 삽입·삭제 시 트리 회전(Rotation)이 없어 구현과 랭크(Span) 계산이 훨씬 간결하고 CPU 캐시 친화적이기 때문입니다.",
+          "Sorted Set은 `ZSCORE`처럼 멤버로 점수를 바로 찾는 연산과 `ZRANGE`/`ZRANK`처럼 점수 순 범위 탐색을 모두 빠르게 해야 합니다. 이를 위해 **멤버→점수를 $O(1)$로 매핑하는 Hash Table**과 **정렬 순서를 유지하는 SkipList**를 이중으로 둡니다. Red-Black Tree 대신 SkipList를 택한 가장 큰 이유는 `ZRANGE` 범위 조회 효율 때문입니다. 시작 노드를 찾은 뒤 0레벨 포인터만 따라 직진하면 되어 트리 중위 순회보다 간결하고 빠릅니다. 또한 삽입·삭제 시 트리 회전(Rotation)이 없어 랭크(Span) 계산 구현이 간단하고 CPU 캐시 친화적입니다.",
         followUp: "그렇다면 원소가 몇 개 이하일 때는 SkipList를 쓰지 않고 어떤 구조를 쓰나요?",
       },
       {
@@ -413,7 +413,7 @@ export const STAGE2_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         question: "Redis로 Sliding Window Rate Limiter를 구현하는 방법과, 대규모 트래픽에서의 메모리 한계를 어떻게 보완할지 설명해 주세요.",
         intent: "Lua + `ZSet` 구현 능력과 프로덕션 규모 확장 시 트레이드오프 인지 여부를 평가합니다.",
         modelAnswer:
-          "`ZSet`의 `score`에 현재 밀리초 타임스탬프, `member`에 고유 ID(`ts:uuid`)를 넣고 Lua Script 안에서 (1) `ZREMRANGEBYSCORE`로 `now - window` 이전 기록을 지운 뒤, (2) `ZCARD`가 임계치 미만일 때만 (3) `ZADD`와 `PEXPIRE`를 원자적으로 실행합니다. 이 방식은 정확하지만, 만약 유저당 분당 허용량이 10,000건이라면 유저마다 `ZSet` 원소 10,000개가 쌓여 메모리가 폭증합니다. 따라서 허용량이 큰 엔드포인트는 `Hash`에 `tokens`와 `last_refill_ts` 2개 필드만 저장하는 **Lua Token Bucket**이나 **Sliding Window Counter(근사치)**로 전환해 $O(1)$ 메모리로 제어합니다.",
+          "`ZSet`의 `score`에 현재 밀리초 타임스탬프, `member`에 고유 ID(`ts:uuid`)를 넣고 Lua Script로 처리합니다. 스크립트 안에서 `ZREMRANGEBYSCORE`로 `now - window` 이전 기록을 지운 뒤, `ZCARD`가 임계치 미만일 때만 `ZADD`와 `PEXPIRE`를 원자적으로 실행합니다. 이 방식은 정확하지만, 유저당 분당 허용량이 10,000건이라면 유저마다 원소 10,000개가 쌓여 메모리가 폭증합니다. 허용량이 큰 엔드포인트는 `Hash`에 `tokens`와 `last_refill_ts` 2개 필드만 저장하는 **Lua Token Bucket**이나 **Sliding Window Counter(근사치)**로 전환해 $O(1)$ 메모리로 제어합니다.",
         followUp: "Rate Limiter Lua Script에서 `member`를 단순히 `now` 타임스탬프만 쓰면 어떤 버그가 생기나요?",
       },
       {
@@ -421,7 +421,7 @@ export const STAGE2_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         question: "실시간 랭킹에서 Redis `ZSet`의 원소가 1,000만 명일 때 `ZREVRANK`와 `ZREVRANGE`의 성능은 어떻고, 주의할 점은 무엇인가요?",
         intent: "SkipList의 Span 기반 Rank 조회 원리와 운영상 병목 포인트를 이해하는지 확인합니다.",
         modelAnswer:
-          "Redis의 SkipList는 각 레벨 포인터에 **건너뛰는 노드 수(`span`)**를 함께 저장하므로, 특정 멤버의 순위를 구하는 `ZREVRANK`도 전체를 세지 않고 $O(\log N)$에 계산됩니다. 1,000만 건에서도 `log2(10^7) ≈ 23`단계 탐색이라 매우 빠릅니다. 다만 주의할 점은 (1) `ZREVRANGE 0 100000`처럼 한 번에 수십만 건을 조회하면 직렬화·네트워크 병목이 생기고, (2) 유저 1명이 1초에 수백 번 점수를 바꾸는 핫 키라면 단일 샤드 쓰기 경합이 발생하므로, 쓰기 버퍼링(배치 합산)이나 지역/그룹별 랭킹 키 분할을 검토해야 합니다.",
+          "Redis의 SkipList는 각 레벨 포인터에 **건너뛰는 노드 수(`span`)**를 함께 저장하므로, 특정 멤버의 순위를 구하는 `ZREVRANK`도 전체를 세지 않고 $O(\log N)$에 계산됩니다. 1,000만 건에서도 `log2(10^7) ≈ 23`단계 탐색이라 매우 빠릅니다. 다만 `ZREVRANGE 0 100000`처럼 한 번에 수십만 건을 조회하면 직렬화와 네트워크 병목이 생깁니다. 또한 유저 1명이 1초에 수백 번 점수를 바꾸는 핫 키는 단일 샤드 쓰기 경합을 유발하므로, 쓰기 버퍼링(배치 합산)이나 지역·그룹별 랭킹 키 분할을 검토해야 합니다.",
         followUp: "여러 날짜의 일간 랭킹을 합쳐 주간 랭킹을 만들 때 `ZUNIONSTORE`를 쓰면 어떤 위험이 있나요?",
       },
     ],
@@ -460,9 +460,9 @@ export const STAGE2_REDIS_TOPICS: readonly StudyTopicDetail[] = [
   {
     slug: "redis-streams-pubsub-comparison",
     stageId: "stage2-data-structures",
-    title: "Pub/Sub의 한계와 Redis Streams(`XREADGROUP`/`XACK`) vs Kafka 비교",
+    title: "Redis Pub/Sub과 Streams(`XREADGROUP`/`XACK`), Kafka 아키텍처 비교",
     subtitle:
-      "Fire-and-Forget Pub/Sub의 메시지 유실 구조, 영속 로그·Consumer Group·PEL(`XPENDING`/`XCLAIM`)을 갖춘 Redis Streams, 그리고 Kafka와의 선택 기준",
+      "Fire-and-Forget Pub/Sub의 메시지 유실 구조와 영속 로그·Consumer Group·PEL을 갖춘 Redis Streams를 살펴봅니다. 대용량 이벤트 환경에서 Kafka와의 선택 기준도 정리합니다.",
     updatedAt: "2026-12-28",
     estimatedMinutes: 15,
     summaryPoints: [
@@ -550,7 +550,7 @@ export const STAGE2_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         oneLineDef:
           "둘 다 Append-only 로그와 Consumer Group 모델을 공유하지만, **RAM 중심 경량 메시징(Redis)**과 **디스크 기반 대용량 이벤트 플랫폼(Kafka)**으로 지향점이 다릅니다.",
         whyItExists:
-          "기존 Redis 인프라만으로 간단히 비동기 파이프라인을 붙일지, Kafka 클러스터를 별도 도입·운영해야 할지 아키텍처 면접에서 단골로 출제됩니다.",
+          "기존 Redis 인프라만으로 간단히 비동기 파이프라인을 붙일지, Kafka 클러스터를 별도 도입·운영해야 할지 결정할 때 아키텍처 판단 기준이 필요합니다.",
         howItWorks: [
           "**저장소와 보존 한계**: Redis Streams는 모든 활성 메시지가 RAM에 상주해야 하므로 수 GB~수십 GB(수 시간~수일) 단기 버퍼에 적합합니다. Kafka는 OS Page Cache와 디스크 순차 쓰기를 이용해 수십 TB(수 주~영구) 보관이 저렴합니다.",
           "**확장성과 순서 보장**: Kafka는 토픽을 여러 파티션으로 쪼개 브로커 간 분산 처리량과 파티션 내 순서를 자연스럽게 확장합니다. Redis Streams는 단일 스트림 키가 단일 샤드에 위치하므로 초대용량 스트림은 키를 논리 분할(`stream:{0..N}`)해야 합니다.",
@@ -671,7 +671,7 @@ export const STAGE2_REDIS_TOPICS: readonly StudyTopicDetail[] = [
       {
         trap: "Streams에서도 Kafka처럼 Consumer가 늘어나면 파티션/메시지 소유권이 자동으로 리밸런싱될 거라 가정함",
         reason: "Consumer Group이라는 용어 때문에 Kafka와 완전히 같은 동작을 기대합니다.",
-        fix: "Redis Streams는 파티션 할당 개념이 아니라 선착순 Pull 모델(`XREADGROUP >`)로 분배하며, 죽은 Consumer의 PEL 메시지는 자동으로 넘어가지 않으므로 애플리케이션이나 스케줄러가 **`XAUTOCLAIM`을 명시적으로 호출**해 회수해야 합니다.",
+        fix: "Redis Streams는 파티션 할당 방식 대신 선착순 Pull 모델(`XREADGROUP >`)로 분배합니다. 죽은 Consumer의 PEL 메시지는 자동으로 넘어가지 않으므로 애플리케이션이나 스케줄러가 **`XAUTOCLAIM`을 명시적으로 호출**해 회수해야 합니다.",
       },
     ],
     studyChecklist: [

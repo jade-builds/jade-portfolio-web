@@ -12,15 +12,15 @@ export const STAGE3_KAFKA_TOPICS: StudyTopicDetail[] = [
     summaryPoints: [
       {
         label: "병렬성의 상한 = 파티션 수",
-        text: "동일 `Consumer Group` 내에서 하나의 파티션은 **최대 1개의 컨슈머 스레드**에만 배타 할당되므로, 컨슈머 수가 파티션 수를 초과하면 초과 컨슈머는 **유휴(Idle)** 상태가 됩니다.",
+        text: "동일 `Consumer Group`에서 하나의 파티션은 **최대 1개의 컨슈머 스레드**에만 배타 할당됩니다. 컨슈머 수가 파티션 수를 넘기면 초과 인스턴스는 **유휴(Idle)** 상태로 남습니다.",
       },
       {
         label: "`__consumer_offsets` 관리",
-        text: "그룹별 커밋 오프셋은 `GroupCoordinator` 브로커가 관리하는 내부 토픽 **`__consumer_offsets`**(Log Compaction 적용)에 Key `(group, topic, partition)` 단위로 영속 저장됩니다.",
+        text: "그룹별 커밋 오프셋은 `GroupCoordinator` 브로커가 관리하는 내부 토픽 **`__consumer_offsets`**에 저장됩니다. Log Compaction이 적용된 이 토픽에 `(group, topic, partition)` 키로 영속 기록됩니다.",
       },
       {
         label: "Auto vs Manual Commit",
-        text: "`enable.auto.commit=true`는 주기적 `poll()` 시점에 자동 커밋해 **처리 중 장애 시 유실/중복** 위험이 크므로, 정합성이 중요하면 **`Manual Commit`(`commitAsync` + 종료/리밸런스 시 `commitSync`)**을 사용합니다.",
+        text: "`enable.auto.commit=true`는 `poll()` 주기에 맞춰 자동 커밋되므로 처리 중 장애 시 유실이나 중복이 발생합니다. 정합성이 중요하면 **`Manual Commit`(`commitAsync` + 종료/리밸런스 시 `commitSync`)**을 사용합니다.",
       },
     ],
     deepDiveConcepts: [
@@ -29,43 +29,43 @@ export const STAGE3_KAFKA_TOPICS: StudyTopicDetail[] = [
         term: "`Consumer Group` 병렬 할당 규칙과 `GroupCoordinator`",
         englishTerm: "Consumer Group Exclusive Partition Assignment",
         oneLineDef:
-          "같은 `group.id`에 속한 컨슈머들은 토픽 파티션을 중복 없이 나눠 맡아 수평 확장(Scale-out)하고, 다른 `group.id`와는 전체 이벤트를 독립 복제 소비합니다.",
+          "같은 `group.id` 컨슈머들은 파티션을 중복 없이 나눠 맡아 수평 확장합니다. 반면 다른 `group.id`끼리는 전체 이벤트를 독립적으로 복제 소비합니다.",
         whyItExists:
-          "파티션 내 메시지 순서를 지키면서도 소비 처리량을 컨슈머 인스턴스 수에 비례해 선형 확장하려면, 파티션 단위로 소유권을 배타적으로 나눠야 합니다.",
+          "파티션 내 메시지 순서를 지키면서도 소비 처리량을 인스턴스 수에 비례해 확장하려면, 파티션 소유권을 배타적으로 분배해야 합니다.",
         howItWorks: [
-          "1 파티션 = 1 컨슈머 규칙: 같은 그룹 내 두 컨슈머가 동시에 같은 파티션을 읽으면 순서가 깨지고 오프셋 커밋이 충돌하므로, 1개 파티션은 오직 1개 컨슈머만 소유합니다.",
-          "스케일 아웃 한계: 파티션이 6개일 때 컨슈머를 8대로 늘려도 6대만 일하고 2대는 놀게 되므로, 소비 병렬성을 더 높이려면 토픽 파티션 수를 먼저 확보해야 합니다.",
-          "`GroupCoordinator` 결정: `hash(group.id) % __consumer_offsets_partitions` 연산으로 해당 그룹을 총괄할 브로커(`GroupCoordinator`)를 결정합니다.",
-          "초기 오프셋 폴백 (`auto.offset.reset`): 커밋된 오프셋이 없거나 보존 만료로 사라졌을 때 `earliest`(처음부터), `latest`(이후 신규분부터), `none`(예외 발생) 중 하나로 시작점을 잡습니다.",
+          "1 파티션 = 1 컨슈머 규칙: 같은 그룹의 두 컨슈머가 동일 파티션을 동시에 읽으면 순서가 깨지고 오프셋 커밋이 충돌합니다. 따라서 1개 파티션은 오직 1개 컨슈머만 소유합니다.",
+          "스케일 아웃 한계: 파티션이 6개일 때 컨슈머를 8대로 늘려도 6대만 일하고 2대는 유휴 상태가 됩니다. 소비 병렬성을 더 높이려면 토픽 파티션 수를 먼저 늘려야 합니다.",
+          "`GroupCoordinator` 결정: `hash(group.id) % __consumer_offsets_partitions` 연산으로 해당 그룹을 총괄할 브로커(`GroupCoordinator`)를 지정합니다.",
+          "초기 오프셋 폴백 (`auto.offset.reset`): 커밋된 오프셋이 없거나 보존 만료로 사라졌을 때 `earliest`(처음부터), `latest`(신규분부터), `none`(예외 발생) 중 하나로 시작 위치를 결정합니다.",
         ],
         keyFieldsOrFlags: [
           {
             name: "group.id",
-            role: "컨슈머 그룹 식별자. 같은 ID는 파티션을 분배해 경쟁 소비하고, 다른 ID는 독립 파이프라인으로 팬아웃합니다.",
+            role: "컨슈머 그룹 식별자입니다. 같은 ID는 파티션을 분배해 경쟁 소비하고, 다른 ID는 독립 파이프라인으로 팬아웃합니다.",
             example: "group.id=billing-service-prod",
           },
           {
             name: "auto.offset.reset",
-            role: "초기 오프셋이 없거나 범위를 벗어났을 때 동작(`latest` 기본값, 백필·재처리가 필요하면 `earliest`).",
+            role: "초기 오프셋이 없거나 범위를 벗어났을 때 동작을 정합니다(`latest` 기본값, 백필·재처리 시 `earliest`).",
             example: "auto.offset.reset=earliest",
           },
         ],
         mentalModel:
-          "파티션이 **계산대 4개**라면 같은 `Consumer Group`은 **계산대당 1명씩 배치되는 계산원 팀**입니다. 계산원이 6명 와도 계산대가 4개뿐이면 2명은 대기해야 하고, 다른 팀(다른 `group.id`)은 별도 감사 장부로 같은 영수증을 각자 검사합니다.",
+          "파티션이 **계산대 4개**라면 같은 `Consumer Group`은 **계산대당 1명씩 배치되는 계산원 팀**입니다. 계산원이 6명 와도 계산대가 4개뿐이면 2명은 대기하고, 다른 팀(다른 `group.id`)은 별도 감사 장부로 같은 영수증을 각자 검사합니다.",
       },
       {
         id: "offset-commit-strategies",
         term: "Offset Commit 전략 (`Auto` vs `commitSync` vs `commitAsync`)",
         englishTerm: "Offset Commit Strategies & Failure Modes",
         oneLineDef:
-          "메시지를 DB·외부 API에 반영한 시점과 Kafka `__consumer_offsets`에 커밋한 시점의 어긋남을 최소화하는 커밋 제어 기법입니다.",
+          "메시지를 DB·외부 API에 반영한 시점과 Kafka `__consumer_offsets`에 커밋한 시점 사이의 간격을 제어하는 오프셋 커밋 기법입니다.",
         whyItExists:
-          "처리가 끝나기 전에 오프셋이 커밋되면 장애 시 **데이터 유실(At-most-once)**이 발생하고, 처리는 끝났는데 커밋 전 죽으면 재기동 후 **중복 소비(At-least-once)**가 발생합니다.",
+          "처리가 끝나기 전에 오프셋을 커밋하면 장애 시 **데이터 유실(At-most-once)**이 생깁니다. 반대로 처리는 끝났는데 커밋 전 장애가 나면 재기동 후 **중복 소비(At-least-once)**가 발생합니다.",
         howItWorks: [
           "Auto Commit (`enable.auto.commit=true`): `auto.commit.interval.ms`(기본 5초) 경과 후 다음 `poll()` 호출 시 직전 배치 오프셋을 자동 커밋합니다. 비동기 스레드 풀로 넘기고 `poll()`을 계속 돌리면 처리 완료 전에 커밋되어 **유실**이 발생합니다.",
           "Manual `commitSync()`: 브로커의 커밋 응답이 올 때까지 스레드가 블로킹되며 일시 오류 시 자동 재시도합니다. 안전하지만 매 배치마다 호출하면 처리량(Throughput)이 급락합니다.",
-          "Manual `commitAsync()`: 브로커 응답을 기다리지 않고 다음 배치를 즉시 처리하되, 재시도를 하지 않습니다(나중 오프셋이 이미 커밋됐을 때 이전 커밋이 뒤늦게 재시도 성공하면 오프셋이 역행하기 때문).",
-          "실전 표준 하이브리드 패턴: 평소 루프에서는 처리 속도 유지를 위해 `commitAsync()`를 쓰고, `finally` 종료 블록이나 `ConsumerRebalanceListener.onPartitionsRevoked()` 콜백에서는 마지막 커밋이 확실히 안착되도록 **`commitSync()`**를 호출합니다.",
+          "Manual `commitAsync()`: 브로커 응답을 기다리지 않고 다음 배치를 바로 처리합니다. 대신 재시도를 하지 않는데, 나중 오프셋이 이미 커밋된 뒤 이전 커밋이 재시도로 성공하면 오프셋이 역행하기 때문입니다.",
+          "실전 표준 하이브리드 패턴: 평상시 루프에서는 처리량을 위해 `commitAsync()`를 호출합니다. 이후 `finally` 종료 블록이나 `ConsumerRebalanceListener.onPartitionsRevoked()` 콜백에서는 마지막 커밋이 안착하도록 **`commitSync()`**를 실행합니다.",
         ],
         comparison: {
           title: "Offset Commit 전략별 정합성 · 성능 비교",
@@ -74,7 +74,7 @@ export const STAGE3_KAFKA_TOPICS: StudyTopicDetail[] = [
             [
               "Auto Commit (`enable.auto.commit=true`)",
               "비동기 처리 시 **유실** 위험 · 주기 내 크래시 시 중복",
-              "단순 메트릭·로그 수집 등 소수 유실/중복이 무방한 환경",
+              "메트릭·로그 수집 등 소수 유실이나 중복이 무방한 환경",
             ],
             [
               "Manual `commitSync()`",
@@ -89,7 +89,7 @@ export const STAGE3_KAFKA_TOPICS: StudyTopicDetail[] = [
           ],
         },
         mentalModel:
-          "등산에서 `commitSync`는 매 걸음마다 밧줄 고리를 박고 확인한 뒤 다음 발을 내딛는 것이고, `commitAsync`는 **평소엔 리드미컬하게 걸으며 비동기로 체크포인트를 찍되 하산하거나 교대(`Revoke`)할 때만 마지막 고리를 단단히 잠그는(`commitSync`)** 방식입니다.",
+          "등산에서 `commitSync`가 매 걸음마다 밧줄 고리를 확인하고 다음 발을 내딛는 방식이라면, 하이브리드 패턴은 **평소엔 비동기 체크포인트로 속도를 유지하다 교대(`Revoke`)하거나 하산할 때만 마지막 고리를 단단히 잠그는(`commitSync`)** 방식입니다.",
       },
     ],
     architectureSteps: [
@@ -156,7 +156,7 @@ export const STAGE3_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "Consumer의 `enable.auto.commit=true`가 왜 데이터 유실과 중복 처리를 모두 유발할 수 있는지 구체적인 시나리오로 설명해 주세요.",
         intent: "자동 커밋 타이밍(`poll()` 호출 + `auto.commit.interval.ms`)과 실제 비즈니스 처리 완료 시점의 불일치를 설명하는지 봅니다.",
         modelAnswer:
-          "첫째, **중복 처리**는 배치 내 레코드 일부(예: 100건 중 80건)를 처리한 상태에서 `auto.commit.interval.ms`(5초)가 지나기 전에 컨슈머가 크래시될 때 발생합니다. 커밋이 아직 안 되었으므로 재기동 후 1번부터 다시 소비합니다. 둘째, **데이터 유실**은 `poll()`로 가져온 배치를 별도 비동기 스레드에 넘겨 처리 중인데, `poll()` 루프가 계속 돌면서 5초가 지나 아직 완료되지 않은 오프셋을 자동 커밋해 버린 뒤 워커가 실패할 때 발생합니다. 따라서 정합성이 중요하면 수동 커밋으로 '처리 완료 후 커밋' 순서를 강제해야 합니다.",
+          "배치 내 100건 중 80건을 처리한 상태에서 `auto.commit.interval.ms`(5초)가 지나기 전에 컨슈머가 크래시되면 아직 커밋이 안 됐으므로 재기동 후 1번부터 다시 읽어 **중복 처리**가 발생합니다. 반대로 `poll()`로 가져온 배치를 별도 비동기 스레드에 넘긴 뒤 `poll()` 루프가 계속 돌다가 5초가 지나면, 워커가 처리를 끝내기 전에 오프셋이 자동 커밋됩니다. 이 상태에서 워커가 실패하면 해당 메시지는 영영 재소비되지 않아 **데이터 유실**로 이어집니다. 정합성이 중요한 파이프라인에서는 수동 커밋으로 '처리 완료 후 커밋' 순서를 강제해야 합니다.",
         followUp: "그렇다면 수동 커밋에서도 `commitAsync()`가 실패했을 때 왜 자동으로 재시도(Retry)하면 안 되나요?",
       },
       {
@@ -164,7 +164,7 @@ export const STAGE3_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "`commitAsync()`는 왜 재시도를 지원하지 않으며, 실무에서는 `commitSync()`와 어떻게 조합하나요?",
         intent: "비동기 커밋 재시도 시 발생할 수 있는 오프셋 역행(Offset Regression) 문제를 아는지 평가합니다.",
         modelAnswer:
-          "예를 들어 오프셋 100 커밋(`commitAsync`)이 네트워크 일시 지연으로 실패했는데, 그 사이 다음 배치 오프셋 200 커밋이 먼저 성공했다고 가정해 봅시다. 만약 100 커밋이 뒤늦게 재시도되어 성공하면 커밋된 오프셋이 200에서 100으로 되돌아가 리밸런스 시 100건이 재처리됩니다. 그래서 `commitAsync`는 재시도하지 않으며, 대신 평상시 루프에서는 `commitAsync`로 처리량을 유지하다가 리밸런싱 직전(`onPartitionsRevoked`)이나 애플리케이션 종료 시(`finally`)에는 `commitSync()`를 호출해 마지막 커밋을 확실히 보장하는 하이브리드 패턴을 씁니다.",
+          "오프셋 100의 `commitAsync`가 일시 네트워크 지연으로 실패한 사이, 다음 배치인 오프셋 200 커밋이 먼저 성공하는 경우를 생각해 봅시다. 이때 100 커밋이 뒤늦게 재시도에 성공하면 커밋된 오프셋이 200에서 100으로 되돌아가 리밸런스 시 100건이 재처리됩니다. 이런 오프셋 역행을 막기 위해 `commitAsync`는 재시도를 하지 않습니다. 실무에서는 평소 루프에서 `commitAsync`로 처리량을 유지하다가, 리밸런싱 직전(`onPartitionsRevoked`)이나 종료(`finally`) 시점에만 `commitSync()`로 마지막 오프셋을 확정합니다.",
         followUp: "만약 컨슈머가 너무 오래 커밋하지 않아서 `__consumer_offsets`의 보존 기간(`offsets.retention.minutes`)이 지나면 어떤 일이 벌어지나요?",
       },
     ],
@@ -199,23 +199,23 @@ export const STAGE3_KAFKA_TOPICS: StudyTopicDetail[] = [
   {
     slug: "kafka-rebalancing-cooperative-sticky",
     stageId: "stage3-consumer-eos",
-    title: "Rebalancing 메커니즘과 `CooperativeStickyAssignor` 무중단 점진적 할당",
+    title: "Rebalancing 메커니즘과 `CooperativeStickyAssignor` 점진적 파티션 할당",
     subtitle:
-      "Stop-The-World `Eager` 리밸런스의 문제, 2단계 점진적 협력 리밸런싱, `max.poll.interval.ms` 튜닝 및 Static Membership",
+      "Stop-The-World `Eager` 리밸런스의 문제, 2단계 협력 리밸런싱, `max.poll.interval.ms` 튜닝 및 Static Membership",
     updatedAt: "2026-12-28",
     estimatedMinutes: 14,
     summaryPoints: [
       {
         label: "Eager의 Stop-The-World",
-        text: "구형 `Eager` 프로토콜(`Range`, `RoundRobin`, `Sticky`)은 리밸런싱 시 **모든 컨슈머가 모든 파티션을 일괄 반납**한 뒤 재할당받아 전체 소비가 일시 정지(Stop-The-World)됩니다.",
+        text: "구형 `Eager` 프로토콜(`Range`, `RoundRobin`, `Sticky`)은 리밸런싱 시 **모든 컨슈머가 모든 파티션을 일괄 반납**한 뒤 재할당받습니다. 이 구간 동안 전체 소비가 일시 정지(Stop-The-World)됩니다.",
       },
       {
         label: "점진적 협력 리밸런싱",
-        text: "**`CooperativeStickyAssignor`**(KIP-429)는 이동이 필요한 파티션만 선별해 **2단계(Revoke → Re-join)**로 넘기므로, 나머지 파티션은 중단 없이 계속 소비합니다.",
+        text: "**`CooperativeStickyAssignor`**(KIP-429)는 이동이 필요한 파티션만 선별해 **2단계(Revoke → Re-join)**로 넘깁니다. 나머지 파티션은 중단 없이 계속 소비를 이어갑니다.",
       },
       {
         label: "유령 리밸런스 & Static Membership",
-        text: "`poll()` 처리 시간이 **`max.poll.interval.ms`**를 넘기면 정상 컨슈머도 추방되어 리밸런스 폭풍이 발생하며, 재시작 시 불필요한 이동은 **`group.instance.id`**(Static Membership)로 방지합니다.",
+        text: "`poll()` 처리 시간이 **`max.poll.interval.ms`**를 넘기면 정상 컨슈머도 추방되어 리밸런스 폭풍이 생깁니다. 재시작 시 불필요한 파티션 이동은 **`group.instance.id`**(Static Membership)로 억제합니다.",
       },
     ],
     deepDiveConcepts: [
@@ -224,14 +224,14 @@ export const STAGE3_KAFKA_TOPICS: StudyTopicDetail[] = [
         term: "`Eager` Rebalance vs `CooperativeStickyAssignor` (Incremental)",
         englishTerm: "Eager vs Incremental Cooperative Rebalancing (KIP-429)",
         oneLineDef:
-          "전체 파티션을 회수했다가 다시 배분하는 `Eager` 방식과 달리, 기존 소유권을 최대한 유지하면서 이동 대상 파티션만 점진적으로 이관하는 무중단 프로토콜입니다.",
+          "전체 파티션을 회수했다가 배분하는 `Eager` 방식과 달리, 기존 소유권을 최대한 유지하면서 이동 대상 파티션만 점진적으로 이관하는 프로토콜입니다.",
         whyItExists:
-          "대규모 클러스터나 Stateful 스트림(Kafka Streams)에서는 롤링 배포할 때마다 모든 컨슈머가 멈추고 로컬 상태 캐시가 무효화되는 Eager 리밸런스가 치명적인 Lag 급증을 유발했습니다.",
+          "대규모 클러스터나 Stateful 스트림(Kafka Streams)에서는 롤링 배포마다 모든 컨슈머가 멈추고 로컬 상태 캐시가 무효화되는 Eager 리밸런스가 큰 Lag 급증을 유발했습니다.",
         howItWorks: [
-          "Eager 프로토콜 (`Range`, `RoundRobin`, `StickyAssignor`): 리밸런스 트리거 시 모든 컨슈머가 보유 파티션을 전부 반납(`onPartitionsRevoked`) → Group Leader가 새 배치 계산 → `SyncGroup`으로 재할당. 그동안 **그룹 전체 처리량 = 0**.",
-          "Cooperative 1차 라운드: 컨슈머들이 기존 할당을 쥐고 `JoinGroup`에 참여하고, Group Leader가 **재배치가 필요한 소수 파티션만** 식별해 해당 컨슈머에게 반납을 지시합니다. 나머지 파티션은 계속 정상 소비됩니다.",
-          "Cooperative 2차 라운드: 반납된 파티션만 풀린 상태에서 즉시 2차 `JoinGroup`/`SyncGroup`을 수행해 새 컨슈머(예: 신규 투입된 인스턴스)에게 할당합니다.",
-          "차세대 프로토콜 (`KIP-848`, Kafka 3.7+/4.0): 클라이언트 Group Leader 계산 대신 **브로커 GroupCoordinator가 직접 서버 측에서 점진적 할당을 계산**해(`group.protocol=consumer`) 대규모 그룹의 리밸런싱 수렴 속도를 더 높입니다.",
+          "Eager 프로토콜 (`Range`, `RoundRobin`, `StickyAssignor`): 리밸런스 시 모든 컨슈머가 보유 파티션을 전부 반납(`onPartitionsRevoked`)합니다. 이후 Group Leader가 새 배치를 계산해 `SyncGroup`으로 재할당할 때까지 **그룹 전체 처리량이 0**이 됩니다.",
+          "Cooperative 1차 라운드: 컨슈머들이 기존 할당을 유지한 채 `JoinGroup`에 참여합니다. Group Leader가 **재배치가 필요한 소수 파티션만** 식별해 반납을 지시하고, 나머지 파티션은 계속 소비를 유지합니다.",
+          "Cooperative 2차 라운드: 반납된 파티션만 풀린 상태에서 2차 `JoinGroup`·`SyncGroup`을 수행해 새 컨슈머(예: 신규 투입 인스턴스)에 할당합니다.",
+          "차세대 프로토콜 (`KIP-848`, Kafka 3.7+/4.0): 클라이언트 Group Leader 계산을 없애고 **브로커 `GroupCoordinator`가 서버 측에서 점진적 할당을 직접 계산**(`group.protocol=consumer`)해 수렴 속도를 높입니다.",
         ],
         comparison: {
           title: "파티션 할당 전략(Assignor) 비교",
@@ -408,15 +408,15 @@ export const STAGE3_KAFKA_TOPICS: StudyTopicDetail[] = [
     summaryPoints: [
       {
         label: "멱등성 프로듀서 (Idempotence)",
-        text: "`enable.idempotence=true`는 프로듀서에 부여된 **`PID`**와 파티션별 **`Sequence Number`**를 브로커가 검사해, 네트워크 재시도로 인한 **동일 세션·동일 파티션 내 중복 저장을 제거**합니다.",
+        text: "`enable.idempotence=true`를 켜면 브로커가 프로듀서의 **`PID`**와 파티션별 **`Sequence Number`**를 검사합니다. 이를 통해 네트워크 재시도로 인한 **동일 세션·동일 파티션 내 중복 저장**을 제거합니다.",
       },
       {
         label: "트랜잭션 & EOS",
-        text: "여러 파티션에 걸친 원자적 쓰기와 컨슈머 오프셋 커밋(`Consume → Transform → Produce`)을 하나로 묶으려면 **`transactional.id`** 기반 Kafka Transactions와 컨슈머 **`isolation.level=read_committed`**가 필요합니다.",
+        text: "여러 파티션 쓰기와 오프셋 커밋(`Consume → Transform → Produce`)을 원자적으로 묶으려면 **`transactional.id`** 기반 Kafka Transactions가 필요합니다. 컨슈머 측에서는 **`isolation.level=read_committed`**를 함께 지정해야 합니다.",
       },
       {
         label: "Kafka 내부 EOS의 한계",
-        text: "Kafka의 EOS(Exactly-Once Semantics)는 엄밀히 **Kafka-to-Kafka(Streams 등) 경계 내부**에 한정되며, 외부 RDB·결제 API가 끼어들면 **컨슈머 측 멱등성(Idempotency Key)**이나 Outbox 패턴이 필수입니다.",
+        text: "Kafka의 EOS(Exactly-Once Semantics)는 **Kafka-to-Kafka(Streams 등) 경계 내부**에 한정됩니다. 외부 RDB나 결제 API가 연동되면 **컨슈머 측 멱등성(Idempotency Key)**이나 Outbox 패턴이 필수입니다.",
       },
     ],
     deepDiveConcepts: [
@@ -425,14 +425,14 @@ export const STAGE3_KAFKA_TOPICS: StudyTopicDetail[] = [
         term: "`Idempotent Producer` (`PID` + `Sequence Number`)",
         englishTerm: "Idempotent Producer (Single-Partition Deduplication)",
         oneLineDef:
-          "브로커가 프로듀서 인스턴스 ID(`PID`)와 파티션별 단조 증가 시퀀스 번호를 캐싱·검증해 네트워크 ACK 유실로 인한 재시도 중복을 무시하는 메커니즘입니다.",
+          "브로커가 프로듀서 ID(`PID`)와 파티션별 시퀀스 번호를 검증해 ACK 유실로 인한 재전송 중복을 무시하는 메커니즘입니다.",
         whyItExists:
-          "`At-least-once` 환경에서 브로커가 레코드를 디스크에 쓴 직후 ACK 패킷만 유실되면, 프로듀서는 실패로 간주하고 재전송해 브로커 로그에 같은 메시지가 2번 기록됩니다.",
+          "`At-least-once` 환경에서 브로커가 디스크에 기록한 뒤 ACK 패킷만 유실될 수 있습니다. 이때 프로듀서가 실패로 판단해 재전송하면 같은 메시지가 로그에 2번 남습니다.",
         howItWorks: [
-          "`PID` 발급 (`InitProducerId`): 프로듀서가 시작할 때 브로커로부터 고유한 64비트 `Producer ID (PID)`를 할당받습니다.",
-          "파티션별 시퀀스 관리: 프로듀서는 `(PID, Partition)`마다 0부터 1씩 증가하는 `Sequence Number`를 배치 헤더에 붙여 보냅니다.",
-          "브로커 중복 판별: 브로커는 파티션별로 각 PID의 마지막 5개 배치 시퀀스를 메모리에 유지합니다. `expectedSeq + 1`과 같으면 정상 기록하고, 이미 받은 번호(`<= lastSeq`)면 디스크에 다시 쓰지 않고 `ACK`만 돌려줍니다.",
-          "적용 한계: `enable.idempotence=true`를 켜면 자동으로 `acks=all`, `retries=Integer.MAX_VALUE`, `max.in.flight.requests.per.connection <= 5`가 강제됩니다. 단, **프로듀서 프로세스가 재시작되면 새 `PID`를 받으므로 세션 간 중복이나 다중 파티션 원자성은 보장하지 못합니다**.",
+          "`PID` 발급 (`InitProducerId`): 프로듀서 시작 시 브로커로부터 고유한 64비트 `Producer ID (PID)`를 할당받습니다.",
+          "파티션별 시퀀스 관리: 프로듀서는 `(PID, Partition)` 조합마다 0부터 1씩 증가하는 `Sequence Number`를 배치 헤더에 실어 보냅니다.",
+          "브로커 중복 판별: 브로커는 파티션별로 각 PID의 최근 5개 배치 시퀀스를 메모리에 유지합니다. `expectedSeq + 1`과 같으면 정상 기록하고, 이미 받은 번호(`<= lastSeq`)면 디스크에 쓰지 않고 `ACK`만 반환합니다.",
+          "적용 한계: `enable.idempotence=true`는 `acks=all`, `retries=Integer.MAX_VALUE`, `max.in.flight.requests.per.connection <= 5`를 강제합니다. 다만 프로듀서 프로세스가 재시작되면 새 `PID`를 받으므로 **세션 간 중복이나 다중 파티션 원자성은 보장하지 못합니다**.",
         ],
         comparison: {
           title: "3대 전송 보장(Delivery Semantics) 비교",
@@ -456,21 +456,21 @@ export const STAGE3_KAFKA_TOPICS: StudyTopicDetail[] = [
           ],
         },
         mentalModel:
-          "`PID`는 **택배 발송자 고유 번호**이고 `Sequence Number`는 **송장 일련번호(1번, 2번, 3번)**입니다. 경비실(브로커)이 방금 받은 3번 택배를 또 가져오면 '이미 받았으니 도장(ACK)만 다시 찍어줄게' 하고 창고에는 한 번만 넣는 원리입니다.",
+          "`PID`는 **발송자 고유 번호**, `Sequence Number`는 **송장 일련번호(1, 2, 3번)**입니다. 경비실(브로커)에 이미 받은 3번 택배가 다시 도착하면 창고에는 넣지 않고 수령 도장(`ACK`)만 한 번 더 찍어 돌려보냅니다.",
       },
       {
         id: "kafka-transactions-and-eos",
         term: "`Kafka Transactions`와 `read_committed` (`LSO`)",
         englishTerm: "TransactionCoordinator · 2PC Markers · Last Stable Offset",
         oneLineDef:
-          "여러 토픽/파티션의 쓰기와 컨슈머 오프셋 커밋을 2단계 커밋(2PC)으로 묶어 전부 반영(COMMIT)하거나 전부 무효화(ABORT)하는 메커니즘입니다.",
+          "여러 토픽·파티션 쓰기와 컨슈머 오프셋 커밋을 2단계 커밋(2PC)으로 묶어 전부 반영(COMMIT)하거나 전부 무효화(ABORT)합니다.",
         whyItExists:
-          "Consume-Transform-Produce 파이프라인에서 결과 토픽 쓰기는 성공했는데 오프셋 커밋 직전 죽으면 중복 처리가, 반대면 유실이 발생합니다.",
+          "Consume-Transform-Produce 파이프라인에서 출력 토픽 쓰기 후 오프셋 커밋 직전에 장애가 나면 중복 처리가 발생합니다. 반대로 오프셋 커밋 후 쓰기가 실패하면 유실이 생깁니다.",
         howItWorks: [
-          "`transactional.id` & Zombie Fencing: 프로듀서에 고정 `transactional.id`를 주면 `TransactionCoordinator`(`__transaction_state` 관리)가 `ProducerEpoch`를 1씩 증가시켜 같은 ID를 가진 죽은 이전 프로듀서(Zombie)의 뒤늦은 쓰기를 차단합니다.",
+          "`transactional.id` & Zombie Fencing: 고정 `transactional.id`를 부여하면 `TransactionCoordinator`(`__transaction_state`)가 `ProducerEpoch`를 1씩 올립니다. 이를 통해 동일 ID를 가진 죽은 이전 인스턴스(Zombie)의 뒤늦은 쓰기를 차단합니다.",
           "원자적 오프셋 포함 (`sendOffsetsToTransaction`): 컨슈머가 읽은 오프셋 커밋을 `__consumer_offsets`에 직접 쓰지 않고 트랜잭션의 일부로 코디네이터에 포함시킵니다.",
-          "2PC `COMMIT` / `ABORT` 마커: `commitTransaction()` 호출 시 코디네이터가 `__transaction_state`에 상태를 기록한 뒤 참여한 모든 데이터 파티션과 `__consumer_offsets` 파티션에 특수 `Transaction Marker`를 기록합니다.",
-          "`isolation.level=read_committed` & `LSO`: `read_committed` 컨슈머는 `HW`가 아니라 진행 중인(미확정) 트랜잭션 직전 오프셋인 **`LSO`(Last Stable Offset)**까지만 읽고, `ABORT` 마커가 붙은 레코드는 필터링해 버립니다.",
+          "2PC `COMMIT` / `ABORT` 마커: `commitTransaction()` 시 코디네이터가 `__transaction_state` 상태를 갱신합니다. 이어서 참여한 모든 데이터 파티션과 `__consumer_offsets`에 `Transaction Marker`를 기록합니다.",
+          "`isolation.level=read_committed` & `LSO`: `read_committed` 컨슈머는 `HW` 대신 미확정 트랜잭션 직전 경계인 **`LSO`(Last Stable Offset)**까지만 읽습니다. `ABORT` 마커가 붙은 레코드는 걸러냅니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -547,7 +547,7 @@ export const STAGE3_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "Kafka Producer의 `enable.idempotence=true`만으로 완벽한 Exactly-Once가 보장되나요? 한계는 무엇인가요?",
         intent: "Idempotent Producer(단일 세션·단일 파티션 재시도 중복 제거)와 Kafka Transactions의 명확한 경계를 묻습니다.",
         modelAnswer:
-          "아닙니다. Idempotent Producer는 **동일 프로듀서 세션 내에서 단일 파티션에 대한 네트워크 재시도 중복만** 막아줍니다. 만약 ① 프로듀서 애플리케이션이 재시작되어 새 `PID`를 발급받았거나, ② 여러 파티션/토픽에 걸쳐 '모두 성공하거나 모두 실패'하는 원자성이 필요하거나, ③ 컨슈머의 오프셋 커밋과 프로듀서 쓰기를 하나로 묶어야 한다면 Idempotence만으로는 부족하고 **`transactional.id` 기반 Kafka Transactions**와 컨슈머 **`isolation.level=read_committed`**가 필요합니다.",
+          "아닙니다. Idempotent Producer는 **동일 프로듀서 세션 내에서 단일 파티션에 대한 네트워크 재시도 중복만** 막아줍니다. 프로듀서 프로세스가 재시작되어 새 `PID`를 발급받았거나, 여러 파티션·토픽에 걸쳐 '모두 성공하거나 모두 실패'하는 원자성이 필요하거나, 컨슈머 오프셋 커밋과 프로듀서 쓰기를 하나로 묶어야 한다면 부족합니다. 이런 경우에는 **`transactional.id` 기반 Kafka Transactions**와 컨슈머 **`isolation.level=read_committed`**를 함께 구성해야 합니다.",
         followUp: "그렇다면 Kafka Transactions까지 다 켜더라도 Kafka에서 읽어서 RDB에 저장하는 서비스가 Exactly-Once가 되지 않는 이유는 무엇인가요?",
       },
       {
@@ -555,7 +555,7 @@ export const STAGE3_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "`isolation.level=read_committed`를 쓰는 컨슈머에서 열린 트랜잭션(아직 Commit/Abort 안 됨)이 오래 끌면 어떤 문제가 생기나요?",
         intent: "`LSO`(Last Stable Offset) 블로킹 현상과 `transaction.timeout.ms` 운영 리스크를 아는지 평가합니다.",
         modelAnswer:
-          "`read_committed` 컨슈머는 `High Watermark`가 아니라 아직 완료되지 않은 가장 앞선 트랜잭션의 시작 오프셋인 **`LSO`(Last Stable Offset)** 이전까지만 읽을 수 있습니다. 따라서 어떤 트랜잭션 프로듀서가 `commitTransaction()`을 호출하지 않고 오래 멈춰 있으면, 그 뒤에 다른 정상 프로듀서가 커밋한 메시지들까지 LSO에 가로막혀 컨슈머 Lag가 증가하고 소비가 멈추게 됩니다. 이를 방어하기 위해 브로커는 `transaction.max.timeout.ms`를 두고 시간 초과 시 코디네이터가 강제로 `ABORT` 처리합니다.",
+          "`read_committed` 컨슈머는 `High Watermark` 대신 완료되지 않은 가장 앞선 트랜잭션의 시작 오프셋인 **`LSO`(Last Stable Offset)** 이전까지만 읽습니다. 어떤 트랜잭션 프로듀서가 `commitTransaction()`을 호출하지 않고 멈춰 있으면, 그 뒤에 다른 정상 프로듀서가 커밋한 메시지들까지 LSO에 가로막혀 소비가 정체되고 Lag가 쌓입니다. 이를 방어하기 위해 브로커는 `transaction.max.timeout.ms` 제한을 두고 시간 초과 시 코디네이터가 해당 트랜잭션을 강제로 `ABORT` 처리합니다.",
         followUp: "트랜잭션 프로듀서가 좀비(Zombie) 상태로 뒤늦게 메시지를 보낼 때 Kafka는 어떻게 차단하나요?",
       },
     ],

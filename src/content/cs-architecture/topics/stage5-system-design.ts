@@ -4,23 +4,23 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "sd-framework-capacity-estimation",
     stageId: "stage5-system-design",
-    title: "시스템 디자인 면접 4단계 프레임워크와 트래픽·용량 산정 공식",
+    title: "시스템 디자인 면접 4단계 프레임워크와 용량 산정 공식",
     subtitle:
-      "모호한 설계 질문을 구조화하는 4-Step 인터뷰 프레임워크, DAU 기반 QPS/Peak QPS·스토리지·대역폭·캐시 메모리 Back-of-the-envelope 암산 공식과 병목 식별",
+      "4-Step 설계 진행 구조와 DAU 기반 QPS·Peak QPS·스토리지·대역폭·캐시 메모리 암산 공식",
     updatedAt: "2026-12-28",
     estimatedMinutes: 25,
     summaryPoints: [
       {
         label: "4단계 구조화 진행",
-        text: "시스템 디자인 면접은 **① 요구사항 명확화(5분) → ② 개략 설계 및 용량 산정(10분) → ③ 핵심 컴포넌트 심화(20분) → ④ 병목·장애·확장성 트레이드오프(10분)** 순서로 시간과 깊이를 통제합니다.",
+        text: "시스템 디자인 면접은 **① 요구사항 명확화(5분) → ② 개략 설계 및 용량 산정(10분) → ③ 핵심 컴포넌트 심화(20분) → ④ 병목·장애·트레이드오프(10분)** 순으로 시간과 깊이를 배분합니다.",
       },
       {
         label: "암산 핵심 기준수",
-        text: "하루는 약 `86,400초 ≈ 10^5초`로 근사해 `1억 요청/일 ≈ 1,000 QPS`로 즉시 환산하고, 피크는 평균의 **2~5배(플래시 세일은 10배+)**, 읽기는 `80/20` 법칙으로 캐시 메모리를 산정합니다.",
+        text: "하루는 `86,400초 ≈ 10^5초`로 근사해 `1억 요청/일 ≈ 1,000 QPS`로 즉시 환산합니다. 피크는 평균의 **2~5배(플래시 세일은 10배+)**, 캐시 메모리는 읽기의 `80/20` 법칙으로 산정합니다.",
       },
       {
-        label: "계산의 진짜 목적",
-        text: "면접관이 원하는 것은 소수점 정밀 계산이 아니라 **'단일 DB로 버틸 수 있는가, 샤딩/캐시/CDN이 언제부터 필수인가'**를 숫자로 정당화하는 아키텍처 근거입니다.",
+        label: "계산의 목적",
+        text: "소수점 단위 정밀 계산보다 **'단일 DB로 버틸 수 있는가, 샤딩·캐시·CDN이 언제부터 필수인가'**를 숫자로 정당화하는 아키텍처 근거가 핵심입니다.",
       },
     ],
     deepDiveConcepts: [
@@ -94,7 +94,7 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
           ],
         },
         mentalModel:
-          "Back-of-the-envelope 계산의 마법 상수는 **10^5(하루 초)**와 **8배(Byte→bit)**입니다. 정확도보다 **자릿수(Order of Magnitude: KB vs GB vs PB)**를 틀리지 않는 것이 핵심입니다.",
+          "Back-of-the-envelope 계산의 기준 상수는 **10^5(하루 초)**와 **8배(Byte→bit)**입니다. 정밀한 소수점보다 **자릿수(Order of Magnitude: KB vs GB vs PB)**를 정확히 맞추는 데 집중합니다.",
       },
     ],
     architectureSteps: [
@@ -139,7 +139,7 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
         scenario: "용량 산정 결과 Peak 쓰기 QPS 500, 총 데이터 5년 200GB",
         choice: "단일 Primary RDB + Read Replica + 선택적 Redis 캐시",
         why: "수백 TPS와 수백 GB는 수직 확장과 인덱스 튜닝으로 충분하며, 성급한 샤딩은 조인·트랜잭션 복잡도만 폭증시킵니다.",
-        pitfall: "트래픽 규모 근거 없이 습관적으로 Kafka + Cassandra + Kubernetes 멀티 클러스터를 그리면 오버엔지니어링으로 감점됩니다.",
+        pitfall: "트래픽 규모 근거 없이 습관적으로 Kafka, Cassandra, Kubernetes 멀티 클러스터를 먼저 그리면 오버엔지니어링으로 감점됩니다.",
       },
       {
         scenario: "Peak 읽기 QPS 200,000, 미디어 대역폭 50Gbps 초과",
@@ -159,9 +159,9 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
         id: "qa-why-capacity-estimation",
         question: "실제 시스템 디자인 면접에서 Back-of-the-envelope 계산이 아키텍처 결정을 바꾼 구체적인 사례를 들어 설명해보세요.",
         intent:
-          "단순 숫자 놀음이 아니라 용량 계산 결과를 실제 DB/네트워크/캐시 설계에 연결할 줄 아는지 평가합니다.",
+          "용량 계산 수치를 실제 DB·네트워크·캐시 아키텍처 결정에 연결해 근거를 제시하는지 평가합니다.",
         modelAnswer:
-          "예를 들어 URL 단축기를 설계할 때 월간 신규 URL이 1억 건이라면 일일 약 `3.3 × 10^6`건, 평균 쓰기는 `~38 QPS`, 읽기:쓰기 100:1 가정 시 읽기는 `~3,800 QPS`(Peak ~1만 QPS)입니다. 이 숫자가 나오면 '쓰기는 단일 RDB로도 충분하지만, 5년 저장 시 `1억 × 12 × 5 = 60억 행` × `500B` = `3TB`이므로 ID 생성 분산과 추후 샤딩 대비가 필요하다'는 결론이 나옵니다. 또한 1일 읽기 `3.3억 건` 중 20% 핫 URL 캐싱 시 `6,600만 × 500B ≈ 33GB`이므로 Redis 64GB 노드 1~2대로 80% 이상의 DB 조회를 막을 수 있다는 정량적 근거가 즉시 도출됩니다.",
+          "URL 단축기 설계에서 월간 신규 URL이 1억 건이라면 일일 약 `3.3 × 10^6`건, 평균 쓰기는 `~38 QPS`입니다. 읽기:쓰기 100:1 가정 시 읽기는 `~3,800 QPS`(Peak ~1만 QPS)가 됩니다. 이 수치로 '쓰기는 단일 RDB로 충분하지만, 5년 저장 시 `1억 × 12 × 5 = 60억 행 × 500B = 3TB`이므로 분산 ID 생성과 샤딩 대비가 필요하다'는 결론이 도출됩니다. 1일 읽기 `3.3억 건` 중 20% 핫 URL 캐싱 시 `6,600만 × 500B ≈ 33GB`가 나오므로 Redis 64GB 노드 1~2대로 DB 조회의 80% 이상을 흡수할 수 있다는 정량 근거도 바로 잡힙니다.",
         followUp:
           "만약 동영상 스트리밍 서비스처럼 QPS는 낮지만 레코드 크기가 수 GB라면 계산의 초점이 어떻게 달라지나요?",
       },
@@ -169,9 +169,9 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
         id: "qa-db-choice-framework",
         question: "면접에서 RDB(PostgreSQL/MySQL)와 NoSQL(DynamoDB/Cassandra) 중 무엇을 쓸지 어떤 기준으로 근거를 제시하나요?",
         intent:
-          "유행이 아닌 트랜잭션·접근 패턴·쓰기 처리량·조인 요구사항 기준으로 DB를 선택하는 논리를 확인합니다.",
+          "트랜잭션·접근 패턴·쓰기 처리량·조인 요구사항을 기준으로 DB를 선택하는 논리를 확인합니다.",
         modelAnswer:
-          "첫째, **ACID 트랜잭션과 정합성**(결제·재고·계좌)이 필수이거나 다중 조건 쿼리·조인이 많고 규모가 수 TB 이내라면 검증된 **RDB(Primary + Replica)**를 1순위로 둡니다. 둘째, 쓰기 QPS가 수만~수십만을 넘어 단일 RDB 샤딩 운영 부담이 크거나, 키-값/시계열 기반 단순 조회 패턴(`partition_key + sort_key`), 스키마 유연성, 멀티 리전 고가용성(AP)이 핵심이라면 **DynamoDB/Cassandra** 같은 분산 NoSQL을 선택합니다. 항상 선택과 함께 '이 선택으로 포기하는 것(예: NoSQL 선택 시 Ad-hoc 조인과 멀티 파티션 ACID 불가)'을 반드시 병기합니다.",
+          "결제·재고·계좌처럼 **ACID 트랜잭션과 강한 정합성**이 필수이거나 다중 조건 쿼리·조인이 많고 규모가 수 TB 이내라면 검증된 **RDB(Primary + Replica)**를 1순위로 둡니다. 쓰기 QPS가 수만~수십만을 넘어 단일 RDB 샤딩 운영 부담이 크고, 키-값·시계열 기반 단순 조회 패턴(`partition_key + sort_key`)과 멀티 리전 고가용성(AP)이 핵심이라면 **DynamoDB나 Cassandra** 같은 분산 NoSQL을 선택합니다. 선택 시에는 'NoSQL 선택 시 Ad-hoc 조인과 멀티 파티션 ACID를 포기한다'처럼 감수하는 트레이드오프를 반드시 함께 명시합니다.",
         followUp:
           "단일 RDB가 쓰기 병목에 부딪혔을 때 바로 NoSQL로 이관하기 전에 먼저 취할 수 있는 단계적 확장 수단은 무엇인가요?",
       },
@@ -180,7 +180,7 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
       {
         trap: "평균 QPS만으로 서버 대수와 DB 스펙을 산정한다",
         reason:
-          "실제 트래픽은 출퇴근 시간, 푸시 알림 발송 직후, 선착순 오픈 시 평균의 3~10배 이상 집중되며 시스템은 평균이 아닌 피크에서 무너집니다.",
+          "트래픽은 출퇴근 시간, 푸시 알림 발송 직후, 선착순 오픈 시 평균의 3~10배 이상 집중되며 시스템은 피크 부하에서 무너집니다.",
         fix: "항상 `Peak QPS = Avg QPS × (2~5배, 이벤트성은 10배+)`를 기준으로 용량과 Auto-scaling 버퍼를 산정합니다.",
       },
       {
@@ -209,23 +209,23 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "sd-case-high-concurrency-payment-ticketing",
     stageId: "stage5-system-design",
-    title: "[실전 설계 ①] 선착순 티켓팅 / 대규모 결제 정산 시스템",
+    title: "선착순 티켓팅과 대규모 결제 정산 시스템 설계",
     subtitle:
-      "10만 동시 접속 좌석 선점(Waiting Queue · Redis 원자 차감 · DB 비관적/낙관적 락), 초과 판매(Overselling) 0건 보장과 PG 이중 결제 방지 · 대사(Reconciliation) 파이프라인",
+      "가상 대기열과 Redis 원자적 좌석 선점, 초과 판매(Overselling) 0건 보장을 위한 DB 검증, PG 이중 결제 방지와 복식부기 대사(Reconciliation)",
     updatedAt: "2026-12-28",
     estimatedMinutes: 30,
     summaryPoints: [
       {
         label: "진입 제어와 부하 평탄화",
-        text: "오픈 직후 수십만 트래픽을 DB에 그대로 보내지 않고 **가상 대기열(Redis Sorted Set)**과 **Token Bucket 유량 제어**로 처리 가능한 동시 접속자만 예매 서버로 입장시킵니다.",
+        text: "오픈 직후 폭주 트래픽을 DB로 직행시키지 않고 **가상 대기열(Redis Sorted Set)**과 **Token Bucket 유량 제어**로 처리 가능한 동시 접속자만 예매 서버로 입장시킵니다.",
       },
       {
         label: "좌석 선점과 초과 판매 방지",
-        text: "수만 명이 몰리는 선착순 쿠폰/좌석은 **Redis Lua / DECR 원자 연산**으로 1차 컷오프하고, 최종 좌석 배정·주문 생성은 RDB `SELECT ... FOR UPDATE` 또는 **조건부 원자 UPDATE(`WHERE stock >= qty`)**와 **선점 TTL**로 이중 검증합니다.",
+        text: "수만 명이 몰리는 선착순 쿠폰·좌석은 **Redis Lua / DECR 원자 연산**으로 1차 컷오프합니다. 최종 좌석 배정과 주문 생성은 RDB `SELECT ... FOR UPDATE`나 **조건부 원자 UPDATE(`WHERE stock >= qty`)**, **선점 TTL**로 이중 검증합니다.",
       },
       {
         label: "결제 무결성과 사후 정산",
-        text: "결제 승인은 `Idempotency-Key`와 **상태 머신(`READY → IN_PROGRESS → PAID`)**으로 이중 출금을 막고, 원장(Ledger)은 **복식부기 불변 로그**로 기록한 뒤 매일 PG사와 **대사(Reconciliation)** 배치를 돌려 1원 오차도 검출합니다.",
+        text: "결제 승인은 `Idempotency-Key`와 **상태 머신(`READY → IN_PROGRESS → PAID`)**으로 이중 출금을 막습니다. 원장(Ledger)은 **복식부기 불변 로그**로 기록하고 매일 PG사와 **대사(Reconciliation)** 배치를 돌려 1원 오차도 검출합니다.",
       },
     ],
     deepDiveConcepts: [
@@ -270,7 +270,7 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "외부 PG 통신 불확실성 속에서도 이중 결제·유실 결제를 방지하고, 모든 금액 이동을 불변 장부와 일일 교차 검증으로 보증하는 금융 아키텍처입니다.",
         whyItExists:
-          "PG 승인 API 호출 중 타임아웃이 나면 PG사는 결제를 완료했는데 우리 DB는 미완료로 남을 수 있으며, 단순 `balance` UPDATE는 오차 발생 시 자금 흐름 추적(Audit)이 불가능합니다.",
+          "PG 승인 API 호출 중 타임아웃이 나면 PG사는 결제를 완료했는데 내부 DB는 미완료로 남을 수 있습니다. 또한 잔액 컬럼만 덮어쓰는 `balance` UPDATE는 오차 발생 시 자금 흐름 추적(Audit)이 불가능합니다.",
         howItWorks: [
           "**외부 API 트랜잭션 분리**: PG HTTP 호출을 DB `@Transactional` 안에 절대 넣지 않고, `READY → PG_REQUESTED`(커밋) → PG API 호출 → `PAID/FAILED`(커밋)로 쪼개 DB 커넥션 풀 점유를 최소화합니다.",
           "**상태 전이 & 멱등성**: `WHERE order_id = ? AND status = 'PG_REQUESTED'` 조건부 업데이트와 `Idempotency-Key`로 중복 승인 및 취소/승인 경합(Race)을 차단합니다.",
@@ -299,7 +299,7 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
           ],
         },
         mentalModel:
-          "결제 시스템은 **비행기 블랙박스**와 같아서, 현재 잔액 숫자 하나만 적는 것이 아니라 **모든 돈의 출입 내역(복식부기 원장)**을 지우지 않고 기록한 뒤 외부 은행 명세서(PG 정산)와 매일 대조해야 신뢰할 수 있습니다.",
+          "결제 원장은 **비행기 블랙박스**와 같습니다. 현재 잔액 숫자 하나만 덮어쓰는 대신 **모든 돈의 입출금 내역(복식부기 원장)**을 불변 로그로 남기고, 외부 은행 명세서(PG 정산)와 매일 대조해야 정합성을 보증할 수 있습니다.",
       },
     ],
     architectureSteps: [
@@ -388,7 +388,7 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "인메모리 캐시 기반 재고 차감의 장애 복구(Warm-up, Persistence, DB 최종 제약) 전략을 묻습니다.",
         modelAnswer:
-          "Redis를 1차 게이트키퍼로 쓰더라도 **최종 진실의 원천(Source of Truth)은 RDB**에 둡니다. 첫째, DB `coupons` 또는 `seats` 테이블에 `CHECK (remaining >= 0)` 제약과 `UNIQUE(event_id, user_id)` 제약을 두어 어떤 버그가 와도 물리적 초과 판매와 중복 발급을 DB 레벨에서 원천 차단합니다. 둘째, Redis 재고 차감 성공 후 발급권을 바로 주지 않고 Kafka(Outbox 패턴 대용으로 Redis Streams 또는 RDB 대기 상태)에 적재해 컨슈머가 DB를 확정하면 발급 완료 처리합니다. 셋째, Redis 노드 장애로 장애 조치(Failover) 시 복제 지연으로 재고가 과다 계상될 위험을 줄이기 위해 `WAIT` 명령 또는 장애 복구 직후 RDB 기준 남은 재고를 계산해 Redis 키를 재워밍(Re-warm)하는 절차를 둡니다.",
+          "Redis를 1차 게이트키퍼로 쓰더라도 **최종 진실의 원천(Source of Truth)은 RDB**에 둡니다. DB `coupons` 또는 `seats` 테이블에 `CHECK (remaining >= 0)` 제약과 `UNIQUE(event_id, user_id)` 제약을 걸어 버그가 발생해도 물리적 초과 판매와 중복 발급을 DB 레벨에서 차단합니다. Redis 차감 성공 후에는 즉시 발급 완료로 끝내지 않고 Kafka(또는 Redis Streams)에 적재해 컨슈머가 DB 확정을 마친 뒤 완료 처리합니다. Redis 장애 조치(Failover) 시 비동기 복제 지연으로 재고가 과다 계상될 위험을 줄이려면 `WAIT` 명령을 쓰거나, 장애 복구 직후 RDB 잔여 재고를 기준으로 Redis 키를 재워밍(Re-warm)하는 절차를 둡니다.",
         followUp:
           "Redis Sentinel이나 Cluster에서 마스터-레플리카 비동기 복제 중 마스터가 죽으면 이미 차감된 재고 카운트가 유실될 수 있는데 어떻게 대응할 건가요?",
       },
@@ -430,23 +430,23 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "sd-case-feed-chat-notification",
     stageId: "stage5-system-design",
-    title: "[실전 설계 ②] 대용량 뉴스 피드 / 실시간 알림·채팅 아키텍처",
+    title: "대용량 뉴스 피드와 실시간 채팅 · 알림 시스템 설계",
     subtitle:
-      "Fan-out on Write vs Read 하이브리드 피드 모델, WebSocket 게이트웨이의 수평 확장과 Presence(접속 상태) Heartbeat, 대규모 실시간 푸시 파이프라인",
+      "Fan-out on Write/Read 하이브리드 피드 모델, Stateful WebSocket 게이트웨이 수평 확장, Presence Heartbeat와 오프라인 푸시 파이프라인",
     updatedAt: "2026-12-28",
     estimatedMinutes: 25,
     summaryPoints: [
       {
         label: "하이브리드 Fan-out",
-        text: "일반 유저 게시물은 작성 시 팔로워 피드 캐시에 미리 꽂아주는 **Fan-out on Write(Push)**로 10ms 내 읽기를 보장하고, 팔로워 수백만 명인 셀럽은 **Fan-out on Read(Pull)**로 병합하는 하이브리드 전략을 씁니다.",
+        text: "일반 유저 게시물은 작성 시 팔로워 피드 캐시에 미리 적재하는 **Fan-out on Write(Push)**로 10ms 내 읽기를 보장합니다. 팔로워가 수백만 명인 셀럽 게시물은 **Fan-out on Read(Pull)**로 병합하는 하이브리드 전략을 씁니다.",
       },
       {
         label: "상태 유지형 WebSocket 확장",
-        text: "채팅 게이트웨이는 Stateful 커넥션을 유지하므로 **Redis Pub/Sub(또는 Kafka) + 세션 매핑 테이블(`userId → gatewayNode`)**로 서로 다른 게이트웨이에 붙은 유저 간 메시지를 중계합니다.",
+        text: "채팅 게이트웨이는 Stateful 커넥션을 유지하므로 **Redis Pub/Sub(또는 Kafka)과 세션 매핑(`userId → gatewayNode`)**을 둡니다. 서로 다른 게이트웨이에 붙은 유저 간 메시지도 이 경로로 중계합니다.",
       },
       {
         label: "메시지 순서·오프라인 전달",
-        text: "채팅방 메시지는 타임스탬프가 아닌 **Snowflake 단조 증가 ID**로 정렬하고, 오프라인 유저는 미수신 커서(`last_read_seq`) 동기화와 **APNs/FCM 푸시 워커**로 보완합니다.",
+        text: "채팅방 메시지는 서버 시각 대신 **Snowflake 단조 증가 ID**로 순서를 정렬합니다. 오프라인 유저에게는 미수신 커서(`last_read_seq`) 동기화와 **APNs/FCM 푸시 워커**로 누락을 보완합니다.",
       },
     ],
     deepDiveConcepts: [
@@ -600,7 +600,7 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "Stateful 연결의 Graceful Shutdown(Connection Draining)과 분산 환경 메시지 순서 정렬 원리를 확인합니다.",
         modelAnswer:
-          "첫째, 메시지 순서는 다중 서버 간 NTP 시계 오차(`Clock Skew`) 때문에 서버 벽시계 타임스탬프로 정렬하면 순서가 뒤집힐 수 있습니다. 따라서 채팅방(`channel_id`) 단위로 단조 증가 시퀀스나 Snowflake ID를 부여해 정렬 기준으로 삼습니다. 둘째, WebSocket 서버 배포 시 기존 파드를 즉시 강제 종료하면 수만 명의 클라이언트가 1초에 동시에 재연결하는 Thundering Herd가 발생합니다. 이를 막기 위해 파드 종료 전 신규 연결을 막은 뒤, 서버가 클라이언트에게 `RECONNECT` 제어 프레임을 **Jitter(0~30초 무작위 지연)**와 함께 분산 전송해 정상 연결을 순차적으로 다른 노드로 이동시키는 Graceful Connection Draining을 구현합니다.",
+          "다중 서버 환경에서는 NTP 시계 오차(`Clock Skew`) 때문에 서버 벽시계 타임스탬프로 정렬하면 메시지 순서가 뒤집힐 수 있습니다. 따라서 채팅방(`channel_id`) 단위로 단조 증가 시퀀스나 Snowflake ID를 부여해 정렬 기준으로 삼습니다. WebSocket 서버를 롤링 배포할 때 기존 파드를 즉시 강제 종료하면 수만 명 클라이언트가 1초에 동시에 재연결하는 Thundering Herd가 발생합니다. 이를 막기 위해 파드 종료 전 신규 연결을 차단한 뒤, 서버가 클라이언트에게 **Jitter(0~30초 무작위 지연)**가 포함된 `RECONNECT` 제어 프레임을 분산 전송해 연결을 순차적으로 다른 노드로 옮기는 Graceful Connection Draining을 구현합니다.",
         followUp:
           "클라이언트가 네트워크를 끊고 오프라인인 동안 상대방이 보낸 메시지가 푸시 알림으로도 누락되지 않게 하려면 송신 ACK를 어떻게 설계하나요?",
       },
@@ -639,9 +639,9 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "sd-case-url-shortener-id-generator",
     stageId: "stage5-system-design",
-    title: "[실전 설계 ③] URL 단축기(TinyURL)와 분산 고유 ID 생성기(Snowflake)",
+    title: "URL 단축기와 분산 고유 ID 생성기(Snowflake) 설계",
     subtitle:
-      "62진법(Base62) 인코딩과 7자리 주소 공간 계산, Hash 충돌 회피 vs 분산 ID 생성(UUID·DB Ticket·Snowflake 64비트 구조·Clock Skew 대응), 301 vs 302 리다이렉트 선택",
+      "Base62 7자리 주소 공간과 해시 충돌 회피, Snowflake 64비트 구조와 Clock Skew 방어, 301 vs 302 리다이렉트 선택 기준",
     updatedAt: "2026-12-28",
     estimatedMinutes: 20,
     summaryPoints: [
@@ -812,7 +812,7 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "분산 시스템에서 물리 시계의 불완전성을 인지하고 실무적 방어 메커니즘을 구현할 수 있는지 봅니다.",
         modelAnswer:
-          "Snowflake에서 `currentTimestamp < lastTimestamp`가 발생하면 과거에 이미 발급한 ID와 중복될 위험이 있습니다. 실무에서는 역전 폭에 따라 3단계로 방어합니다. 첫째, `5ms` 이내의 미세한 역전이면 스레드가 `lastTimestamp`를 따라잡을 때까지 짧게 대기(Sleep)합니다. 둘째, 수십 ms~수 초 이상 크게 역전되면 해당 인스턴스가 중복 ID를 찍지 않도록 즉시 예외를 던지고 헬스체크를 실패시켜 트래픽에서 격리합니다. 셋째, 고가용성이 필수라면 `lastTimestamp` 이후의 **논리적 시계(Logical Clock)**를 유지해 시퀀스가 넘칠 때만 가상으로 타임스탬프를 1ms씩 전진시키거나, 예비 Worker ID 비트를 전환해 충돌 공간을 분리하는 전략을 씁니다.",
+          "Snowflake에서 `currentTimestamp < lastTimestamp`가 감지되면 이미 발급한 ID와 중복될 위험이 생깁니다. 실무에서는 역전 폭에 따라 단계적으로 대응합니다. `5ms` 이내의 미세한 역전이면 스레드가 `lastTimestamp`를 따라잡을 때까지 짧게 대기(Sleep)합니다. 수십 ms~수 초 이상 크게 역전되면 해당 인스턴스가 중복 ID를 찍지 않도록 예외를 던지고 헬스체크를 실패시켜 트래픽에서 격리합니다. 무중단 고가용성이 필수라면 `lastTimestamp` 기반의 **논리적 시계(Logical Clock)**를 유지해 시퀀스 포화 시 가상 타임스탬프를 1ms씩 전진시키거나 예비 Worker ID 비트로 전환해 충돌 공간을 분리합니다.",
         followUp:
           "JavaScript/JSON 프론트엔드 클라이언트로 64비트 Snowflake 정수 ID를 그대로 내려주면 어떤 버그가 발생할 수 있나요?",
       },
@@ -854,23 +854,23 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "sd-case-rate-limiter-api-gateway",
     stageId: "stage5-system-design",
-    title: "[실전 설계 ④] 분산 API Rate Limiter & API Gateway 설계",
+    title: "분산 API Rate Limiter와 API Gateway 설계",
     subtitle:
-      "Token Bucket · Leaky Bucket · Sliding Window Counter 알고리즘 비교, Redis Lua 스크립트 원자 카운팅, Race Condition·Fail-Open/Closed 및 API Gateway 횡단 관심사",
+      "Token Bucket·Leaky Bucket·Sliding Window Counter 비교, Redis Lua 원자 카운팅, Fail-Open/Closed 폴백과 Gateway 횡단 관심사",
     updatedAt: "2026-12-28",
     estimatedMinutes: 25,
     summaryPoints: [
       {
         label: "알고리즘 선택의 정석",
-        text: "API 트래픽 버스트를 유연하게 허용하려면 **Token Bucket**, 일정한 유출 속도로 백엔드를 보호하려면 **Leaky Bucket**, 경계 2배 폭주를 저비용으로 막으려면 **Sliding Window Counter**를 선택합니다.",
+        text: "API 버스트를 유연하게 허용하려면 **Token Bucket**, 일정한 유출 속도로 백엔드를 보호하려면 **Leaky Bucket**, 경계 2배 폭주를 저비용으로 막으려면 **Sliding Window Counter**를 선택합니다.",
       },
       {
         label: "Redis 원자성과 Race Condition",
-        text: "분산 게이트웨이에서 `GET → 검사 → INCR`을 별도 왕복으로 처리하면 동시 요청이 한도를 돌파하므로, 반드시 **Redis Lua 스크립트**로 조회·계산·갱신을 단일 원자 연산으로 묶습니다.",
+        text: "분산 게이트웨이에서 `GET → 검사 → INCR`을 별도 왕복으로 처리하면 동시 요청이 한도를 돌파합니다. 반드시 **Redis Lua 스크립트**로 조회·계산·갱신을 단일 원자 연산으로 묶어야 합니다.",
       },
       {
         label: "지연시간과 장애 폴백",
-        text: "매 API 요청마다 Redis 왕복을 타는 부담을 줄이기 위해 로컬 버퍼 배치 동기화(Local Quota Batching)를 검토하고, Redis 장애 시 비즈니스 성격에 따라 **Fail-Open(가용성 우선)**과 **Fail-Closed(보안·결제 우선)**를 구분합니다.",
+        text: "매 요청 Redis 왕복 부담을 줄이려면 로컬 버퍼 배치 동기화(Local Quota Batching)를 검토합니다. Redis 장애 시에는 서비스 성격에 따라 **Fail-Open(가용성 우선)**과 **Fail-Closed(보안·결제 우선)**를 구분합니다.",
       },
     ],
     deepDiveConcepts: [
@@ -923,7 +923,7 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
         howItWorks: [
           "**Lua Script 원자 실행**: Redis는 Lua 스크립트 실행 중 단일 스레드로 원자성을 보장하므로 `HMGET(tokens, last_ts) → 경과 시간만큼 리필 → 차감 가능 여부 판정 → HMSET + EXPIRE`를 1회 왕복(RTT)으로 끝냅니다.",
           "**표준 응답 헤더**: `429 Too Many Requests`와 함께 `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`, `Retry-After`를 반환해 클라이언트가 무의미한 즉시 재시도를 피하게 돕습니다.",
-          "**Local Quota Batching (초고트래픽 최적화)**: 초당 수십만 요청에서는 게이트웨이가 Redis에서 토큰 1개가 아니라 50~100개 단위 배치(Batch)를 임대해 로컬 메모리에서 먼저 소진함으로써 Redis RTT와 병목을 95% 줄입니다.",
+          "**Local Quota Batching (초고트래픽 최적화)**: 초당 수십만 요청에서는 게이트웨이가 Redis에서 토큰을 50~100개 단위 배치(Batch)로 임대해 로컬 메모리에서 소진함으로써 Redis RTT와 병목을 95% 줄입니다.",
           "**API Gateway 횡단 관심사**: Rate Limiter 외에도 TLS 종단, JWT 인증/인가, 라우팅, 요청/응답 변환, Circuit Breaker, 분산 트레이싱(`traceparent`) 주입을 단일 진입점에서 처리합니다.",
         ],
         keyFieldsOrFlags: [
@@ -1066,23 +1066,23 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "sd-case-search-autocomplete-ranking",
     stageId: "stage5-system-design",
-    title: "[실전 설계 ⑤] 실시간 검색 자동완성(Trie) & 대규모 랭킹/리더보드",
+    title: "검색 자동완성(Trie)과 실시간 랭킹 · 리더보드 설계",
     subtitle:
-      "Prefix Trie 노드별 Top-K 캐싱과 오프라인 비동기 집계 파이프라인, Redis Sorted Set(Skip List) 기반 실시간 O(log N) 리더보드와 동점자 처리·샤딩 전략",
+      "Prefix Trie 노드별 Top-K 캐싱과 비동기 스냅샷 교체, Redis Sorted Set(Skip List) 기반 O(log N) 실시간 리더보드와 동점자·샤딩 전략",
     updatedAt: "2026-12-28",
     estimatedMinutes: 25,
     summaryPoints: [
       {
         label: "자동완성의 핵심은 Top-K 사전 계산",
-        text: "매 키 입력마다 Trie 전체 서브트리를 순회하면 지연이 커지므로, 각 접두사 노드에 **미리 계산된 Top-K(예: 5~10개) 리스트를 캐싱**해 `O(L)`(문자열 길이) 시간에 즉시 반환합니다.",
+        text: "매 키 입력마다 Trie 전체 서브트리를 순회하면 지연이 커집니다. 각 접두사 노드에 **미리 계산된 Top-K(5~10개) 리스트를 캐싱**해 `O(L)`(문자열 길이) 시간에 즉시 반환합니다.",
       },
       {
         label: "쓰기-읽기 분리 파이프라인",
-        text: "초당 수십만 검색 로그를 실시간으로 Trie에 쓰지 않고 **로그 샘플링 → Kafka → 배치/스트림 집계 → 불변 Trie 스냅샷 교체(Atomic Swap)**로 읽기 무중단·초저지연을 유지합니다.",
+        text: "초당 수십만 검색 로그를 실시간으로 Trie에 쓰지 않고 **로그 샘플링 → Kafka → 배치/스트림 집계 → 불변 Trie 스냅샷 교체(Atomic Swap)** 파이프라인으로 무중단 서빙을 유지합니다.",
       },
       {
         label: "Redis ZSET 리더보드",
-        text: "게임/커머스 실시간 랭킹은 Hash Table + Skip List 결합 구조인 **Redis Sorted Set(`ZADD`, `ZREVRANK`, `ZREVRANGE`)**으로 `O(log N)` 업데이트·순위 조회를 구현하고, 동점자는 비트 패킹으로 결정론적 순서를 보장합니다.",
+        text: "실시간 랭킹은 Hash Table과 Skip List를 결합한 **Redis Sorted Set(`ZADD`, `ZREVRANK`, `ZREVRANGE`)**으로 `O(log N)` 업데이트·순위 조회를 구현합니다. 동점자 순서는 비트 패킹으로 결정론적 순서를 보장합니다.",
       },
     ],
     deepDiveConcepts: [
@@ -1272,23 +1272,23 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "sd-case-distributed-file-video-streaming",
     stageId: "stage5-system-design",
-    title: "[실전 설계 ⑥] 대용량 파일 업로드 & 이미지/동영상 스트리밍 파이프라인(S3·CDN·HLS)",
+    title: "대용량 파일 업로드와 동영상 스트리밍(HLS · CDN) 설계",
     subtitle:
-      "Presigned URL 직결 업로드와 S3 Multipart 청크 재개, 비동기 DAG 트랜스코딩, HLS/DASH 적응형 비트레이트(ABR) 스트리밍과 CDN 엣지 캐싱",
+      "Presigned URL 직결 업로드와 S3 Multipart 재개, GOP 분할 병렬 트랜스코딩 DAG, HLS 적응형 비트레이트(ABR)와 CDN 엣지 캐싱",
     updatedAt: "2026-12-28",
     estimatedMinutes: 25,
     summaryPoints: [
       {
         label: "서버 우회 직결 업로드",
-        text: "수 GB 파일 바이트를 API 서버(WAS)가 중계하면 스레드·메모리·대역폭이 고갈되므로, WAS는 인증 후 **S3 Presigned URL**만 발급하고 클라이언트가 **Object Storage로 직접 업로드**합니다.",
+        text: "수 GB 파일 바이트를 API 서버(WAS)가 중계하면 스레드·메모리·대역폭이 고갈됩니다. WAS는 인증 후 **S3 Presigned URL**만 발급하고, 클라이언트가 **Object Storage로 직접 업로드**합니다.",
       },
       {
         label: "청크 분할과 재개 가능성",
-        text: "대용량 동영상은 **Multipart Upload(5~100MB 청크)**로 병렬 전송하고, 클라이언트 측 SHA-256 체크섬과 ETag 매칭으로 네트워크 단절 시 실패한 청크만 **재개(Resumable)**합니다.",
+        text: "대용량 동영상은 **Multipart Upload(5~100MB 청크)**로 병렬 전송합니다. 클라이언트 측 SHA-256 체크섬과 ETag 매칭을 두면 네트워크 단절 시 실패한 청크만 **재개(Resumable)**할 수 있습니다.",
       },
       {
         label: "DAG 트랜스코딩 & ABR 스트리밍",
-        text: "업로드 완료 이벤트가 트리거되면 영상을 **GOP 단위 병렬 청크 분할 → 다중 해상도(1080p/720p/480p) 트랜스코딩 → HLS(`.m3u8` + `.ts`/`.m4s`) 패키징** 후 CDN 엣지에서 적응형 비트레이트(ABR)로 스트리밍합니다.",
+        text: "업로드 완료 이벤트가 트리거되면 영상을 **GOP 단위 병렬 청크 분할 → 다중 해상도(1080p/720p/480p) 트랜스코딩 → HLS(`.m3u8` + `.ts`/`.m4s`) 패키징** 순으로 처리한 뒤 CDN 엣지에서 적응형 비트레이트(ABR)로 스트리밍합니다.",
       },
     ],
     deepDiveConcepts: [
@@ -1430,9 +1430,9 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
         id: "qa-direct-upload-security",
         question: "클라이언트가 WAS를 거치지 않고 S3 Presigned URL로 직접 업로드할 때 발생할 수 있는 보안·비용 악용과 방어책은 무엇인가요?",
         intent:
-          "서버 우회 업로드의 아키텍처 이점뿐 아니라 악성 파일, 용량 폭탄, 고아 파일(Orphaned Object) 방어까지 고려하는지 평가합니다.",
+          "서버 우회 업로드의 아키텍처 이점과 함께 악성 파일, 용량 폭탄, 고아 파일(Orphaned Object) 방어까지 고려하는지 평가합니다.",
         modelAnswer:
-          "Presigned URL 방식은 서버 부하를 없애지만 클라이언트가 허용되지 않은 초대용량 파일이나 악성 스크립트를 올릴 위험이 있습니다. 이를 막기 위해 첫째, 서명 생성 시 `Content-Length` 상한, `Content-Type`, 그리고 5~15분 내외의 짧은 만료 시간을 정책(Policy)으로 강제합니다. 둘째, 사용자가 직접 업로드하는 버킷(Quarantine Bucket)은 외부 공개/CDN 연결을 차단하고, 비동기 워커가 **Magic Byte(실제 바이너리 시그니처)** 검사 및 악성코드 스캔·이미지 재인코딩(EXIF 메타데이터 제거)을 통과한 파일만 서빙 버킷으로 옮깁니다. 셋째, 업로드 시작 후 완료하지 않은 미완성 Multipart 조각은 S3 Lifecycle 정책(예: 7일 후 자동 삭제)으로 정리해 좀비 스토리지 비용을 차단합니다.",
+          "Presigned URL 방식은 서버 부하를 없애지만 클라이언트가 허용되지 않은 초대용량 파일이나 악성 스크립트를 올릴 위험이 따릅니다. 이를 막기 위해 서명 생성 시 `Content-Length` 상한, `Content-Type`, 5~15분 내외의 짧은 만료 시간을 정책(Policy)으로 강제합니다. 사용자가 직접 올리는 버킷(Quarantine Bucket)은 외부 공개와 CDN 연결을 차단하고, 비동기 워커가 **Magic Byte(실제 바이너리 시그니처)** 검사·악성코드 스캔·이미지 재인코딩(EXIF 메타데이터 제거)을 통과한 파일만 서빙 버킷으로 옮깁니다. 업로드 시작 후 완료되지 않은 미완성 Multipart 조각은 S3 Lifecycle 정책(예: 7일 후 자동 삭제)으로 정리해 좀비 스토리지 비용을 차단합니다.",
         followUp:
           "만약 클라이언트가 업로드 완료 요청(`CompleteMultipartUpload`)만 보내고 우리 WAS의 완료 콜백 API를 호출하지 않은 채 앱을 종료하면 메타데이터 불일치는 어떻게 복구하나요?",
       },
@@ -1442,7 +1442,7 @@ export const STAGE5_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "개인화된 인증 정보와 공용 CDN 캐시 키 설계가 충돌하는 지점을 정확히 해결하는지 검증합니다.",
         modelAnswer:
-          "유저마다 다른 JWT나 `user_id` 파라미터를 세그먼트 URL에 붙이거나 `Vary: Authorization` 헤더를 켜면 CDN이 유저별로 캐시를 쪼개 캐시 적중률이 붕괴됩니다. 이를 피하려면 첫째, 세그먼트(`.m4s`) 파일 URL 자체는 모든 유저에게 동일하게 유지하고 CDN 엣지 함수(CloudFront Functions / Cloudflare Workers)가 **CDN Signed Cookie** 또는 JWT 서명만 엣지에서 검증한 뒤 캐시 키에는 순수 경로만 사용하도록 설정합니다. 둘째, 마스터 플레이리스트나 세그먼트의 `Cache-Control: public, max-age=31536000, immutable`을 지정하고, 초인기 영상의 오리진 동시 미스(Origin Shield)는 중간 캐시 계층을 두어 S3 호출을 1회로 병합합니다.",
+          "유저마다 다른 JWT나 `user_id` 파라미터를 세그먼트 URL에 붙이거나 `Vary: Authorization` 헤더를 켜면 CDN이 유저별로 캐시를 쪼개 적중률이 붕괴됩니다. 세그먼트(`.m4s`) 파일 URL은 모든 유저에게 동일하게 유지하고, CDN 엣지 함수(CloudFront Functions / Cloudflare Workers)가 **CDN Signed Cookie** 또는 JWT 서명만 검증한 뒤 캐시 키에는 순수 경로만 쓰도록 구성해야 합니다. 아울러 마스터 플레이리스트와 세그먼트에 `Cache-Control: public, max-age=31536000, immutable`을 지정하고, 인기 영상의 오리진 동시 미스를 막기 위해 Origin Shield 중간 캐시 계층을 두어 S3 호출을 1회로 병합합니다.",
         followUp:
           "동영상 탐색(Seek)이나 초기 재생 시작 속도(Time-to-First-Frame)를 빠르게 하려면 세그먼트 길이(Segment Duration)와 첫 세그먼트 비트레이트는 어떻게 조정하나요?",
       },

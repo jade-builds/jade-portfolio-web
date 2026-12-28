@@ -6,7 +6,7 @@ export const STAGE4_REDIS_TOPICS: readonly StudyTopicDetail[] = [
     stageId: "stage4-memory-locks",
     title: "`maxmemory`와 Eviction 정책(LRU/LFU) 선택 기준 및 OOM 방지",
     subtitle:
-      "`noeviction` vs `allkeys`/`volatile` 8가지 정책, 24비트 `lru` 필드 기반 근사 LRU·Morris Counter LFU 알고리즘, 그리고 만료 키 Active/Passive 삭제와 OOM 방어",
+      "`noeviction`과 `allkeys`/`volatile` 8가지 정책, 24비트 `lru` 필드 기반 근사 LRU·Morris Counter LFU 알고리즘을 다룹니다. 만료 키 Active/Passive 삭제와 OOM 방어선도 정리합니다.",
     updatedAt: "2026-12-28",
     estimatedMinutes: 14,
     summaryPoints: [
@@ -189,7 +189,7 @@ export const STAGE4_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         question: "Redis에 TTL을 설정한 키가 만료 시각이 지났는데도 `INFO memory`의 메모리 사용량이 바로 줄지 않는 이유는 무엇인가요?",
         intent: "Passive/Active 만료 메커니즘과 `jemalloc` 단편화 영향을 함께 설명할 수 있는지 확인합니다.",
         modelAnswer:
-          "두 가지 이유가 있습니다. 첫째, Redis는 만료 키마다 타이머를 두지 않고 **Passive(조회 시 삭제)**와 **Active(백그라운드가 주기적으로 20개씩 랜덤 샘플링해 25% 이상 만료 시 반복 삭제)** 방식을 씁니다. 따라서 조회되지 않고 샘플링 확률에서도 빗나간 만료 키는 한동안 메모리에 남아 있다가(최대 전체 키의 ~25%까지 잔존 가능) 점진적으로 정리됩니다. 둘째, Active 삭제가 완료되어 `used_memory`가 줄더라도, `jemalloc` 페이지 내부 단편화 때문에 OS 기준 `used_memory_rss`는 즉시 내려가지 않을 수 있습니다.",
+          "Redis가 만료 키마다 개별 타이머를 두지 않고 **Passive(조회 시 삭제)**와 **Active(백그라운드에서 주기적으로 20개씩 랜덤 샘플링해 25% 이상 만료 시 반복 삭제)** 방식을 병행하기 때문입니다. 조회되지 않고 샘플링 확률에서도 빗나간 만료 키는 한동안 메모리에 남아 있다가(최대 전체 키의 ~25%까지 잔존 가능) 점진적으로 정리됩니다. 또한 Active 삭제가 완료되어 `used_memory`가 줄더라도, `jemalloc` 페이지 내부 단편화 때문에 OS 기준 `used_memory_rss`는 즉시 내려가지 않을 수 있습니다.",
         followUp: "만료 키 정리나 Eviction으로 인해 메인 스레드가 멈추는 것을 막으려면 어떤 설정을 켜야 하나요?",
       },
     ],
@@ -225,9 +225,9 @@ export const STAGE4_REDIS_TOPICS: readonly StudyTopicDetail[] = [
   {
     slug: "redis-cache-stampede-penetration-avalanche",
     stageId: "stage4-memory-locks",
-    title: "캐시 3대 장애(Stampede/Penetration/Avalanche) & Blocking 명령(`KEYS`→`SCAN`) 회피",
+    title: "캐시 3대 장애(Stampede·Penetration·Avalanche)와 Blocking 명령(`KEYS`→`SCAN`) 대응",
     subtitle:
-      "Thundering Herd 방어(PER·Singleflight), Bloom Filter & Null 캐싱, TTL Jitter, 그리고 `KEYS *`/Big Key가 유발하는 싱글 스레드 장애 예방",
+      "Thundering Herd 방어(PER·Singleflight), Bloom Filter & Null 캐싱, TTL Jitter 전략을 정리합니다. `KEYS *`와 Big Key가 유발하는 싱글 스레드 블로킹 장애 예방법도 다룹니다.",
     updatedAt: "2026-12-28",
     estimatedMinutes: 15,
     summaryPoints: [
@@ -254,9 +254,9 @@ export const STAGE4_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         whyItExists:
           "평소 캐시 적중률이 99%인 서비스는 트래픽 대비 DB 용량을 작게 산정하므로, 캐시 미스율이 잠깐만 10%로 올라도 DB 커넥션 풀이 고갈되어 전체 서비스가 다운됩니다.",
         howItWorks: [
-          "**1) Cache Stampede (Thundering Herd)**: 초당 수천 번 조회되는 핫 키의 TTL이 만료되는 순간, 동시에 캐시 미스를 겪은 수천 스레드가 똑같은 DB 쿼리를 동시에 날립니다. → **Singleflight(인스턴스 내 요청 병합) / 분산 락(1명만 DB 조회, 나머지는 짧은 재시도) / PER(Probabilistic Early Recomputation, 만료 임박 시 확률적으로 미리 1명이 백그라운드 갱신)**으로 해결합니다.",
-          "**2) Cache Penetration (관통)**: 존재하지 않는 상품 ID(`-1`, 무작위 UUID)를 대량 요청하면 Redis에도 없고 DB에도 없어 캐시가 채워지지 않고 매번 DB를 타격합니다. → **짧은 TTL(30~60초)의 빈 값(Null Marker) 캐싱** + 앞단 **Bloom Filter**로 존재 불가능한 키를 $O(1)$로 즉시 404 차단합니다.",
-          "**3) Cache Avalanche (눈사태)**: 자정 배치나 동일 TTL(`EX 3600`)로 적재한 수십만 키가 같은 시각에 한꺼번에 만료되거나 Redis 노드 자체가 다운되어 전체 트래픽이 DB로 쏟아집니다. → **TTL Jitter(`baseTTL + random(0, 300s)`)**, **Circuit Breaker + Stale-while-revalidate(만료된 캐시라도 장애 중 임시 반환)**로 방어합니다.",
+          "**Cache Stampede (Thundering Herd)**: 초당 수천 번 조회되는 핫 키의 TTL이 만료되는 순간, 캐시 미스를 겪은 수천 스레드가 똑같은 DB 쿼리를 동시에 날립니다. **Singleflight(인스턴스 내 요청 병합)**, **분산 락(1명만 DB 조회)**, 또는 만료 임박 시 확률적으로 1명이 미리 갱신하는 **PER(Probabilistic Early Recomputation)**로 해결합니다.",
+          "**Cache Penetration (관통)**: 존재하지 않는 상품 ID(`-1`, 무작위 UUID)를 대량 요청하면 Redis에도 없고 DB에도 없어 캐시가 채워지지 않고 매번 DB를 타격합니다. **짧은 TTL(30~60초)의 빈 값(Null Marker) 캐싱**과 앞단 **Bloom Filter**로 존재 불가능한 키를 $O(1)$로 즉시 404 차단합니다.",
+          "**Cache Avalanche (눈사태)**: 자정 배치나 동일 TTL(`EX 3600`)로 적재한 수십만 키가 같은 시각에 만료되거나 Redis 노드가 다운되어 전체 트래픽이 DB로 쏟아집니다. **TTL Jitter(`baseTTL + random(0, 300s)`)**, **Circuit Breaker + Stale-while-revalidate(장애 중 만료 캐시 임시 반환)**로 방어합니다.",
         ],
         comparison: {
           title: "캐시 3대 장애 원인 및 핵심 방어 기법 비교",
@@ -426,9 +426,9 @@ export const STAGE4_REDIS_TOPICS: readonly StudyTopicDetail[] = [
   {
     slug: "redis-distributed-lock-redlock-interview",
     stageId: "stage4-memory-locks",
-    title: "분산 락(`SET NX PX`+Lua, Redisson Watchdog, Redlock 논쟁) & Redis 면접 총정리",
+    title: "분산 락(`SET NX PX`·Redisson Watchdog·Redlock)과 Redis 운영 설계 정리",
     subtitle:
-      "원자적 락 획득·소유권 검증 해제, Redisson Pub/Sub + Watchdog 자동 연장, Fencing Token과 Redlock(Martin Kleppmann vs Antirez) 논쟁 총정리",
+      "원자적 락 획득·소유권 검증 해제와 Redisson Pub/Sub + Watchdog 자동 연장을 다룹니다. Fencing Token과 Redlock(Martin Kleppmann vs Antirez) 논쟁도 함께 정리합니다.",
     updatedAt: "2026-12-28",
     estimatedMinutes: 16,
     summaryPoints: [
@@ -521,9 +521,9 @@ export const STAGE4_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         whyItExists:
           "분산 락이 단순 효율(중복 작업 감소) 목적인지, 절대 깨지면 안 되는 정확성(금융 정산·재고 음수 방지) 목적인지에 따라 아키텍처 수준을 다르게 설계해야 하기 때문입니다.",
         howItWorks: [
-          "**Master-Replica 비동기 복제 락 유실**: (1) A가 Master에서 락 획득 → (2) Replica 복제 전 Master 다운 → (3) Sentinel이 Replica 승격 → (4) B가 새 Master에서 같은 락을 또 획득해 **상호 배제(Mutual Exclusion) 붕괴**.",
-          "**Redlock 알고리즘 (Antirez 제안)**: 복제 없는 **독립된 Redis 마스터 N대(보통 5대)**에 같은 키/토큰으로 순차(또는 병렬) `SET NX PX`를 요청해, 총 소요 시간이 락 TTL보다 작고 **과반수(3대 이상)**에서 성공하면 락을 획득한 것으로 간주합니다(실패 시 전 노드 해제).",
-          "**Martin Kleppmann의 비판과 Fencing Token**: (1) A가 Redlock 획득 후 **긴 GC Pause(Stop-the-world)**에 빠지면 그사이 TTL이 만료되어 B가 락을 획득합니다. 뒤늦게 깨어난 A와 B가 동시에 DB/스토리지에 쓰기를 보내면 락이 무력화됩니다. (2) Redlock이 **단조 증가하는 Fencing Token**을 발급하고, 최종 저장소(DB)가 `WHERE fencing_token < new_token`으로 과거 토큰을 거부해야 진정한 안전성이 보장됩니다. (3) Redlock은 NTP 시계 점프(Clock Drift)에 의존한다는 약점도 지적됩니다.",
+          "**Master-Replica 비동기 복제 락 유실**: A가 Master에서 락 획득 → Replica 복제 전 Master 다운 → Sentinel이 Replica 승격 → B가 새 Master에서 같은 락을 또 획득해 **상호 배제(Mutual Exclusion)가 붕괴**됩니다.",
+          "**Redlock 알고리즘 (Antirez 제안)**: 복제 없는 **독립된 Redis 마스터 N대(보통 5대)**에 같은 키/토큰으로 `SET NX PX`를 요청합니다. 총 소요 시간이 락 TTL보다 작고 **과반수(3대 이상)**에서 성공하면 락을 획득한 것으로 간주하며, 실패 시 전 노드에서 해제합니다.",
+          "**Martin Kleppmann의 비판과 Fencing Token**: A가 Redlock 획득 후 **긴 GC Pause(Stop-the-world)**에 빠지면 그사이 TTL이 만료되어 B가 락을 획득합니다. 뒤늦게 깨어난 A와 B가 동시에 DB에 쓰기를 보내면 락이 무력화되므로, Redlock이 **단조 증가하는 Fencing Token**을 발급하고 저장소가 `WHERE fencing_token < new_token`으로 과거 토큰을 거부해야 안전합니다. Redlock이 NTP 시계 점프(Clock Drift)에 의존한다는 약점도 지적됩니다.",
           "**실무 결론**: Redis 분산 락으로 1차 경합을 줄이되, 최종 데이터 정합성은 **DB Unique 제약, 낙관적 락(`version`), 조건부 `UPDATE ... WHERE stock >= qty`**, 또는 강한 일관성 합의(Raft/Paxos 기반 ZooKeeper/etcd)로 이중 방어합니다.",
         ],
         keyFieldsOrFlags: [
@@ -611,12 +611,12 @@ export const STAGE4_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         question: "Martin Kleppmann이 Redis Redlock 알고리즘을 비판한 핵심 근거 두 가지는 무엇이며, 실무에서는 어떻게 대응하나요?",
         intent: "분산 시스템 관점의 GC Pause, 시계 의존성, Fencing Token 개념을 이해하는지 평가합니다.",
         modelAnswer:
-          "첫째, **GC Pause나 네트워크 지연과 Fencing Token 부재**입니다. 클라이언트 A가 Redlock으로 락을 얻은 뒤 긴 Stop-the-world GC에 멈춰 있는 동안 TTL이 만료되면 B가 새 락을 얻습니다. 이후 A가 깨어나 저장소에 쓰기를 보내면 동시 쓰기가 발생하는데, Redlock은 저장소가 오래된 요청을 거절할 수 있는 **단조 증가 Fencing Token**을 안전하게 보장하지 못합니다. 둘째, Redlock은 여러 노드의 물리적 시간 경과(TTL) 비교에 의존하므로 **NTP 스텝이나 가상화 환경의 시계 점프(Clock Drift)**에 취약합니다. 실무에서는 Redis 분산 락을 주로 경합 완화용으로 쓰되, 최종 저장소인 RDBMS의 **낙관적 락(`version`), Unique 제약, 조건부 업데이트**로 정확성을 이중 보장합니다.",
+          "핵심 비판은 **GC Pause·네트워크 지연에 대응하는 Fencing Token 부재**와 **물리적 시계 의존성**입니다. 클라이언트 A가 Redlock으로 락을 얻은 뒤 긴 Stop-the-world GC에 멈춰 있는 동안 TTL이 만료되면 B가 새 락을 얻습니다. 이후 A가 깨어나 저장소에 쓰기를 보내면 동시 쓰기가 발생하는데, Redlock은 저장소가 오래된 요청을 거절할 수 있는 **단조 증가 Fencing Token**을 안전하게 보장하지 못합니다. 또한 여러 노드의 물리적 시간 경과(TTL) 비교에 의존하므로 **NTP 스텝이나 가상화 환경의 시계 점프(Clock Drift)**에도 취약합니다. 실무에서는 Redis 분산 락을 경합 완화용으로 쓰되, RDBMS의 **낙관적 락(`version`), Unique 제약, 조건부 업데이트**로 정확성을 이중 보장합니다.",
         followUp: "`@Transactional`과 Redis 분산 락을 함께 쓸 때 반드시 지켜야 하는 실행 순서와 그 이유는 무엇인가요?",
       },
       {
         id: "rd12-q3",
-        question: "[총정리] 백엔드 아키텍트 면접에서 'Redis를 캐시·세션·큐·분산 락으로 함께 쓸 때 가장 먼저 분리해야 할 아키텍처 기준'을 묻는다면?",
+        question: "Redis를 캐시·세션·큐·분산 락으로 함께 쓸 때 가장 먼저 분리해야 할 아키텍처 기준은 무엇인가요?",
         intent: "Stage 1~4 전 범위를 관통해 영속성·Eviction·단일 스레드·HA 트레이드오프를 통합 설계할 수 있는지 봅니다.",
         modelAnswer:
           "**Eviction 정책과 영속성 요구사항이 충돌하는 워크로드부터 물리적으로 분리**해야 합니다. 예를 들어 순수 캐시는 `allkeys-lfu`에 RDB/AOF를 꺼서(`save \"\"`) `fork()` CoW 지연과 메모리 낭비를 없애고, 반대로 분산 락·Streams·중요 세션은 **`noeviction` + Hybrid AOF(`everysec`) + Sentinel/Cluster HA**로 구성해야 캐시에 밀려 락 키나 큐 메시지가 증발하지 않습니다. 또한 모든 인스턴스에서 `THP` 비활성화, `KEYS`/`SMEMBERS` 금지(`SCAN` 사용), `UNLINK` 비동기 해제, `maxmemory` 70% 상한, 그리고 `mem_fragmentation_ratio` 모니터링을 공통 운영 표준으로 가져가야 합니다.",

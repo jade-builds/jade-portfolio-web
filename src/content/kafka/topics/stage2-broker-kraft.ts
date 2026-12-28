@@ -4,7 +4,7 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
   {
     slug: "kafka-producer-batching-partitioner-acks",
     stageId: "stage2-broker-kraft",
-    title: "Producer 내부 파이프라인: Serializer, Partitioner, RecordAccumulator와 Batch",
+    title: "Producer 전송 파이프라인: 직렬화, 파티셔닝, RecordAccumulator 배치",
     subtitle:
       "호출 스레드(`send()`)와 백그라운드 `Sender` 스레드의 비동기 분리, 배치 누적 및 백프레셔 제어",
     updatedAt: "2026-12-28",
@@ -12,15 +12,15 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
     summaryPoints: [
       {
         label: "2스레드 비동기 파이프라인",
-        text: "애플리케이션 스레드가 `send()`를 호출하면 직렬화·파티셔닝 후 **`RecordAccumulator`** 버퍼에 적재하고 즉시 반환하며, 실제 네트워크 전송은 별도 **`Sender` 스레드**가 배치를 묶어 비동기 수행합니다.",
+        text: "애플리케이션 스레드가 `send()`를 호출하면 직렬화·파티셔닝 후 **`RecordAccumulator`** 버퍼에 적재하고 즉시 반환합니다. 실제 네트워크 전송은 별도 **`Sender` 스레드**가 배치를 묶어 비동기 수행합니다.",
       },
       {
         label: "배치 효율의 양대 축",
-        text: "**`batch.size`**(용량 상한)와 **`linger.ms`**(대기 시간 상한) 중 먼저 도달하는 조건으로 배치를 닫아 압축률과 네트워크 효율을 극대화합니다.",
+        text: "**`batch.size`**(용량 상한)와 **`linger.ms`**(대기 시간 상한) 중 먼저 도달하는 조건으로 배치를 닫습니다. 이를 통해 압축률과 네트워크 효율을 함께 끌어올립니다.",
       },
       {
         label: "메모리 고갈 백프레셔",
-        text: "전송보다 적재가 빠르면 **`buffer.memory`**(`BufferPool`)가 가득 차 `send()` 호출이 최대 **`max.block.ms`** 동안 블로킹된 뒤 `TimeoutException`을 던집니다.",
+        text: "전송보다 적재가 빠르면 **`buffer.memory`**(`BufferPool`)가 가득 찹니다. 이때 `send()` 호출은 최대 **`max.block.ms`** 동안 블로킹된 뒤 `TimeoutException`을 던집니다.",
       },
     ],
     deepDiveConcepts: [
@@ -29,48 +29,48 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
         term: "`RecordAccumulator`와 `Sender` 스레드 비동기 아키텍처",
         englishTerm: "Producer Send Pipeline · RecordAccumulator & Sender Thread",
         oneLineDef:
-          "`KafkaProducer.send()`는 파티션별 `Deque<ProducerBatch>`에 레코드를 모으고, 단일 백그라운드 `Sender` I/O 스레드가 브로커별 `InFlight` 요청으로 묶어 전송하는 구조입니다.",
+          "`KafkaProducer.send()`는 파티션별 `Deque<ProducerBatch>`에 레코드를 모읍니다. 백그라운드 `Sender` I/O 스레드가 이를 브로커별 `InFlight` 요청으로 묶어 전송합니다.",
         whyItExists:
-          "레코드 1건마다 네트워크 왕복(RTT)과 압축을 수행하면 처리량이 급락하므로, 파티션 단위로 레코드를 모아 한 번의 요청(`ProduceRequest`)으로 쏘아야 합니다.",
+          "레코드 1건마다 네트워크 왕복(RTT)과 압축을 수행하면 처리량이 급락합니다. 파티션 단위로 레코드를 모아 한 번의 `ProduceRequest`로 보내야 I/O 비용을 낮출 수 있습니다.",
         howItWorks: [
-          "1단계 Interceptor & Serializer: `ProducerInterceptor` 후처리 후 Key/Value를 바이트 배열로 직렬화합니다.",
-          "2단계 Partitioner 결정: 파티션 직접 지정 → Key 해싱(`murmur2`) → Key가 null이면 스티키 배치(`UniformStickyPartitioner` / Kafka 3.3+ `BuiltInPartitioner`) 순으로 대상 파티션을 고릅니다.",
+          "1단계 Interceptor & Serializer: `ProducerInterceptor` 후처리 후 Key와 Value를 바이트 배열로 직렬화합니다.",
+          "2단계 Partitioner 결정: 직접 지정된 파티션, Key 해싱(`murmur2`), Key가 null인 경우 스티키 배치(`UniformStickyPartitioner` / Kafka 3.3+ `BuiltInPartitioner`) 순으로 대상 파티션을 정합니다.",
           "3단계 RecordAccumulator 적재: 토픽-파티션별 큐(`ArrayDeque<ProducerBatch>`)의 마지막 배치에 레코드를 추가합니다. 공간이 부족하면 `BufferPool`(`buffer.memory`)에서 새 배치를 할당합니다.",
-          "4단계 Sender 스레드 드레인: `Sender` 스레드가 `batch.size` 도달 또는 `linger.ms` 만료 배치를 꺼내 동일 Leader 브로커로 가는 배치들을 하나의 `ProduceRequest`로 묶어 전송합니다.",
+          "4단계 Sender 스레드 드레인: `Sender` 스레드가 `batch.size` 도달 또는 `linger.ms` 만료 배치를 꺼냅니다. 이후 동일 Leader 브로커로 향하는 배치들을 하나의 `ProduceRequest`로 묶어 전송합니다.",
         ],
         keyFieldsOrFlags: [
           {
             name: "batch.size & linger.ms",
-            role: "파티션별 배치 크기(기본 16KB)와 추가 대기 시간(기본 0ms→실무 5~20ms 권장)으로 처리량·지연 균형을 조절합니다.",
+            role: "파티션별 배치 크기(기본 16KB)와 추가 대기 시간(기본 0ms, 실무 5~20ms 권장)으로 처리량과 지연의 균형을 조절합니다.",
             example: "batch.size=65536 (64KB), linger.ms=10, compression.type=lz4",
           },
           {
             name: "buffer.memory & max.block.ms",
-            role: "프로듀서 전체 버퍼 풀 크기(기본 32MB)와 버퍼 풀/메타데이터 대기 한도(기본 60초)입니다.",
+            role: "프로듀서 전체 버퍼 풀 크기(기본 32MB)와 버퍼 풀·메타데이터 대기 한도(기본 60초)입니다.",
             example: "buffer.memory=67108864, max.block.ms=5000",
           },
           {
             name: "delivery.timeout.ms",
-            role: "`send()` 반환 후 `linger.ms` + 전송 + 재시도까지 포함한 전체 전달 제한 시간(기본 120초)입니다.",
+            role: "`send()` 반환 후 `linger.ms`, 전송, 재시도까지 포함한 전체 전달 제한 시간(기본 120초)입니다.",
             example: "delivery.timeout.ms >= linger.ms + request.timeout.ms",
           },
         ],
         mentalModel:
-          "애플리케이션 스레드는 **물류 상차장(`RecordAccumulator`)의 파티션별 바구니**에 택배를 던져놓고 즉시 퇴근(`Future` 반환)하고, **전담 배송 트럭(`Sender` 스레드)**은 바구니가 차거나 출발 시각(`linger.ms`)이 되면 한 번에 묶어 브로커로 출발합니다.",
+          "애플리케이션 스레드는 **물류 상차장(`RecordAccumulator`)의 파티션별 바구니**에 택배를 담아두고 즉시 반환(`Future`)합니다. **전담 배송 트럭(`Sender` 스레드)**은 바구니가 차거나 출발 시각(`linger.ms`)이 되면 한 번에 묶어 브로커로 출발합니다.",
       },
       {
         id: "partitioner-and-in-flight",
         term: "Key 없는 메시지 파티셔닝 & `max.in.flight.requests`",
         englishTerm: "Sticky Partitioning & In-Flight Request Pipelining",
         oneLineDef:
-          "Key가 null일 때 라운드로빈 대신 한 파티션에 배치를 채운 뒤 전환하는 Sticky 전략과, 응답 전 동시 전송 요청 수(`max.in.flight.requests.per.connection`) 제어가 핵심입니다.",
+          "Key가 null일 때 라운드로빈 대신 한 파티션에 배치를 채운 뒤 전환하는 Sticky 전략과, 응답 전 동시 요청 수(`max.in.flight.requests.per.connection`) 제어 메커니즘입니다.",
         whyItExists:
-          "구형 `RoundRobinPartitioner`는 Key=null 레코드를 매번 다른 파티션에 흩뿌려 배치가 차지 않은 채 작은 요청이 쏟아지는 병목을 만들었습니다.",
+          "구형 `RoundRobinPartitioner`는 Key=null 레코드를 매번 다른 파티션에 분산했습니다. 이 때문에 배치가 충분히 차지 않은 작은 요청이 쏟아지는 병목이 생겼습니다.",
         howItWorks: [
-          "스티키 파티셔닝 (Sticky Partitioning): Key가 없을 때 현재 배치가 찰 때까지 같은 파티션에 몰아넣은 뒤 다음 파티션으로 전환해 배치 크기와 압축률을 크게 높입니다.",
-          "브로커 부하 인지 전환 (KIP-794): Kafka 3.3+ 기본 파티셔너는 큐 적체량이 큰 느린 브로커의 파티션을 피해 더 여유 있는 파티션으로 가중치를 조절합니다.",
+          "스티키 파티셔닝 (Sticky Partitioning): Key가 없으면 현재 배치가 찰 때까지 같은 파티션에 레코드를 모읍니다. 배치가 닫힌 뒤 다음 파티션으로 전환해 배치 크기와 압축률을 높입니다.",
+          "브로커 부하 인지 전환 (KIP-794): Kafka 3.3+ 기본 파티셔너는 큐 적체량이 큰 느린 브로커의 파티션을 피해 여유 있는 파티션으로 가중치를 조절합니다.",
           "파이프라이닝과 순서 역전 위험: `max.in.flight.requests.per.connection > 1`(기본 5)일 때 1번 배치가 실패해 재시도하는 사이 2번 배치가 먼저 성공하면 파티션 내 순서가 뒤바뀔 수 있습니다.",
-          "Idempotence와의 결합: `enable.idempotence=true`(Kafka 3.0+ 기본값)가 켜져 있으면 브로커가 시퀀스 번호를 검증하므로 `max.in.flight.requests.per.connection <= 5`까지 안전하게 순서와 파이프라이닝을 동시에 유지합니다.",
+          "Idempotence와의 결합: `enable.idempotence=true`(Kafka 3.0+ 기본값)가 켜져 있으면 브로커가 시퀀스 번호를 검증합니다. 따라서 `max.in.flight.requests.per.connection <= 5`까지 안전하게 순서와 파이프라이닝을 유지합니다.",
         ],
         comparison: {
           title: "파티셔너 및 전송 파이프라이닝 설정 비교",
@@ -94,7 +94,7 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
           ],
         },
         mentalModel:
-          "구형 라운드로빈이 트럭 10대에 상자를 1개씩 나눠 싣고 바로 출발하는 비효율이었다면, 스티키 파티셔닝은 **1번 트럭을 꽉 채워 보낸 뒤 2번 트럭을 채우는 방식**입니다.",
+          "구형 라운드로빈이 트럭 10대에 상자를 1개씩 나눠 싣고 출발하는 방식이었다면, 스티키 파티셔닝은 **1번 트럭을 꽉 채워 보낸 뒤 2번 트럭을 채우는 방식**입니다.",
       },
     ],
     architectureSteps: [
@@ -142,7 +142,7 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
         scenario: "특정 이벤트(`VIP 고객` 또는 `공통 테넌트`) 키에 트래픽이 80% 몰려 1개 파티션만 Lag가 폭증한다.",
         choice: "핫키에 Salt/서브키를 붙여 분산하거나, 순서 경계가 허용되는 단위(예: `tenantId + sessionId`)로 키 세분화",
         why: "동일 키 해시는 단일 파티션에만 집중되므로 컨슈머를 늘려도 1개 스레드 이상 병렬 처리할 수 없습니다.",
-        pitfall: "단순히 토픽 파티션 수만 늘려도 핫키 트래픽은 여전히 하나의 파티션으로만 쏠립니다.",
+        pitfall: "토픽 파티션 수만 늘려도 핫키 트래픽은 여전히 하나의 파티션으로만 쏠립니다.",
       },
       {
         scenario: "프로듀서 호출 API 서버의 `send()` 호출 자체가 수십 초씩 멈추다 `TimeoutException`으로 장애가 전파된다.",
@@ -157,7 +157,7 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "Kafka Producer의 `send()`는 비동기라고 하는데, 트래픽이 몰릴 때 애플리케이션 스레드가 블로킹되는 경우가 있나요?",
         intent: "`RecordAccumulator`와 `buffer.memory` 고갈 시 `max.block.ms`에 의한 블로킹 메커니즘을 아는지 평가합니다.",
         modelAnswer:
-          "네, 두 가지 경우에 블로킹될 수 있습니다. 첫째, 토픽 메타데이터를 최초 조회할 때 브로커 응답이 지연되는 경우입니다. 둘째, 브로커 전송 속도보다 애플리케이션의 `send()` 호출이 빨라 `RecordAccumulator`가 사용하는 `buffer.memory`가 가득 찼을 때입니다. 이때 `send()`는 버퍼 공간이 확보될 때까지 최대 `max.block.ms`(기본 60초) 동안 호출 스레드를 블로킹하며, 시간 초과 시 `TimeoutException`을 발생시킵니다.",
+          "두 가지 상황에서 블로킹이 발생할 수 있습니다. 토픽 메타데이터를 처음 조회할 때 브로커 응답이 지연되면 호출 스레드가 대기합니다. 또 브로커 전송 속도보다 `send()` 호출이 빨라 `RecordAccumulator`의 `buffer.memory`가 가득 차면 버퍼 공간이 비워질 때까지 최대 `max.block.ms`(기본 60초) 동안 대기하며, 이 시간을 넘기면 `TimeoutException`이 발생합니다.",
         followUp: "`batch.size`와 `linger.ms` 중 어떤 조건이 먼저 충족되면 Sender가 배치를 전송하나요?",
       },
       {
@@ -165,7 +165,7 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "Producer에서 `retries`를 켰을 때 메시지 순서가 뒤바뀔 수 있는 시나리오와 이를 막는 방법은 무엇인가요?",
         intent: "`max.in.flight.requests.per.connection`과 `enable.idempotence`의 관계를 정확히 이해하는지 확인합니다.",
         modelAnswer:
-          "`max.in.flight.requests.per.connection`이 2 이상일 때 Batch 1과 Batch 2를 연속 전송했는데, Batch 1이 일시 오류로 실패하고 Batch 2가 먼저 브로커에 기록된 뒤 Batch 1이 재시도로 성공하면 파티션 내 순서가 역전됩니다. 과거에는 이 값을 `1`로 낮춰 성능을 희생해야 했으나, 현재는 `enable.idempotence=true`(Kafka 3.0+ 기본값)를 사용하면 브로커가 Producer ID와 Sequence Number를 추적해 순서가 어긋난 재시도 배치를 `OutOfOrderSequenceException`으로 제어하므로 최대 `5`개의 in-flight 요청을 유지한 채 순서를 보장할 수 있습니다.",
+          "`max.in.flight.requests.per.connection`이 2 이상일 때 Batch 1과 Batch 2를 연속 전송하는 상황을 예로 들 수 있습니다. Batch 1이 일시 오류로 실패하고 Batch 2가 먼저 브로커에 기록된 뒤 Batch 1이 재시도로 성공하면 파티션 내 순서가 역전됩니다. 과거에는 이 값을 `1`로 낮춰 성능을 양보해야 했습니다. 현재는 `enable.idempotence=true`(Kafka 3.0+ 기본값)가 켜져 있으면 브로커가 Producer ID와 Sequence Number로 순서를 검증하므로 최대 `5`개의 in-flight 요청을 유지한 채 순서를 지킬 수 있습니다.",
         followUp: "만약 `acks=0`이나 `acks=1`로 변경하면 `enable.idempotence=true` 설정은 어떻게 되나요?",
       },
     ],
@@ -200,7 +200,7 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
   {
     slug: "kafka-replication-isr-durability",
     stageId: "stage2-broker-kraft",
-    title: "Leader/Follower 복제, ISR과 유실 방지 핵심 조합(`acks=all` + `min.insync.replicas`)",
+    title: "Leader/Follower 복제, ISR과 무손실 내구성 조합(`acks=all` + `min.insync.replicas`)",
     subtitle:
       "`High Watermark`, `ISR` 탈락·복귀 메커니즘, `Leader Epoch`와 무손실 내구성을 위한 4대 설정 조합",
     updatedAt: "2026-12-28",
@@ -208,15 +208,15 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
     summaryPoints: [
       {
         label: "ISR과 High Watermark",
-        text: "프로듀서·컨슈머 I/O는 오직 **Leader**가 담당하고, Follower들이 Leader를 Pull 복제하며 지연 없이 따라오는 복제본 집합이 **`ISR`(In-Sync Replicas)**입니다. 컨슈머는 모든 ISR에 복제 완료된 **`High Watermark(HW)`**까지만 읽을 수 있습니다.",
+        text: "프로듀서·컨슈머 I/O는 **Leader**만 처리하며, 지연 없이 Leader를 따라오는 복제본 집합이 **`ISR`(In-Sync Replicas)**입니다. 컨슈머는 모든 ISR에 복제된 **`High Watermark(HW)`**까지만 읽을 수 있습니다.",
       },
       {
-        label: "유실 방지의 황금 조합",
-        text: "데이터 유실을 막으려면 **`Replication Factor >= 3`**, **`acks=all(-1)`**, **`min.insync.replicas=2`**, **`unclean.leader.election.enable=false`** 4가지가 반드시 함께 맞물려야 합니다.",
+        label: "유실 방지 4대 조합",
+        text: "무손실 내구성을 확보하려면 **`Replication Factor >= 3`**, **`acks=all(-1)`**, **`min.insync.replicas=2`**, **`unclean.leader.election.enable=false`** 설정을 함께 적용해야 합니다.",
       },
       {
         label: "Leader Epoch 복구",
-        text: "단순 `HW` 기반 복구 시 발생하던 로그 절단(Truncation) 유실·불일치 버그는 세대 번호를 기록하는 **`Leader Epoch`**(KIP-101) 도입으로 해결되었습니다.",
+        text: "기존 `HW` 기반 복구에서 발생하던 로그 절단(Truncation) 유실과 불일치 버그는 세대 번호를 기록하는 **`Leader Epoch`**(KIP-101) 도입으로 해결되었습니다.",
       },
     ],
     deepDiveConcepts: [
@@ -225,14 +225,14 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
         term: "`ISR` (In-Sync Replicas)과 `High Watermark` 동작 원리",
         englishTerm: "In-Sync Replicas & High Watermark (HW)",
         oneLineDef:
-          "`ISR`은 Leader와 동기화 상태를 유지하는 복제본 그룹이며, `HW`는 모든 `ISR` 멤버가 복제를 마쳐 컨슈머에게 노출이 허용된 커밋 오프셋 경계입니다.",
+          "`ISR`은 Leader와 동기화 상태를 유지하는 복제본 그룹이고, `HW`는 모든 `ISR` 멤버가 복제를 마쳐 컨슈머 노출이 허용된 커밋 오프셋 경계입니다.",
         whyItExists:
-          "느리거나 죽은 Follower까지 기다리면 전체 쓰기 지연이 무한정 길어지고, 반대로 복제 확인 없이 컨슈머에게 데이터를 노출하면 Leader 장애 시 유령 데이터(Phantom Read)가 발생합니다.",
+          "느리거나 장애가 난 Follower까지 기다리면 전체 쓰기 지연이 길어집니다. 반대로 복제 확인 없이 컨슈머에 데이터를 노출하면 Leader 장애 시 유령 데이터(Phantom Read)가 생깁니다.",
         howItWorks: [
-          "Follower Pull 복제: Follower는 컨슈머와 유사하게 Leader에게 `FetchRequest`를 보내 자신의 `LEO` 이후 레코드를 순차 복제합니다.",
-          "ISR 유지 조건 (`replica.lag.time.max.ms`): Follower가 기본 30초(`replica.lag.time.max.ms`) 내에 Leader에게 Fetch 요청을 보내지 못하면 지연 복제본으로 간주해 `ISR`에서 추방(`Shrink`)합니다.",
-          "HW 전진과 가시성: Leader는 모든 ISR의 `LEO` 중 최솟값으로 `HW`를 갱신하며, 컨슈머는 `offset < HW`인 커밋된 메시지만 읽을 수 있습니다.",
-          "Leader Epoch 정합성 (KIP-101): 과거에는 Follower 재기동 시 낡은 `HW`만 보고 로그를 자르다(Truncation) 유실이나 Leader/Follower 불일치가 생겼으나, 현재는 `(Epoch, StartOffset)`을 교환해 정확한 분기점까지만 자릅니다.",
+          "Follower Pull 복제: Follower는 컨슈머처럼 Leader에게 `FetchRequest`를 보내 자신의 `LEO` 이후 레코드를 순차 복제합니다.",
+          "ISR 유지 조건 (`replica.lag.time.max.ms`): Follower가 기본 30초(`replica.lag.time.max.ms`) 안에 Leader에 Fetch 요청을 보내지 못하면 지연 복제본으로 판단해 `ISR`에서 제외(`Shrink`)합니다.",
+          "HW 전진과 가시성: Leader는 모든 ISR의 `LEO` 중 최솟값으로 `HW`를 갱신합니다. 컨슈머는 `offset < HW`인 커밋된 메시지만 읽을 수 있습니다.",
+          "Leader Epoch 정합성 (KIP-101): 과거에는 Follower 재기동 시 낡은 `HW`만 보고 로그를 자르다(Truncation) 유실이나 불일치가 생겼습니다. 현재는 `(Epoch, StartOffset)`을 교환해 정확한 분기점까지만 자릅니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -358,9 +358,9 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
       {
         id: "kf05-qa1",
         question: "Producer에서 `acks=all`만 설정하면 데이터 유실이 절대 발생하지 않나요? 브로커 쪽에 반드시 같이 맞춰야 할 설정은 무엇인가요?",
-        intent: "`acks=all`이 '전체 RF'가 아니라 '현재 살아있는 ISR'을 의미한다는 핵심 함정을 아는지 검증합니다.",
+        intent: "`acks=all`의 기준이 전체 RF가 아닌 현재 살아있는 ISR 목록임을 정확히 아는지 검증합니다.",
         modelAnswer:
-          "아닙니다. `acks=all`은 토픽의 `Replication Factor` 전체가 아니라 **현재 `ISR`에 남아있는 모든 복제본**의 확인을 의미합니다. 만약 Follower 장애로 ISR이 Leader 1개만 남았다면 `acks=all`도 실질적으로 `acks=1`과 동일하게 동작해 Leader가 죽을 때 데이터가 유실됩니다. 따라서 브로커/토픽에 `min.insync.replicas=2`(RF=3 기준)와 `unclean.leader.election.enable=false`를 반드시 함께 설정해야 최소 2곳에 복제된 경우에만 쓰기를 허용하고 비동기 복제본의 리더 승격을 막을 수 있습니다.",
+          "그렇지 않습니다. `acks=all`은 토픽의 `Replication Factor` 전체가 아닌 **현재 `ISR`에 남아있는 복제본**의 확인을 의미합니다. Follower 장애로 ISR이 Leader 1개만 남으면 `acks=all`도 사실상 `acks=1`처럼 동작해 Leader 장애 시 데이터가 유실됩니다. 브로커나 토픽에 `min.insync.replicas=2`(RF=3 기준)와 `unclean.leader.election.enable=false`를 함께 설정해야 최소 2곳에 복제됐을 때만 쓰기를 허용하고 비동기 복제본의 리더 승격도 막을 수 있습니다.",
         followUp: "그렇다면 `RF=3, min.insync.replicas=2`인 상태에서 브로커 2대가 동시에 죽으면 Producer와 Consumer는 각각 어떻게 동작하나요?",
       },
       {
@@ -368,15 +368,15 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "Kafka에서 컨슈머가 Leader의 `LEO`(Log End Offset)까지 바로 읽지 않고 `HW`(High Watermark)까지만 읽게 제한하는 이유는 무엇인가요?",
         intent: "Dirty Read / Phantom Read 방지와 Leader 장애 전환 시 일관성 유지 원리를 설명하는지 봅니다.",
         modelAnswer:
-          "Leader에만 쓰여 있고 아직 Follower에 복제되지 않은 레코드(`HW`와 `LEO` 사이)를 컨슈머가 먼저 읽어버린 상태에서 Leader가 장애로 교체되면, 새 Leader에는 해당 레코드가 존재하지 않습니다. 결국 존재하지 않는 이벤트를 컨슈머가 이미 처리해 버린 모순(유령 읽기)이 발생합니다. 따라서 모든 ISR에 복제되어 장애가 나도 보존이 확실한 `High Watermark`까지만 읽기를 허용해 일관성을 보장합니다.",
+          "Leader에만 쓰이고 Follower에 복제되지 않은 레코드(`HW`와 `LEO` 사이)를 컨슈머가 먼저 읽은 뒤 Leader가 교체되면, 새 Leader에는 해당 레코드가 존재하지 않습니다. 존재하지 않는 이벤트를 컨슈머가 이미 처리해 버린 모순(유령 읽기)이 생깁니다. 모든 ISR에 복제되어 장애 상황에서도 보존이 확실한 `High Watermark`까지만 읽기를 허용해야 일관성이 유지됩니다.",
         followUp: "Follower가 잠시 느려졌다가 재기동할 때 `HW`만 가지고 로그를 자르면 어떤 버그가 발생할 수 있고 Kafka는 이를 어떻게 해결했나요?",
       },
     ],
     examTraps: [
       {
         trap: "`acks=all`이면 `Replication Factor`가 3일 때 항상 3개 브로커 모두의 응답을 기다린다고 생각함",
-        reason: "`all`의 기준은 RF가 아니라 **현재 동적으로 변하는 ISR 목록**입니다.",
-        fix: "ISR이 1개로 줄어드는 상황을 방어하려면 반드시 `min.insync.replicas >= 2`를 짝으로 설정하세요.",
+        reason: "`all`은 고정된 RF 전체가 아닌 **현재 동적으로 변하는 ISR 목록**을 기준으로 동작합니다.",
+        fix: "ISR이 1개로 줄어드는 상황을 방어하려면 `min.insync.replicas >= 2`를 반드시 함께 설정하세요.",
       },
       {
         trap: "가용성과 무손실을 모두 얻으려고 `RF=3`, `min.insync.replicas=3`으로 설정함",
@@ -403,7 +403,7 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
   {
     slug: "kafka-control-plane-zookeeper-to-kraft",
     stageId: "stage2-broker-kraft",
-    title: "ZooKeeper에서 KRaft(Kafka Raft)로: Control Plane 메타데이터 아키텍처 진화",
+    title: "ZooKeeper에서 KRaft(Kafka Raft)로의 Control Plane 메타데이터 전환",
     subtitle:
       "외부 `ZooKeeper` 의존성의 한계와 `KRaft` 내장 Raft 합의 · `__cluster_metadata` 이벤트 로그 전환",
     updatedAt: "2026-12-28",
@@ -411,15 +411,15 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
     summaryPoints: [
       {
         label: "기존 ZooKeeper 한계",
-        text: "브로커 메타데이터와 컨트롤러 선출을 외부 `ZooKeeper` 앙상블에 의존해 **이중 시스템 운영**, 컨트롤러 전환 시 **전체 메타데이터 재로딩(Cold Start)**, **파티션 확장 한계**가 발생했습니다.",
+        text: "브로커 메타데이터와 컨트롤러 선출을 외부 `ZooKeeper` 앙상블에 의존했습니다. 그 결과 **이중 시스템 운영**, 컨트롤러 전환 시 **전체 메타데이터 재로딩(Cold Start)**, **파티션 확장 한계**가 따랐습니다.",
       },
       {
         label: "KRaft 내장 합의",
-        text: "`KRaft`(KIP-500)는 Kafka 내부 Controller Quorum이 **Raft 합의**로 메타데이터를 **`__cluster_metadata`** 단일 토픽(Event Log)에 직접 복제해 외부 ZooKeeper를 완전히 제거했습니다(Kafka 4.0부터 완전 제거).",
+        text: "`KRaft`(KIP-500)는 내부 Controller Quorum의 **Raft 합의**로 메타데이터를 **`__cluster_metadata`** 단일 토픽에 직접 복제합니다. Kafka 4.0부터는 외부 ZooKeeper가 완전히 제거되었습니다.",
       },
       {
         label: "밀리초 단위 Failover",
-        text: "Standby Controller들이 메타데이터 로그를 메모리 캐시에 실시간 동기화하고 있어 Active Controller 장애 시 **수 초~수십 초가 걸리던 Failover가 밀리초 수준**으로 단축됩니다.",
+        text: "Standby Controller들이 메타데이터 로그를 메모리 캐시에 실시간 동기화합니다. Active Controller 장애 시 **기존 수 초~수십 초 걸리던 Failover가 밀리초 수준**으로 단축됩니다.",
       },
     ],
     deepDiveConcepts: [
@@ -428,19 +428,19 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
         term: "ZooKeeper 기반 Control Plane의 3대 구조적 병목",
         englishTerm: "ZooKeeper-Based Controller Limitations",
         oneLineDef:
-          "구형 아키텍처에서는 `ZooKeeper`가 클러스터 상태를 쥐고, 선출된 단일 Active Controller 브로커가 RPC(`LeaderAndIsr`, `UpdateMetadata`)로 전 브로커에 푸시했습니다.",
+          "구형 아키텍처에서는 `ZooKeeper`가 클러스터 상태를 보관하고, 선출된 단일 Active Controller 브로커가 RPC(`LeaderAndIsr`, `UpdateMetadata`)로 전 브로커에 상태를 전파했습니다.",
         whyItExists:
-          "초기 Kafka는 분산 합의 엔진을 직접 구현하지 않고 성숙한 `ZooKeeper`에 리더 선출과 토픽·ACL·브로커 메타데이터 저장을 위임해 빠르게 발전할 수 있었습니다.",
+          "초기 Kafka는 분산 합의 엔진을 직접 구현하는 대신 검증된 `ZooKeeper`에 리더 선출과 토픽·ACL·브로커 메타데이터 저장을 위임했습니다.",
         howItWorks: [
-          "이중 운영 복잡도 (Dual Systems): Kafka와 별개로 ZooKeeper 앙상블(JVM, 보안, 모니터링, 업그레이드)을 별도 운영해야 했습니다.",
-          "상태 불일치 (Split-State Risk): ZooKeeper Watch 알림 지연이나 네트워크 분할 시 ZooKeeper 상태, Active Controller 메모리, 각 브로커 상태가 서로 어긋나는 버그가 잦았습니다.",
-          "컨트롤러 페일오버 지연: Active Controller 브로커가 죽으면 새 Controller가 ZooKeeper에서 전체 토픽·파티션 메타데이터를 처음부터 다시 읽어 들이느라(O(파티션 수)) 대규모 클러스터에서는 수십 초간 리더 선출이 마비되었습니다.",
-          "파티션 수 상한: 파티션이 20만 개를 넘기 시작하면 ZooKeeper Watch와 컨트롤러 RPC 부하 때문에 클러스터 안정성이 급격히 떨어졌습니다.",
+          "이중 운영 복잡도 (Dual Systems): Kafka와 별개로 ZooKeeper 앙상블의 JVM, 보안, 모니터링, 업그레이드를 함께 관리해야 했습니다.",
+          "상태 불일치 (Split-State Risk): ZooKeeper Watch 알림이 지연되거나 네트워크가 분할되면 ZooKeeper, Active Controller 메모리, 각 브로커 상태가 서로 어긋나는 문제가 발생했습니다.",
+          "컨트롤러 페일오버 지연: Active Controller가 죽으면 새 Controller가 ZooKeeper에서 전체 토픽·파티션 메타데이터를 처음부터 다시 읽어야 했습니다(O(파티션 수)). 대규모 클러스터에서는 수십 초간 리더 선출이 멈췄습니다.",
+          "파티션 수 상한: 파티션이 20만 개를 넘으면 ZooKeeper Watch와 컨트롤러 RPC 부하가 커져 클러스터 안정성이 떨어졌습니다.",
         ],
         keyFieldsOrFlags: [
           {
             name: "zookeeper.connect / zookeeper.session.timeout.ms",
-            role: "구형 브로커가 외부 ZooKeeper 앙상블과 세션을 유지하는 설정. Kafka 4.0부터는 완전히 제거되었습니다.",
+            role: "구형 브로커가 외부 ZooKeeper 앙상블과 세션을 유지하는 설정. Kafka 4.0부터 완전히 제거되었습니다.",
             example: "zookeeper.session.timeout.ms=18000 (레거시)",
           },
           {
@@ -450,21 +450,21 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
           },
         ],
         mentalModel:
-          "ZooKeeper 시절은 **외부 시청 등기소(ZooKeeper)**에 모든 장부를 맡겨두고, 새로 뽑힌 시장(Active Controller)이 취임할 때마다 등기소 서류 수십만 장을 처음부터 다시 복사해 가느라 행정 마비가 오던 구조입니다.",
+          "ZooKeeper 시절은 **외부 시청 등기소(ZooKeeper)**에 모든 장부를 맡겨두고, 새 시장(Active Controller)이 취임할 때마다 서류 수십만 장을 처음부터 다시 복사해 가느라 행정이 멈추던 구조입니다.",
       },
       {
         id: "kraft-raft-quorum-architecture",
         term: "`KRaft` (Kafka Raft Metadata Mode) 내부 동작",
         englishTerm: "KRaft Quorum · __cluster_metadata & Snapshot",
         oneLineDef:
-          "Kafka 노드 자체가 Raft 합의(`Controller Quorum`)를 수행해 클러스터 메타데이터 변경을 이벤트 로그(`__cluster_metadata`)로 브로커에 전파하는 아키텍처입니다.",
+          "Kafka 노드 자체가 Raft 합의(`Controller Quorum`)를 수행해 메타데이터 변경을 이벤트 로그(`__cluster_metadata`)로 브로커에 전파하는 아키텍처입니다.",
         whyItExists:
-          "메타데이터도 결국 '순서 있는 변경 이벤트 스트림'이므로, Kafka가 가장 잘하는 **로그 복제 + 스냅샷** 모델로 통합해 수백만 파티션과 즉각적인 컨트롤러 페일오버를 달성합니다.",
+          "메타데이터 변경 역시 순서 있는 이벤트 스트림입니다. 이를 Kafka의 **로그 복제 + 스냅샷** 모델로 통합하면 수백만 파티션 수용과 즉각적인 컨트롤러 전환이 가능해집니다.",
         howItWorks: [
-          "노드 역할 분리 (`process.roles`): 프로덕션에서는 **Controller 전용 노드(3/5대 홀수 쿼럼)**와 **Broker 전용 노드**를 분리(`controller`, `broker`)하며, 소규모/개발 환경에서만 `broker,controller` 겸용(Combined)을 씁니다.",
-          "메타데이터 Pull 복제: ZooKeeper 시절의 Controller Push 대신, 모든 Broker와 Standby Controller가 Active Controller(Raft Leader)로부터 `__cluster_metadata` 토픽을 Pull(Fetch)해 인메모리 상태를 실시간 최신화합니다.",
-          "초고속 Failover: Standby Controller들은 이미 메모리 메타데이터 캐시를 최신 상태로 웜업해 두고 있으므로 Leader 장애 시 재로딩 없이 즉시 Active로 승격합니다.",
-          "메타데이터 스냅샷 (Snapshot): `__cluster_metadata` 로그가 무한정 커지지 않도록 주기적으로 현재 메타데이터 상태 스냅샷을 생성해 오래된 로그를 절단하고 기동 시간을 줄입니다.",
+          "노드 역할 분리 (`process.roles`): 프로덕션에서는 **Controller 전용 노드(3/5대 홀수 쿼럼)**와 **Broker 전용 노드**를 분리(`controller`, `broker`)합니다. 소규모·개발 환경에서만 `broker,controller` 겸용(Combined)을 씁니다.",
+          "메타데이터 Pull 복제: 과거 Controller Push 대신 모든 Broker와 Standby Controller가 Active Controller(Raft Leader)로부터 `__cluster_metadata` 토픽을 Pull(Fetch)해 인메모리 상태를 최신화합니다.",
+          "초고속 Failover: Standby Controller는 메모리 메타데이터 캐시를 이미 웜업한 상태이므로, Leader 장애 시 재로딩 없이 즉시 Active로 승격합니다.",
+          "메타데이터 스냅샷 (Snapshot): `__cluster_metadata` 로그가 무한정 커지지 않도록 주기적으로 현재 메타데이터 스냅샷을 생성합니다. 이후 오래된 로그를 절단해 기동 시간을 줄입니다.",
         ],
         comparison: {
           title: "ZooKeeper 모드 vs `KRaft` 모드 아키텍처 비교",
@@ -561,7 +561,7 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "Kafka가 오랫동안 사용하던 ZooKeeper를 버리고 KRaft(KIP-500)로 아키텍처를 전환한 가장 큰 기술적 이유는 무엇인가요?",
         intent: "운영 단순화를 넘어 '메타데이터 재로딩 지연', 'Controller-ZK 상태 불일치', '파티션 확장성' 문제를 짚는지 평가합니다.",
         modelAnswer:
-          "세 가지 핵심 이유가 있습니다. 첫째, ZooKeeper와 Kafka 두 분산 시스템을 함께 운영·보안·튜닝해야 하는 복잡도와 둘 사이의 메타데이터 상태 불일치 문제를 없애기 위함입니다. 둘째, 기존에는 Active Controller 장애 시 새 Controller가 ZooKeeper에서 모든 파티션 정보를 다시 읽어 들이느라 대규모 클러스터에서 수십 초의 마비가 발생했으나, KRaft는 Standby Controller가 `__cluster_metadata` 로그를 메모리에 실시간 복제해 두어 밀리초 단위로 Failover됩니다. 셋째, 파티션 수가 수십만 개를 넘길 때 ZooKeeper Watch와 RPC 병목을 극복해 수백만 파티션까지 확장하기 위함입니다.",
+          "ZooKeeper와 Kafka 두 분산 시스템을 함께 운영하고 보안을 맞추는 복잡도와, 둘 사이의 메타데이터 상태 불일치를 없애는 것이 핵심 배경입니다. 기존에는 Active Controller 장애 시 새 Controller가 ZooKeeper에서 전체 파티션 정보를 다시 읽어 들이느라 대규모 클러스터에서 수십 초 동안 마비가 생겼습니다. KRaft에서는 Standby Controller가 `__cluster_metadata` 로그를 메모리에 실시간 복제해 두므로 Failover가 밀리초 단위로 끝납니다. 또한 ZooKeeper Watch와 RPC 병목을 제거해 수백만 파티션 규모로 확장할 수 있습니다.",
         followUp: "KRaft 프로덕션 환경에서 Broker와 Controller 노드를 분리(Isolated)하는 것과 한 프로세스에 합치는(Combined) 것의 차이는 무엇인가요?",
       },
       {
@@ -569,7 +569,7 @@ export const STAGE2_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "KRaft의 메타데이터 토픽(`__cluster_metadata`)은 일반 토픽과 달리 어떻게 저장되고 무한 증가를 막나요?",
         intent: "Raft 합의 로그와 주기적 Snapshot 컴팩션 메커니즘 이해도를 확인합니다.",
         modelAnswer:
-          "`__cluster_metadata`는 단일 파티션의 Raft 로그로 Controller Quorum에 복제되며, 일반 토픽과 달리 시간/용량으로 오래된 이벤트를 지우면 현재 토픽·ACL 정의 자체가 사라집니다. 따라서 KRaft는 주기적으로 현재 인메모리 메타데이터 전체 상태를 스냅샷(Snapshot) 파일로 저장한 뒤, 스냅샷에 포함된 시점 이전의 오래된 로그 세그먼트만 안전하게 삭제합니다. 덕분에 브로커 재기동 시에도 처음부터 로그를 다 재생하지 않고 최신 스냅샷 이후 델타만 읽어 빠르게 복구됩니다.",
+          "`__cluster_metadata`는 단일 파티션의 Raft 로그로 Controller Quorum에 복제됩니다. 일반 토픽처럼 시간이나 용량 기준으로 오래된 이벤트를 지우면 토픽이나 ACL 정의 자체가 사라집니다. 이를 막기 위해 KRaft는 현재 인메모리 메타데이터 전체 상태를 주기적으로 스냅샷(Snapshot) 파일로 저장한 뒤, 스냅샷 시점 이전의 로그 세그먼트만 안전하게 삭제합니다. 브로커 재기동 시에도 처음부터 로그를 전부 재생하는 대신 최신 스냅샷 이후 변경분만 읽어 빠르게 복구됩니다.",
         followUp: "Controller Quorum을 3대로 구성했을 때 몇 대의 Controller 장애까지 클러스터가 정상 동작할 수 있나요?",
       },
     ],

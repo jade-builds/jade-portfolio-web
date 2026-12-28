@@ -4,15 +4,15 @@ export const STAGE1_REDIS_TOPICS: readonly StudyTopicDetail[] = [
   {
     slug: "redis-single-thread-event-loop-io",
     stageId: "stage1-architecture",
-    title: "Redis는 왜 싱글 스레드인데 빠른가? 이벤트 루프와 I/O 멀티플렉싱",
+    title: "Redis 싱글 스레드 아키텍처: 이벤트 루프와 I/O 멀티플렉싱",
     subtitle:
-      "`aeEventLoop` 기반 Non-blocking 소켓 처리, `epoll`/`kqueue` 멀티플렉싱, 그리고 Redis 6.0+ `io-threads`와 `BIO` 스레드의 역할 분리",
+      "`aeEventLoop` 기반 Non-blocking 소켓 처리와 `epoll`/`kqueue` 멀티플렉싱 원리를 살펴봅니다. Redis 6.0+ `io-threads`와 `BIO` 스레드의 역할 분리도 정리합니다.",
     updatedAt: "2026-12-28",
     estimatedMinutes: 14,
     summaryPoints: [
       {
         label: "성능 핵심",
-        text: "Redis의 병목은 CPU 연산이 아니라 **메모리 접근과 네트워크 I/O**입니다. 인메모리 처리와 Lock-free 싱글 스레드 실행으로 스레드 경합과 컨텍스트 스위칭 비용을 제거했습니다.",
+        text: "Redis의 병목은 **메모리 접근과 네트워크 I/O**에 있습니다. 인메모리 처리와 Lock-free 싱글 스레드 실행으로 스레드 경합과 컨텍스트 스위칭 비용을 없앴습니다.",
       },
       {
         label: "I/O 멀티플렉싱",
@@ -60,10 +60,10 @@ export const STAGE1_REDIS_TOPICS: readonly StudyTopicDetail[] = [
       },
       {
         id: "command-single-thread-vs-io-bio",
-        term: "싱글 스레드 실행 모델 vs `BIO` · `io-threads`",
+        term: "싱글 스레드 실행 모델과 `BIO` · `io-threads`",
         englishTerm: "Single-Threaded Execution · Background I/O · Threaded I/O",
         oneLineDef:
-          "Redis는 \"완전한 단일 스레드 프로세스\"가 아니라, **명령 실행 엔진만 싱글 스레드**로 유지하고 디스크·소켓 직렬화는 백그라운드/I/O 스레드로 분리한 하이브리드 구조입니다.",
+          "**명령 실행 엔진만 싱글 스레드**로 유지하고 디스크·소켓 직렬화는 백그라운드와 I/O 스레드로 분리한 하이브리드 구조입니다.",
         whyItExists:
           "네트워크 대역폭이 10GbE 이상으로 커지고 대용량 키 삭제나 `AOF fsync`가 잦아지면서, 순수 1개 스레드가 소켓 I/O와 느린 디스크 해제까지 떠안으면 메인 루프가 멈추기 때문입니다.",
         howItWorks: [
@@ -116,7 +116,7 @@ export const STAGE1_REDIS_TOPICS: readonly StudyTopicDetail[] = [
           },
           {
             name: "io-threads-do-reads",
-            role: "`io-threads` 활성화 시 쓰기뿐 아니라 소켓 읽기와 명령 파싱까지 멀티스레드로 분산할지 결정합니다.",
+            role: "`io-threads` 활성화 시 쓰기와 함께 소켓 읽기 및 명령 파싱까지 멀티스레드로 분산할지 결정합니다.",
             example: "io-threads 4 / io-threads-do-reads yes",
           },
         ],
@@ -185,7 +185,7 @@ export const STAGE1_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         question: "Redis는 싱글 스레드라고 하는데, 정말 프로세스 내에 스레드가 하나뿐인가요?",
         intent: "명령 실행 엔진과 백그라운드 I/O·네트워크 I/O 스레드를 구분해 이해하고 있는지 평가합니다.",
         modelAnswer:
-          "아닙니다. 정확히는 **사용자의 명령을 파싱해 자료구조를 조작하는 핵심 실행 루프(Event Loop)가 싱글 스레드**로 동작합니다. 디스크에 `AOF`를 `fsync`하거나 `UNLINK`로 대용량 키 메모리를 비동기 해제하는 `BIO` 백그라운드 스레드 3종이 기본으로 존재하며, `RDB`/`AOF Rewrite` 시에는 `fork()`로 자식 프로세스를 띄웁니다. 또한 Redis 6.0부터는 소켓 `read`/`write`와 RESP 파싱 부하를 분산하기 위해 `io-threads` 옵션을 통해 멀티스레드 I/O를 지원합니다.",
+          "프로세스 내 스레드가 하나만 있는 것은 아닙니다. 정확히는 **사용자의 명령을 파싱해 자료구조를 조작하는 핵심 이벤트 루프가 싱글 스레드**로 동작합니다. 디스크에 `AOF`를 `fsync`하거나 `UNLINK`로 대용량 키 메모리를 비동기 해제하는 `BIO` 백그라운드 스레드 3종이 기본으로 존재하며, `RDB`/`AOF Rewrite` 시에는 `fork()`로 자식 프로세스를 띄웁니다. Redis 6.0부터는 소켓 `read`/`write`와 RESP 파싱 부하를 분산하기 위해 `io-threads` 옵션으로 멀티스레드 I/O도 지원합니다.",
         followUp: "`io-threads`를 켜면 동시성 문제(Race Condition)가 생기지 않나요? 왜 안전한가요?",
       },
       {
@@ -193,15 +193,15 @@ export const STAGE1_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         question: "싱글 스레드인데도 수만 명의 동시 접속자 요청을 어떻게 막힘없이 처리할 수 있나요?",
         intent: "I/O 멀티플렉싱(`epoll`/`kqueue`)과 Non-blocking 소켓의 결합 원리를 설명할 수 있는지 봅니다.",
         modelAnswer:
-          "커널 수준의 **I/O 멀티플렉싱(`epoll`, `kqueue`)**과 **Non-blocking 소켓** 덕분입니다. 블로킹 I/O처럼 특정 클라이언트의 패킷이 도착할 때까지 스레드가 기다리지 않고, 커널에 수만 개 소켓을 등록한 뒤 `epoll_wait`로 **읽거나 쓸 준비가 완료된 소켓 FD만** 통지받습니다. 메인 스레드는 준비된 소켓의 버퍼만 즉시 메모리로 읽어 `O(1)`/`O(log N)` 인메모리 연산을 마치고 다음 이벤트로 넘어가기 때문에 연결 수가 많아도 대기 지연이 전파되지 않습니다.",
-        followUp: "그럼에도 불구하고 Redis 싱글 스레드가 갑자기 수 초간 멈추는(Latency Spike) 대표적인 원인은 무엇인가요?",
+          "커널 수준의 **I/O 멀티플렉싱(`epoll`, `kqueue`)**과 **Non-blocking 소켓** 덕분입니다. 블로킹 I/O처럼 특정 클라이언트의 패킷이 도착할 때까지 스레드가 기다리지 않고, 커널에 수만 개 소켓을 등록한 뒤 `epoll_wait`로 **읽거나 쓸 준비가 완료된 소켓 FD만** 통지받습니다. 메인 스레드는 준비된 소켓의 버퍼만 즉시 메모리로 읽어 `O(1)`/`O(log N)` 연산을 마치고 다음 이벤트로 넘어가기 때문에 연결 수가 많아도 대기 지연이 전파되지 않습니다.",
+        followUp: "그럼에도 Redis 싱글 스레드가 갑자기 수 초간 멈추는(Latency Spike) 대표적인 원인은 무엇인가요?",
       },
       {
         id: "rd01-q3",
-        question: "면접에서 '멀티스레드 Memcached 대비 싱글 스레드 Redis의 장단점'을 묻는다면 어떻게 답하시겠습니까?",
+        question: "멀티스레드 Memcached와 비교했을 때 싱글 스레드 Redis는 어떤 장단점이 있나요?",
         intent: "Lock 경합 회피와 코어 확장성 사이의 아키텍처 트레이드오프를 파악하는지 확인합니다.",
         modelAnswer:
-          "Redis는 명령 실행이 싱글 스레드이므로 Hash, Sorted Set, List 같은 **복잡한 자료구조를 구현할 때 세밀한 Mutex/Spinlock을 걸 필요가 없어** 코드가 단순하고 Lock 경합·컨텍스트 스위칭 비용이 0입니다. 반면 단일 코어 연산 한계에 부딪히면 단일 인스턴스 Scale-up 효과가 적고, `KEYS *`나 거대 키 `DEL` 같은 $O(N)$ 명령 하나가 전체 클라이언트를 블로킹합니다. Memcached는 단순 K-V 캐시에 멀티스레드 슬랩 락으로 멀티코어를 곧바로 활용하기 유리하고, Redis는 풍부한 자료구조와 원자적 연산을 얻는 대신 샤딩(Cluster)이나 다중 인스턴스로 멀티코어를 활용합니다.",
+          "Redis는 명령 실행이 싱글 스레드이므로 Hash, Sorted Set, List 같은 **복잡한 자료구조를 구현할 때 세밀한 Mutex/Spinlock을 걸 필요가 없어** 코드가 간결하고 Lock 경합·컨텍스트 스위칭 비용이 0입니다. 반면 단일 코어 연산 한계에 부딪히면 단일 인스턴스 Scale-up 효과가 적고, `KEYS *`나 거대 키 `DEL` 같은 $O(N)$ 명령 하나가 전체 클라이언트를 블로킹합니다. Memcached는 단순 K-V 캐시에 멀티스레드 슬랩 락으로 멀티코어를 곧바로 활용하기 유리하고, Redis는 풍부한 자료구조와 원자적 연산을 얻는 대신 Cluster 샤딩이나 다중 인스턴스로 멀티코어를 활용합니다.",
         followUp: "한 대의 16코어 장비에서 Redis를 최대한 활용하려면 어떤 구성을 택하나요?",
       },
     ],
@@ -243,7 +243,7 @@ export const STAGE1_REDIS_TOPICS: readonly StudyTopicDetail[] = [
     stageId: "stage1-architecture",
     title: "`redisObject`, 내부 인코딩(`int`/`embstr`/`listpack`/`skiplist`)과 메모리 단편화",
     subtitle:
-      "16바이트 `redisObject` 헤더, 문자열 `SDS`·`embstr` 최적화, `ziplist`를 대체한 `listpack`, 그리고 `jemalloc` 단편화 진단",
+      "16바이트 `redisObject` 헤더와 문자열 `SDS`·`embstr` 최적화를 다룹니다. `ziplist`를 대체한 `listpack` 구조와 `jemalloc` 단편화 진단 기준도 정리합니다.",
     updatedAt: "2026-12-28",
     estimatedMinutes: 15,
     summaryPoints: [
@@ -490,9 +490,9 @@ export const STAGE1_REDIS_TOPICS: readonly StudyTopicDetail[] = [
   {
     slug: "redis-pipelining-lua-transactions",
     stageId: "stage1-architecture",
-    title: "Pipelining, `MULTI/EXEC` 트랜잭션과 Lua Script 원자성 보장",
+    title: "Pipelining, `MULTI/EXEC` 트랜잭션과 Lua Script 원자성",
     subtitle:
-      "RTT를 줄이는 Pipelining, RDBMS와 달리 Rollback이 없는 `MULTI/EXEC` + `WATCH`, 그리고 Read-Modify-Write를 원자화하는 Lua Script & Functions",
+      "RTT를 줄이는 Pipelining과 롤백 없는 `MULTI/EXEC` + `WATCH` 낙관적 락을 비교합니다. Read-Modify-Write를 원자화하는 Lua Script와 Redis Functions도 다룹니다.",
     updatedAt: "2026-12-28",
     estimatedMinutes: 14,
     summaryPoints: [
@@ -548,8 +548,8 @@ export const STAGE1_REDIS_TOPICS: readonly StudyTopicDetail[] = [
           "여러 명령을 묶어 중간 상태를 다른 클라이언트가 보지 못하게(Isolation) 실행해야 할 때 사용합니다. RDBMS의 Undo 로그 기반 롤백 대신 성능을 택했습니다.",
         howItWorks: [
           "**컴파일(큐잉) 에러 vs 런타임 에러**: `MULTI` 상태에서 문법 오류·존재하지 않는 명령이 들어오면 `EXEC` 시 전체 트랜잭션이 거절됩니다. 반면 String 키에 `LPUSH`를 하는 **런타임 타입 오류는 해당 명령만 실패하고 나머지 명령은 정상 커밋**됩니다(Rollback 없음).",
-          "**`WATCH` 낙관적 락 (CAS)**: `MULTI` 전에 `WATCH key`를 걸고 값을 읽은 뒤, `EXEC` 호출 전까지 다른 클라이언트가 `key`를 수정/만료시키면 `EXEC`가 `nil`을 반환하며 트랜잭션을 취소합니다.",
-          "**Read 결과 분기 불가**: `MULTI` 안의 `GET`은 실행 시점이 아니라 `EXEC` 때 한꺼번에 반환되므로, 이전 명령 결과를 보고 다음 명령을 조건 분기할 수 없습니다.",
+          "**`WATCH` 낙관적 락 (CAS)**: `MULTI` 전에 `WATCH key`를 걸고 값을 읽은 뒤, `EXEC` 호출 전까지 다른 클라이언트가 `key`를 수정·만료시키면 `EXEC`가 `nil`을 반환하며 트랜잭션을 취소합니다.",
+          "**Read 결과 분기 제한**: `MULTI` 안의 `GET` 결과는 `EXEC` 시점에 한꺼번에 반환되므로, 이전 명령 결과를 보고 다음 명령을 조건 분기할 수 없습니다.",
         ],
         comparison: {
           title: "Pipelining · MULTI/EXEC · Lua Script 핵심 비교",
@@ -676,7 +676,7 @@ export const STAGE1_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         question: "Redis의 `MULTI/EXEC` 트랜잭션은 왜 RDBMS처럼 롤백(Rollback)을 지원하지 않나요?",
         intent: "Redis의 설계 철학(단순성·성능)과 트랜잭션 실패 유형 구분을 이해하고 있는지 봅니다.",
         modelAnswer:
-          "Redis는 런타임 에러(예: 문자열 키에 `INCR` 실행)가 **프로그래머의 버그**에서 비롯되므로, 성능과 내부 구현을 복잡하게 만드는 Undo 로그 기반 롤백을 넣지 않는다고 공식 문서에서 명시합니다. 실제로 `MULTI` 큐잉 시점의 문법 오류나 인자 개수 오류는 `EXEC` 때 전체가 취소되지만, `EXEC` 실행 중 발생한 타입 불일치 에러는 해당 명령만 에러를 반환하고 **이전·이후의 정상 명령은 모두 적용**됩니다. 따라서 원자적 조건 검증이 필요하면 `WATCH`나 Lua Script를 써야 합니다.",
+          "Redis는 런타임 에러(예: 문자열 키에 `INCR` 실행)가 **프로그래머의 버그**에서 비롯되므로, 성능과 내부 구현을 복잡하게 만드는 Undo 로그 기반 롤백을 넣지 않는다고 공식 문서에서 명시합니다. 실제로 `MULTI` 큐잉 시점의 문법 오류나 인자 개수 오류는 `EXEC` 때 전체가 취소됩니다. 반면 `EXEC` 실행 중 발생한 타입 불일치 에러는 해당 명령만 에러를 반환하고 **나머지 정상 명령은 모두 적용**됩니다. 따라서 원자적 조건 검증이 필요하면 `WATCH`나 Lua Script를 써야 합니다.",
         followUp: "그렇다면 `MULTI/EXEC`는 언제 쓰고, 왜 Pipelining과 함께 조합하나요?",
       },
       {
@@ -684,7 +684,7 @@ export const STAGE1_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         question: "Pipelining, `MULTI/EXEC`, Lua Script의 차이를 원자성과 RTT 관점에서 설명해 주세요.",
         intent: "세 메커니즘의 네트워크 비용과 동시성 보장 수준을 정확히 구별하는지 확인합니다.",
         modelAnswer:
-          "**Pipelining**은 여러 명령을 한 번에 보내 **RTT만 1회로 줄이는 최적화**일 뿐, 서버가 다른 클라이언트 명령을 중간에 실행할 수 있어 원자성이 없습니다. **`MULTI/EXEC`**는 `EXEC` 시점에 큐의 명령을 다른 요청 개입 없이 연속 실행(격리성)하지만, 명령 실행 중 읽은 값으로 조건 분기를 할 수 없고 롤백도 없습니다. **Lua Script**는 1 RTT로 동작하면서 서버 내에서 `redis.call`로 값을 읽고 조건 분기 후 수정까지 **하나의 거대한 원자적 명령**처럼 실행되므로 Read-Modify-Write에 가장 강력합니다.",
+          "**Pipelining**은 여러 명령을 한 번에 보내 **RTT만 1회로 줄이는 최적화**입니다. 서버가 다른 클라이언트 명령을 중간에 실행할 수 있어 원자성이 없습니다. **`MULTI/EXEC`**는 `EXEC` 시점에 큐의 명령을 다른 요청 개입 없이 연속 실행하지만, 실행 중 읽은 값으로 조건 분기를 할 수 없고 롤백도 없습니다. **Lua Script**는 1 RTT로 동작하면서 서버 내에서 `redis.call`로 값을 읽고 조건 분기 후 수정까지 **하나의 원자적 명령**으로 실행하므로 Read-Modify-Write에 가장 적합합니다.",
         followUp: "Lua Script를 쓸 때 Redis Cluster 환경에서 반드시 지켜야 하는 규칙은 무엇인가요?",
       },
       {

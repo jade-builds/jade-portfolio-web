@@ -12,7 +12,7 @@ export const CS_STAGES: readonly StudyStageMeta[] = [
     koreanTitle: "컴퓨터 구조 · OS 기초",
     focus: "CPU · 메모리 · 동시성",
     description:
-      "CPU 캐시 지역성, 프로세스/스레드, 가상 메모리와 동시성 제어 원리를 바닥부터 이해합니다.",
+      "CPU 캐시 지역성부터 프로세스·스레드, 가상 메모리, 동시성 제어까지 하드웨어와 OS 핵심 원리를 다집니다.",
   },
   {
     id: "stage2-network",
@@ -22,7 +22,7 @@ export const CS_STAGES: readonly StudyStageMeta[] = [
     koreanTitle: "네트워크 · 웹 통신 원리",
     focus: "TCP/IP · HTTP · I/O",
     description:
-      "패킷 전송과 TCP 혼잡 제어, HTTP/TLS 진화, 로드밸런서와 epoll/kqueue 기반 고성능 서버를 다룹니다.",
+      "TCP 연결과 혼잡 제어, HTTP·TLS 프로토콜 발전, L4/L7 로드밸런서와 커널 I/O 멀티플렉싱을 살펴봅니다.",
   },
   {
     id: "stage3-database",
@@ -32,7 +32,7 @@ export const CS_STAGES: readonly StudyStageMeta[] = [
     koreanTitle: "데이터베이스 내부 원리",
     focus: "B+Tree · MVCC · 샤딩",
     description:
-      "인덱스 물리 구조와 실행 계획, 트랜잭션 격리/MVCC, 락 경합과 분산 DB 확장 전략을 정리합니다.",
+      "B+Tree 인덱스와 실행 계획, 트랜잭션 격리·MVCC, 잠금 경합 제어, 샤딩·복제 기반 DB 확장 전략을 다룹니다.",
   },
   {
     id: "stage4-distributed-arch",
@@ -42,7 +42,7 @@ export const CS_STAGES: readonly StudyStageMeta[] = [
     koreanTitle: "분산 시스템 · 아키텍처 패턴",
     focus: "캐싱 · EDA · 장애 격리",
     description:
-      "다계층 캐싱, Outbox/Saga 비동기 메시징, Rate Limit/Circuit Breaker와 SRE 관측성을 학습합니다.",
+      "다계층 캐싱, Outbox·Saga 비동기 메시징, 장애 격리 전술과 SRE 관측성 체계를 설계합니다.",
   },
   {
     id: "stage5-system-design",
@@ -52,7 +52,7 @@ export const CS_STAGES: readonly StudyStageMeta[] = [
     koreanTitle: "실전 시스템 디자인 면접",
     focus: "프레임워크 · 6대 실전 설계",
     description:
-      "용량 산정 프레임워크와 티켓팅·결제·피드·URL 단축·Rate Limiter·검색·스트리밍 실전 설계를 다룹니다.",
+      "트래픽·용량 산정 프레임워크와 선착순 티켓팅, 피드, URL 단축 등 6가지 실전 시스템 설계를 풀이합니다.",
   },
 ];
 
@@ -64,7 +64,7 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     code: "CS-01",
     title: "CPU 실행 사이클, 메모리 계층(L1/L2/L3·RAM)과 캐시 지역성",
     summary:
-      "Memory Wall 극복을 위한 캐시 계층, 시간/공간 지역성, False Sharing이 백엔드 성능에 미치는 영향을 정리합니다.",
+      "L1/L2/L3 캐시 계층으로 메모리 병목(Memory Wall)을 줄이는 원리와 지역성, False Sharing이 서버 성능에 주는 영향을 짚어봅니다.",
     status: "published",
     interviewLevel: "Core",
     estimatedMinutes: 15,
@@ -77,7 +77,7 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     code: "CS-02",
     title: "프로세스 vs 스레드, PCB/TCB와 컨텍스트 스위칭 비용",
     summary:
-      "주소 공간 격리와 스레드 공유 자원, 커널/유저 모드 전환 및 스레드 풀 크기 산정 기준을 비교합니다.",
+      "프로세스와 스레드의 자원 경계, 커널 문맥 전환 시 발생하는 TLB·캐시 비용, 워크로드별 스레드 풀 산정 기준을 살펴봅니다.",
     status: "published",
     interviewLevel: "Core",
     estimatedMinutes: 15,
@@ -88,9 +88,9 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     stageId: "stage1-os-hardware",
     orderInStage: 3,
     code: "CS-03",
-    title: "가상 메모리, 페이징·TLB와 OOM / GC Stop-the-world 이해",
+    title: "가상 메모리·페이징·TLB와 OOM 및 GC Stop-the-world",
     summary:
-      "페이지 테이블과 TLB 히트율, 스와핑/OOM Killer, 런타임 GC의 Stop-the-world 지연 원인을 연결합니다.",
+      "다단계 페이지 테이블과 TLB 주소 변환, 스와핑·OOM Killer 개입, 런타임 GC의 Stop-the-world 지연 원인을 연결해 설명합니다.",
     status: "published",
     interviewLevel: "Senior",
     estimatedMinutes: 18,
@@ -103,7 +103,7 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     code: "CS-04",
     title: "동시성 제어: Race Condition, Mutex/Semaphore/CAS와 데드락",
     summary:
-      "임계 구역 보호 기법(Mutex, Semaphore, Lock-Free CAS)과 데드락 4조건·예방 전략을 정리합니다.",
+      "Mutex·Semaphore·CAS 기반 임계 구역 보호 방식과 데드락 4대 조건, 실무 회피 전략을 비교합니다.",
     status: "published",
     interviewLevel: "Core",
     estimatedMinutes: 18,
@@ -116,7 +116,7 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     code: "CS-05",
     title: "OSI 7계층과 TCP 3-Way Handshake, 흐름 제어·혼잡 제어",
     summary:
-      "연결 수립/해제(TIME_WAIT), 슬라이딩 윈도우와 혼잡 제어(CUBIC/BBR)가 지연 시간에 주는 영향을 다룹니다.",
+      "3-Way Handshake와 TIME_WAIT 상태, 슬라이딩 윈도우·혼잡 제어(CUBIC/BBR)가 네트워크 지연에 미치는 영향을 분석합니다.",
     status: "published",
     interviewLevel: "Core",
     estimatedMinutes: 18,
@@ -129,7 +129,7 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     code: "CS-06",
     title: "HTTP/1.1 → HTTP/2 → HTTP/3(QUIC) 진화와 TLS 핸드셰이크",
     summary:
-      "HOL Blocking 해결 과정, 멀티플렉싱, QUIC의 0-RTT 연결과 TLS 1.3 암호화 핸드셰이크를 비교합니다.",
+      "HTTP 버전별 멀티플렉싱과 HOL Blocking 해소 과정, QUIC 기반 0-RTT 연결과 TLS 1.3 핸드셰이크를 비교합니다.",
     status: "published",
     interviewLevel: "Core",
     estimatedMinutes: 16,
@@ -142,7 +142,7 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     code: "CS-07",
     title: "DNS, L4/L7 로드밸런서와 커널 I/O 멀티플렉싱(epoll/kqueue)",
     summary:
-      "요청 라우팅 경로와 L4 DSR vs L7 프록시 차이, C10K 문제를 해결한 논블로킹 I/O 멀티플렉싱을 정리합니다.",
+      "계층형 DNS 조회와 L4 DSR·L7 프록시의 트래픽 분산 방식, C10K 문제를 푸는 epoll/kqueue 구조를 다룹니다.",
     status: "published",
     interviewLevel: "Senior",
     estimatedMinutes: 20,
@@ -155,7 +155,7 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     code: "CS-08",
     title: "B+Tree 인덱스의 물리 구조, 커버링 인덱스와 실행 계획(EXPLAIN)",
     summary:
-      "클러스터드/세컨더리 인덱스, 복합 인덱스 카디널리티 순서와 EXPLAIN 병목 진단 방법을 학습합니다.",
+      "클러스터드·세컨더리 인덱스의 페이지 탐색 비용, 복합 인덱스 컬럼 순서, EXPLAIN 실행 계획 진단법을 짚어봅니다.",
     status: "published",
     interviewLevel: "Core",
     estimatedMinutes: 20,
@@ -168,7 +168,7 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     code: "CS-09",
     title: "ACID 트랜잭션, 격리 수준 4단계와 MVCC(Undo Log) 내부 동작",
     summary:
-      "Dirty/Non-Repeatable/Phantom Read와 MySQL InnoDB/PostgreSQL의 MVCC 스냅샷 격리 원리를 비교합니다.",
+      "WAL 기반 Redo/Undo 로그, 4단계 격리 수준의 이상 현상, InnoDB·PostgreSQL의 MVCC 스냅샷 동작을 비교합니다.",
     status: "published",
     interviewLevel: "Senior",
     estimatedMinutes: 20,
@@ -181,7 +181,7 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     code: "CS-10",
     title: "DB 락(Record/Gap/Next-Key), 낙관적 vs 비관적 락과 데드락 대응",
     summary:
-      "InnoDB Next-Key Lock으로 Phantom Read를 막는 원리와 재고/결제 동시성에서 낙관적·비관적 락 선택 기준을 다룹니다.",
+      "InnoDB의 Record·Gap·Next-Key Lock 메커니즘과 경합 수준에 따른 낙관적·비관적 락 선택 기준을 설명합니다.",
     status: "published",
     interviewLevel: "Senior",
     estimatedMinutes: 18,
@@ -194,7 +194,7 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     code: "CS-11",
     title: "대용량 DB 확장: Replication, Partitioning, Sharding과 CAP/PACELC",
     summary:
-      "읽기 복제본 지연(Replication Lag), 샤딩 키 선정과 리밸런싱, CAP/PACELC 기반 RDB·NoSQL 선택 기준을 정리합니다.",
+      "복제 지연(Replication Lag) 완화, 샤드 키 설계와 리밸런싱, PACELC와 LSM-Tree 기반 저장소 선택 기준을 다룹니다.",
     status: "published",
     interviewLevel: "Senior",
     estimatedMinutes: 20,
@@ -205,9 +205,9 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     stageId: "stage4-distributed-arch",
     orderInStage: 1,
     code: "CS-12",
-    title: "다계층 캐싱 전략(Look-Aside/Write-Back)과 정합성·스탬피드 대응",
+    title: "다계층 캐싱 전략과 정합성 · 스탬피드 대응",
     summary:
-      "CDN·로컬·분산 캐시 계층 구성, DB-캐시 이중 쓰기 정합성 문제와 캐시 스탬피드 방어 전략을 학습합니다.",
+      "CDN·로컬·분산 캐시 계층 설계, DB-캐시 정합성 유지 방식, 캐시 스탬피드 방어 기법을 다룹니다.",
     status: "published",
     interviewLevel: "Core",
     estimatedMinutes: 18,
@@ -218,9 +218,9 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     stageId: "stage4-distributed-arch",
     orderInStage: 2,
     code: "CS-13",
-    title: "비동기 메시징, EDA와 Transactional Outbox / Saga 패턴",
+    title: "비동기 메시징, EDA와 Transactional Outbox · Saga 패턴",
     summary:
-      "마이크로서비스 간 결합도를 낮추는 이벤트 기반 아키텍처, Dual Write 해결(Outbox)과 분산 트랜잭션(Saga)을 다룹니다.",
+      "서비스 결합도를 낮추는 이벤트 기반 아키텍처와 이중 쓰기(Dual Write)를 막는 Outbox·Saga 패턴을 분석합니다.",
     status: "published",
     interviewLevel: "Senior",
     estimatedMinutes: 20,
@@ -231,9 +231,9 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     stageId: "stage4-distributed-arch",
     orderInStage: 3,
     code: "CS-14",
-    title: "장애 격리 전술: Rate Limiter, Circuit Breaker, Retry/Backoff와 멱등성",
+    title: "장애 격리 전략: Rate Limiter, Circuit Breaker, Retry와 멱등성",
     summary:
-      "연쇄 장애(Cascading Failure)를 막는 Bulkhead, Circuit Breaker, Jitter Backoff 및 멱등성 키 설계를 정리합니다.",
+      "연쇄 장애를 차단하는 Bulkhead·Circuit Breaker, Jitter 기반 재시도와 멱등성 키 설계 원칙을 살펴봅니다.",
     status: "published",
     interviewLevel: "Senior",
     estimatedMinutes: 18,
@@ -244,9 +244,9 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     stageId: "stage4-distributed-arch",
     orderInStage: 4,
     code: "CS-15",
-    title: "Observability(Metrics/Logs/Traces)와 SRE SLI/SLO/Error Budget",
+    title: "Observability 3축(Metrics/Logs/Traces)과 SRE SLI · SLO · Error Budget",
     summary:
-      "분산 트레이싱(OpenTelemetry)과 메트릭·로그 상관 분석, P99 지연 기반 SLI/SLO 및 에러 버짓 운영을 정리합니다.",
+      "OpenTelemetry 기반 메트릭·로그·트레이스 상관 분석과 P99 지연 중심의 SLI/SLO, 에러 버짓 운영을 다룹니다.",
     status: "published",
     interviewLevel: "Senior",
     estimatedMinutes: 16,
@@ -257,9 +257,9 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     stageId: "stage5-system-design",
     orderInStage: 1,
     code: "CS-16",
-    title: "시스템 디자인 면접 4단계 프레임워크와 트래픽·용량 산정 공식",
+    title: "시스템 디자인 면접 4단계 프레임워크와 용량 산정 공식",
     summary:
-      "요구사항 정의 → 개략 설계 → 상세 설계 → 병목/확장 4단계 접근법과 QPS·대역폭·스토리지 역산 공식을 익힙니다.",
+      "요구사항 도출부터 병목 개선까지 4단계 설계 흐름과 QPS·대역폭·스토리지 용량 역산 공식을 정리합니다.",
     status: "published",
     interviewLevel: "Core",
     estimatedMinutes: 18,
@@ -270,9 +270,9 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     stageId: "stage5-system-design",
     orderInStage: 2,
     code: "CS-17",
-    title: "[실전 설계 ①] 선착순 티켓팅 / 대규모 결제 정산 시스템",
+    title: "선착순 티켓팅과 대규모 결제 정산 시스템 설계",
     summary:
-      "수십만 동시 접속 대기열(Waiting Queue), 재고 정합성과 이중 결제 방지(멱등성/원장) 아키텍처를 설계합니다.",
+      "수십만 동시 접속 대기열 제어, 재고 차감 정합성, 멱등성과 원장 기반 이중 결제 방지 구조를 설계합니다.",
     status: "published",
     interviewLevel: "Staff",
     estimatedMinutes: 25,
@@ -283,9 +283,9 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     stageId: "stage5-system-design",
     orderInStage: 3,
     code: "CS-18",
-    title: "[실전 설계 ②] 대용량 뉴스 피드 / 실시간 알림·채팅 아키텍처",
+    title: "대용량 뉴스 피드와 실시간 채팅 · 알림 시스템 설계",
     summary:
-      "Fan-out on Write vs Read 하이브리드 피드, WebSocket 세션 라우팅과 대규모 푸시 알림 파이프라인을 설계합니다.",
+      "쓰기/읽기 팬아웃(Fan-out) 하이브리드 피드, WebSocket 세션 라우팅, 대량 푸시 알림 발송 구조를 설계합니다.",
     status: "published",
     interviewLevel: "Senior",
     estimatedMinutes: 24,
@@ -296,9 +296,9 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     stageId: "stage5-system-design",
     orderInStage: 4,
     code: "CS-19",
-    title: "[실전 설계 ③] URL 단축기(TinyURL)와 분산 고유 ID 생성기(Snowflake)",
+    title: "URL 단축기와 분산 고유 ID 생성기(Snowflake) 설계",
     summary:
-      "Base62 인코딩, 301 vs 302 리다이렉트 트레이드오프, 충돌 없는 64비트 분산 ID 생성기(Snowflake)를 설계합니다.",
+      "Base62 단축 키 생성, 301·302 리다이렉트 선택 기준, 충돌 없는 64비트 Snowflake ID 발급기를 설계합니다.",
     status: "published",
     interviewLevel: "Core",
     estimatedMinutes: 20,
@@ -309,9 +309,9 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     stageId: "stage5-system-design",
     orderInStage: 5,
     code: "CS-20",
-    title: "[실전 설계 ④] 분산 API Rate Limiter & API Gateway 설계",
+    title: "분산 API Rate Limiter와 API Gateway 설계",
     summary:
-      "Token Bucket/Sliding Window Log 알고리즘과 Redis Lua 원자성 기반 분산 Rate Limiter, 장애 시 Fail-Open 전략을 설계합니다.",
+      "Token Bucket·Sliding Window 알고리즘과 Redis Lua 원자 연산 기반 분산 처리량 제한기, Fail-Open 대응을 설계합니다.",
     status: "published",
     interviewLevel: "Senior",
     estimatedMinutes: 20,
@@ -322,9 +322,9 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     stageId: "stage5-system-design",
     orderInStage: 6,
     code: "CS-21",
-    title: "[실전 설계 ⑤] 실시간 검색 자동완성(Trie) & 대규모 랭킹/리더보드",
+    title: "검색 자동완성(Trie)과 실시간 랭킹 · 리더보드 설계",
     summary:
-      "Trie + Top-K 캐싱 기반 100ms 이하 자동완성과 Redis ZSet/샤딩 기반 실시간 랭킹 보드 아키텍처를 설계합니다.",
+      "Trie와 Top-K 캐싱을 결합한 100ms 이하 검색 자동완성, Redis ZSet 샤딩 기반 실시간 랭킹 시스템을 설계합니다.",
     status: "published",
     interviewLevel: "Senior",
     estimatedMinutes: 22,
@@ -335,9 +335,9 @@ export const CS_CATALOG: readonly StudyTopicCatalogItem[] = [
     stageId: "stage5-system-design",
     orderInStage: 7,
     code: "CS-22",
-    title: "[실전 설계 ⑥] 대용량 파일 업로드 & 이미지/동영상 스트리밍 파이프라인",
+    title: "대용량 파일 업로드와 동영상 스트리밍(HLS · CDN) 설계",
     summary:
-      "Presigned URL 멀티파트 업로드, 비동기 트랜스코딩 DAG, HLS 적응형 비트레이트와 CDN 엣지 캐싱을 설계합니다.",
+      "Presigned URL 멀티파트 업로드, DAG 기반 비동기 트랜스코딩, HLS 적응형 스트리밍과 CDN 캐싱을 설계합니다.",
     status: "published",
     interviewLevel: "Staff",
     estimatedMinutes: 24,

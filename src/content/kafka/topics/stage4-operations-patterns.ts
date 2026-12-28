@@ -12,15 +12,15 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
     summaryPoints: [
       {
         label: "`delete` 정책의 단위",
-        text: "`cleanup.policy=delete`는 레코드 개별 삭제가 아니라 **닫힌(Closed) 세그먼트 파일 단위**로 `retention.ms`(기본 7일) 또는 `retention.bytes` 초과 시 OS `unlink`로 삭제합니다.",
+        text: "`cleanup.policy=delete`는 레코드를 건별로 지우지 않고 **닫힌(Closed) 세그먼트 파일 단위**로 삭제합니다. `retention.ms`(기본 7일) 또는 `retention.bytes`를 넘으면 OS `unlink`로 제거합니다.",
       },
       {
         label: "`Log Compaction` 원리",
-        text: "`cleanup.policy=compact`는 시간과 무관하게 **동일 `Key`의 가장 최신 레코드만 남기고 이전 값을 제거**해, 토픽을 영구적인 Key-Value 상태 스냅샷 저장소(`__consumer_offsets` 등)로 만듭니다.",
+        text: "`cleanup.policy=compact`는 시간 경과와 무관하게 **동일 `Key`의 최신 레코드만 남기고 이전 값을 제거**합니다. 토픽을 영구 Key-Value 상태 스냅샷(`__consumer_offsets` 등)으로 유지할 때 씁니다.",
       },
       {
         label: "Tombstone과 삭제 유예",
-        text: "Compacted 토픽에서 특정 Key를 영구 삭제하려면 Value가 `null`인 **Tombstone** 레코드를 발행하며, 컨슈머가 삭제 사실을 읽을 수 있도록 **`delete.retention.ms`**(기본 24시간) 동안 유지된 뒤 제거됩니다.",
+        text: "Compacted 토픽에서 특정 Key를 삭제하려면 Value가 `null`인 **Tombstone** 레코드를 발행합니다. 컨슈머가 삭제 이벤트를 놓치지 않도록 **`delete.retention.ms`**(기본 24시간) 동안 유지한 뒤 최종 제거합니다.",
       },
     ],
     deepDiveConcepts: [
@@ -31,17 +31,17 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "닫힌 세그먼트의 최대 타임스탬프가 `retention.ms`를 넘거나 파티션 총 용량이 `retention.bytes`를 넘으면 가장 오래된 세그먼트부터 통째로 삭제합니다.",
         whyItExists:
-          "디스크는 유한하므로 무한히 쌓이는 이벤트 스트림의 용량을 예측 가능하게 제한해야 하며, 세그먼트 단위 삭제여야 디스크 단편화와 쓰기 I/O 간섭이 없습니다.",
+          "디스크는 유한하므로 무한히 쌓이는 이벤트 스트림의 용량을 예측 가능하게 제한해야 합니다. 세그먼트 단위로 파일을 끊어 지워야 디스크 단편화와 쓰기 I/O 간섭이 적습니다.",
         howItWorks: [
-          "가장 큰 타임스탬프 기준: 세그먼트 삭제 여부는 세그먼트 내 **가장 최신(마지막) 레코드 타임스탬프**와 `retention.ms`를 비교해 결정하므로, 1초 전까지 쓰인 세그먼트가 조기 삭제되지 않습니다.",
-          "Active Segment 보호: 현재 쓰기가 진행 중인 `Active Segment`는 보존 기간이 지났더라도 절대 삭제되지 않습니다(먼저 롤링된 뒤에야 삭제 후보가 됨).",
-          "복합 조건 (OR 조건): `retention.ms`와 `retention.bytes`를 둘 다 설정하면 어느 한 조건이라도 먼저 초과될 때 오래된 세그먼트가 삭제됩니다. 단, `retention.bytes`는 **토픽 전체가 아니라 파티션당(Per-Partition)** 상한입니다.",
-          "Tiered Storage (KIP-405): Kafka 3.6+에서는 로컬 디스크 보존(`local.retention.ms`)은 짧게 두고 오래된 세그먼트를 S3/GCS 객체 스토리지로 오프로딩해(`remote.log.storage`) 장기 보관 비용을 획기적으로 줄입니다.",
+          "가장 큰 타임스탬프 기준: 세그먼트 삭제 여부는 세그먼트 내 **마지막(최신) 레코드 타임스탬프**와 `retention.ms`를 비교해 판단합니다. 따라서 방금 쓰인 레코드가 포함된 세그먼트가 조기 삭제되지 않습니다.",
+          "Active Segment 보호: 현재 쓰기가 진행 중인 `Active Segment`는 보존 기간이 지났더라도 삭제 대상에서 제외됩니다. 새 세그먼트로 롤링된 뒤에야 삭제 후보가 됩니다.",
+          "복합 조건 (OR 조건): `retention.ms`와 `retention.bytes`를 함께 설정하면 둘 중 먼저 초과하는 조건에 맞춰 오래된 세그먼트를 지웁니다. 여기서 `retention.bytes`는 **토픽 전체가 아닌 파티션당(Per-Partition)** 상한입니다.",
+          "Tiered Storage (KIP-405): Kafka 3.6+에서는 로컬 디스크 보존(`local.retention.ms`)을 짧게 두고 오래된 세그먼트를 S3/GCS 객체 스토리지로 오프로딩(`remote.log.storage`)해 장기 보관 비용을 줄입니다.",
         ],
         keyFieldsOrFlags: [
           {
             name: "retention.ms / retention.bytes",
-            role: "세그먼트 보존 시간(기본 7일 = 604800000ms)과 파티션당 최대 바이트(`-1` 무제한).",
+            role: "세그먼트 보존 시간(기본 7일 = 604800000ms)과 파티션당 최대 바이트(`-1` 무제한)입니다.",
             example: "retention.ms=259200000 (3일), retention.bytes=10737418240 (파티션당 10GB)",
           },
           {
@@ -51,21 +51,21 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
           },
         ],
         mentalModel:
-          "`delete` 정책은 **일일 매출 전표 바인더(`Segment`)**를 7일 치만 보관함에 두고, 8일째가 되면 바인더의 첫 장이 아니라 **7일이 지난 바인더 통째로** 파쇄하는 방식입니다.",
+          "`delete` 정책은 **일일 매출 전표 바인더(`Segment`)**를 7일 치만 보관하다가, 8일째가 되면 낱장이 아닌 **7일 지난 바인더 통째로** 파쇄하는 방식입니다.",
       },
       {
         id: "log-compaction-internals",
         term: "`Log Compaction` (`Clean/Tail` vs `Dirty/Head`)과 `Tombstone`",
         englishTerm: "Key-Based Log Compaction & Tombstones",
         oneLineDef:
-          "백그라운드 `LogCleaner` 스레드가 세그먼트의 `Dirty` 영역을 스캔해 각 Key의 마지막 오프셋만 남긴 새 세그먼트로 재작성(Compaction)하는 원리입니다.",
+          "백그라운드 `LogCleaner` 스레드가 `Dirty` 영역을 스캔해 각 Key의 마지막 오프셋만 남긴 새 세그먼트로 재작성(Compaction)하는 원리입니다.",
         whyItExists:
-          "회원 프로필 변경, 상품 가격, `__consumer_offsets`처럼 전체 변경 이력보다 **엔티티별 최신 상태**를 신규 컨슈머가 처음부터 복원(Bootstrap)해야 하는 경우 시간 기반 삭제를 쓰면 오래된 활성 키가 사라져 상태가 유실됩니다.",
+          "회원 프로필, 상품 가격, `__consumer_offsets`처럼 전체 변경 이력보다 **엔티티별 최신 상태**를 신규 컨슈머가 처음부터 복원(Bootstrap)해야 하는 워크로드가 있습니다. 이런 토픽에 시간 기반 삭제를 적용하면 오래된 활성 키가 사라져 상태가 유실됩니다.",
         howItWorks: [
-          "Tail(Clean) vs Head(Dirty) 분할: 파티션 로그는 이미 압축 완료된 `Clean` 영역과 새로 추가된 `Dirty` 영역(그리고 Compaction 제외 대상인 `Active Segment`)으로 나뉩니다.",
-          "`min.cleanable.dirty.ratio` 트리거: 전체 로그 대비 Dirty 비율이 기본 `0.5`(50%)를 넘으면 `LogCleaner`가 깨어나 Dirty 영역의 Key 해시→최신 Offset 맵을 메모리에 구축한 뒤, 구버전 Key를 걸러내 새 세그먼트로 교체합니다.",
-          "오프셋 불변성: 중복 Key 레코드가 제거되더라도 살아남은 레코드의 **기존 `Offset` 번호는 재번호 매기기 없이 그대로 유지**됩니다(오프셋 번호에 빈칸이 생김).",
-          "Tombstone (`Value = null`): Key를 삭제하려면 `value=null` 레코드를 보냅니다. Compaction이 일어난 후에도 다운스트림 컨슈머가 삭제 이벤트를 놓치지 않도록 **`delete.retention.ms`**(기본 24시간) 동안 Tombstone을 유지했다가 다음 Compaction에서 최종 제거합니다.",
+          "Tail(Clean) vs Head(Dirty) 분할: 파티션 로그는 이미 압축 완료된 `Clean` 영역과 새로 추가된 `Dirty` 영역으로 나뉩니다. 현재 쓰기 중인 `Active Segment`는 Compaction 대상에서 빠집니다.",
+          "`min.cleanable.dirty.ratio` 트리거: 전체 로그 대비 Dirty 비율이 기본 `0.5`(50%)를 넘으면 `LogCleaner`가 동작합니다. Dirty 영역의 Key 해시별 최신 Offset 맵을 메모리에 구축한 뒤 구버전 레코드를 걸러내 새 세그먼트로 교체합니다.",
+          "오프셋 불변성: 중복 Key 레코드가 제거되더라도 살아남은 레코드의 **기존 `Offset` 번호는 재번호 매기기 없이 그대로 유지**됩니다. 따라서 압축 후 오프셋 번호 사이에 빈칸이 생깁니다.",
+          "Tombstone (`Value = null`): Key를 삭제하려면 `value=null` 레코드를 보냅니다. Compaction 후에도 다운스트림 컨슈머가 삭제 이벤트를 놓치지 않도록 **`delete.retention.ms`**(기본 24시간) 동안 유지한 뒤 다음 Compaction에서 제거합니다.",
         ],
         comparison: {
           title: "`cleanup.policy` 옵션별 특성 비교",
@@ -132,14 +132,14 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
       {
         scenario: "마이크로서비스 B가 시작될 때 서비스 A의 전체 상품 메타데이터(100만 건) 최신 상태를 Kafka에서 재구축(Bootstrap)해야 한다.",
         choice: "상품 토픽을 `cleanup.policy=compact`로 생성하고 `productId`를 `Key`로 발행",
-        why: "시간이 1년 지나도 각 상품의 최신 상태가 토픽에 영구히 남아 있어 신규 컨슈머가 `earliest`로 읽으면 전체 최신 상태를 복원합니다.",
-        pitfall: "`delete` 정책(7일)을 쓰면 지난 7일간 수정되지 않은 90만 개 상품 정보가 영구 증발해 상태 복원이 불완전해집니다.",
+        why: "시간이 오래 지나도 각 상품의 최신 상태가 토픽에 남으므로, 신규 컨슈머가 `earliest`로 읽으면 전체 최신 상태를 복원합니다.",
+        pitfall: "`delete` 정책(7일)을 쓰면 지난 7일간 수정되지 않은 90만 개 상품 정보가 삭제되어 상태 복원이 불완전해집니다.",
       },
       {
         scenario: "파티션 10개인 토픽의 전체 보관 용량을 100GB로 제한하려고 `retention.bytes=107374182400`(100GB)을 설정했다.",
         choice: "파티션당 크기이므로 **전체 목표 용량 / 파티션 수** = `10GB`로 설정해야 함",
-        why: "`retention.bytes`는 토픽 전체가 아니라 **파티션 1개당 상한**이기 때문에 100GB를 주면 최대 `100GB × 10 = 1TB`까지 디스크를 씁니다.",
-        pitfall: "파티션당 적용된다는 점을 놓쳐 브로커 디스크 100% 장애(Disk Full)를 겪는 실수가 매우 흔합니다.",
+        why: "`retention.bytes`는 토픽 전체 기준이 아닌 **파티션 1개당 상한**입니다. 100GB를 그대로 넣으면 최대 `100GB × 10 = 1TB`까지 디스크를 점유합니다.",
+        pitfall: "파티션당 적용된다는 점을 놓쳐 브로커 디스크 100% 장애(Disk Full)를 겪는 실수가 흔합니다.",
       },
       {
         scenario: "Compaction 토픽을 사용 중인데 `Key=null`인 레코드가 실수로 유입되었다.",
@@ -154,7 +154,7 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "`retention.ms`가 1시간으로 아주 짧게 설정된 토픽인데도 1시간 지난 메시지가 계속 남아있다면 어떤 원인들을 의심해야 하나요?",
         intent: "Active Segment 보호 규칙, 세그먼트 롤링 조건, `log.retention.check.interval.ms` 3가지를 정확히 짚는지 확인합니다.",
         modelAnswer:
-          "크게 세 가지 원인입니다. 첫째, 가장 흔한 이유로 해당 메시지가 아직 닫히지 않은 **`Active Segment`**에 들어있기 때문입니다. `segment.bytes`(1GB)나 `segment.ms`에 도달해 세그먼트가 롤링(Close)되지 않으면 절대 삭제되지 않습니다. 둘째, 같은 세그먼트 안에 1시간 이내의 최신 레코드가 하나라도 섞여 있으면 세그먼트의 최대 타임스탬프 기준으로 판단하므로 삭제되지 않습니다. 셋째, 브로커의 삭제 검사 주기인 `log.retention.check.interval.ms`(기본 5분)가 아직 도래하지 않았을 수 있습니다.",
+          "가장 흔한 원인은 해당 메시지가 아직 닫히지 않은 **`Active Segment`**에 들어있기 때문입니다. `segment.bytes`(1GB)나 `segment.ms`에 도달해 세그먼트가 롤링(Close)되지 않으면 만료 시간이 지나도 삭제되지 않습니다. 같은 세그먼트 안에 1시간 이내의 최신 레코드가 하나라도 섞여 있는 경우도 마찬가지입니다. 세그먼트의 최대 타임스탬프 기준으로 삭제를 판단하기 때문입니다. 마지막으로 브로커의 삭제 검사 주기인 `log.retention.check.interval.ms`(기본 5분)가 아직 도래하지 않았을 수 있습니다.",
         followUp: "만약 `cleanup.policy=compact` 토픽에서 최근 10분 이내의 변경 이력도 컨슈머가 꼭 다 읽게 하려면 어떤 설정을 줘야 하나요?",
       },
       {
@@ -162,7 +162,7 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "Log Compaction에서 삭제(Tombstone) 레코드를 왜 즉시 지우지 않고 `delete.retention.ms` 동안 유지하나요?",
         intent: "분산 컨슈머의 비동기 소비 지연 시 삭제 이벤트 누락 방지(Eventual Consistency) 원리를 묻습니다.",
         modelAnswer:
-          "컨슈머가 오프라인이거나 Lag 때문에 뒤처져 있는 상태에서 프로듀서가 `Key=K, Value=null` Tombstone을 발행하자마자 Compaction으로 Tombstone까지 지워버리면, 뒤늦게 복구된 컨슈머는 `K`가 삭제되었다는 사실 자체를 영영 알 수 없게 됩니다(컨슈머 로컬 DB에 유령 데이터 잔존). 따라서 `delete.retention.ms`(기본 24시간) 동안 Tombstone 마커를 로그에 남겨 컨슈머가 삭제 이벤트를 충분히 소비할 시간적 여유를 보장한 뒤 제거합니다.",
+          "컨슈머가 오프라인이거나 Lag 때문에 뒤처져 있는 상태에서 `Key=K, Value=null` Tombstone이 발행되자마자 Compaction으로 제거되면, 뒤늦게 복구된 컨슈머는 `K`가 삭제됐다는 사실 자체를 알지 못합니다. 그 결과 컨슈머 로컬 DB에 유령 데이터가 남게 됩니다. `delete.retention.ms`(기본 24시간) 동안 Tombstone 마커를 로그에 남겨두어 컨슈머가 삭제 이벤트를 소비할 시간적 여유를 확보합니다.",
         followUp: "`Log Compaction`이 수행된 뒤 살아남은 레코드들의 `Offset` 번호는 0부터 다시 매겨지나요?",
       },
     ],
@@ -197,7 +197,7 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
   {
     slug: "kafka-lag-monitoring-retry-dlq",
     stageId: "stage4-operations-patterns",
-    title: "실무 운영: Consumer Lag 모니터링, Retry Topic과 DLQ(Poison Pill 격리)",
+    title: "Consumer Lag 모니터링과 Retry Topic·DLQ 기반 Poison Pill 격리",
     subtitle:
       "`LEO - Committed Offset` Lag 진단, Blocking Retry의 파티션 마비 위험과 Non-blocking Retry Topic + DLQ 아키텍처",
     updatedAt: "2026-12-28",
@@ -205,7 +205,7 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
     summaryPoints: [
       {
         label: "Consumer Lag 정의 & 진단",
-        text: "**`Consumer Lag = Partition LEO - Consumer Group Committed Offset`**이며, 단순 총합보다 **파티션별 편차(Hot Key Skew)**와 **Lag 증가 기울기(Velocity)**를 함께 봐야 장애 원인을 정확히 짚습니다.",
+        text: "**`Consumer Lag = Partition LEO - Consumer Group Committed Offset`**으로 계산합니다. 전체 총합만 보지 말고 **파티션별 편차(Hot Key Skew)**와 **Lag 증가 추세(Velocity)**를 함께 확인해야 장애 원인을 짚을 수 있습니다.",
       },
       {
         label: "Poison Pill과 Blocking 한계",
@@ -224,12 +224,12 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "브로커에 가장 최근 적재된 오프셋(`LEO` 또는 `read_committed` 시 `LSO`)과 컨슈머 그룹이 커밋한 오프셋의 차이로 소비 지연 정도를 나타냅니다.",
         whyItExists:
-          "Kafka는 데이터를 보관하므로 컨슈머가 느려져도 즉시 에러가 나지 않습니다. Lag 모니터링 없이는 데이터 신선도 저하와 디스크 보존 만료(`retention.ms`)로 인한 조용한 데이터 유실을 감지할 수 없습니다.",
+          "Kafka는 데이터를 디스크에 보존하므로 컨슈머가 느려져도 즉시 에러가 나지 않습니다. Lag 모니터링 없이는 데이터 신선도 저하와 보존 만료(`retention.ms`)로 인한 데이터 유실을 제때 감지하기 어렵습니다.",
         howItWorks: [
-          "Offset Lag vs Time Lag: 건수(`Offset Lag`)만 보면 초당 10만 건 토픽의 Lag 1만은 0.1초 지연이지만, 초당 1건 토픽의 Lag 1만은 3시간 지연입니다. 따라서 **Time Lag(지연 시간)**을 함께 모니터링해야 합니다.",
-          "파티션 스큐 (Partition Skew): 전체 10개 파티션 중 1개만 Lag가 치솟는다면 핫키(`Hot Key`) 편중, 특정 컨슈머 인스턴스의 GC/스레드 블로킹, 또는 Poison Pill에 의한 루프 정지를 의심합니다.",
+          "Offset Lag vs Time Lag: 건수(`Offset Lag`)만 보면 초당 10만 건 토픽의 Lag 1만은 0.1초 지연이지만, 초당 1건 토픽의 Lag 1만은 약 3시간 지연입니다. 따라서 **Time Lag(지연 시간)**을 함께 모니터링해야 합니다.",
+          "파티션 스큐 (Partition Skew): 전체 10개 파티션 중 1개만 Lag가 치솟는다면 핫키(`Hot Key`) 편중, 특정 컨슈머 인스턴스의 GC/스레드 블로킹, 또는 Poison Pill 반복 실패를 의심합니다.",
           "전 파티션 동반 상승: 모든 파티션 Lag가 함께 오르면 다운스트림 DB 락·커넥션 풀 고갈, 컨슈머 CPU 부족, 또는 반복되는 리밸런스 스톰이 원인입니다.",
-          "주의할 지표: `records-lag-max` 같은 클라이언트 메트릭은 컨슈머 자체가 죽거나 `poll()`이 멈추면 보고가 끊기므로, 브로커/외부 Exporter(`kafka-exporter`, `Burrow`) 기준으로 **커밋 오프셋 정체 여부**를 함께 알람해야 합니다.",
+          "주의할 지표: `records-lag-max` 같은 클라이언트 메트릭은 컨슈머 프로세스가 죽거나 `poll()`이 멈추면 보고가 끊깁니다. 따라서 브로커/외부 Exporter(`kafka-exporter`, `Burrow`) 기준으로 **커밋 오프셋 정체 여부**를 함께 알람해야 합니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -346,7 +346,7 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "Kafka에서 'Poison Pill'이 무엇이며, 이를 방치했을 때 왜 파티션 전체가 마비되나요? 어떻게 해결하나요?",
         intent: "파티션의 순차 오프셋 커밋 구조와 Head-of-Line Blocking 현상, 그리고 Non-blocking Retry/DLQ 해법을 이해하는지 묻습니다.",
         modelAnswer:
-          "Poison Pill은 역직렬화 오류나 비즈니스 검증 실패 등으로 컨슈머가 절대 정상 처리할 수 없는 불량 메시지를 말합니다. Kafka 컨슈머는 파티션 오프셋을 순차적으로 커밋하기 때문에, 이 메시지에서 예외가 발생해 오프셋 커밋을 못 하고 계속 제자리 재시도(`Blocking Retry`)나 크래시-재기동을 반복하면 뒤따르는 정상 메시지들까지 모두 소비가 막히는 Head-of-Line Blocking이 발생합니다. 이를 막으려면 `ErrorHandlingDeserializer`로 파싱 오류를 잡아내고, 일시 오류는 지수 백오프 전용 Retry 토픽으로, 영구 오류는 에러 헤더와 함께 DLQ 토픽으로 격리한 뒤 메인 오프셋을 커밋해 흐름을 이어가야 합니다.",
+          "Poison Pill은 역직렬화 오류나 비즈니스 검증 실패 때문에 컨슈머가 정상 처리할 수 없는 불량 메시지를 뜻합니다. Kafka 컨슈머는 파티션 오프셋을 순차 커밋하므로, 이 메시지에서 예외가 나 오프셋 커밋을 못 한 채 제자리 재시도(`Blocking Retry`)나 재기동을 반복하면 뒤따르는 정상 메시지까지 소비가 막히는 Head-of-Line Blocking이 일어납니다. 이를 막으려면 `ErrorHandlingDeserializer`로 파싱 오류를 잡아내고, 일시 오류는 지수 백오프 Retry 토픽으로, 영구 오류는 에러 헤더와 함께 DLQ 토픽으로 격리한 뒤 메인 오프셋을 커밋해야 합니다.",
         followUp: "Non-blocking Retry Topic 패턴을 도입할 때 반드시 주의해야 하는 비즈니스적 부작용은 무엇인가요?",
       },
       {
@@ -354,7 +354,7 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "운영 중 특정 토픽의 Consumer Lag가 갑자기 급증하고 있습니다. 어떤 순서로 원인을 좁혀 나가겠습니까?",
         intent: "실무 트러블슈팅 체계(파티션 분포 확인 → 리밸런싱/컨슈머 헬스 → 다운스트림/Poison Pill 분리)를 평가합니다.",
         modelAnswer:
-          "먼저 전체 파티션의 Lag 분포를 확인합니다. ① 특정 1~2개 파티션만 치솟는다면 핫키(Hot Key) 편중, 특정 컨슈머 파드의 스레드/GC 장애, 또는 Poison Pill 반복 실패를 의심하고 컨슈머 로그와 에러율을 봅니다. ② 모든 파티션이 동시에 오른다면 컨슈머 그룹이 리밸런스 스톰에 빠졌는지(`max.poll.interval.ms` 초과 로그 확인), 아니면 다운스트림 DB/외부 API 지연으로 처리량(`consume rate`) 자체가 떨어졌는지 비교합니다. ③ 반대로 컨슈머 처리 속도는 정상인데 Lag가 늘어난다면 프로듀서 인입량(`produce rate`) 급증이므로 파티션 여유 범위 내에서 컨슈머 스케일아웃이나 배치 처리 최적화를 진행합니다.",
+          "먼저 전체 파티션의 Lag 분포를 확인합니다. 특정 1~2개 파티션만 치솟는다면 핫키(Hot Key) 편중, 해당 컨슈머 파드의 스레드·GC 장애, 또는 Poison Pill 반복 실패일 가능성이 높으므로 컨슈머 로그와 에러율을 점검합니다. 모든 파티션이 동시에 오른다면 `max.poll.interval.ms` 초과로 인한 리밸런스 스톰이나 다운스트림 DB·외부 API 지연을 의심하고 처리량(`consume rate`)을 비교합니다. 컨슈머 처리 속도는 정상인데 Lag만 늘어난다면 프로듀서 인입량(`produce rate`) 급증이므로 파티션 여유 범위 안에서 컨슈머를 스케일아웃하거나 배치 처리를 최적화합니다.",
         followUp: "컨슈머가 죽어서 리밸런싱 중이거나 `read_committed` 모드일 때 Lag 지표 해석 시 주의할 점은 무엇인가요?",
       },
     ],
@@ -389,23 +389,23 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
   {
     slug: "kafka-outbox-cdc-interview-playbook",
     stageId: "stage4-operations-patterns",
-    title: "Dual Write 문제 해결(Outbox 패턴 + CDC Debezium) & Kafka 면접 총정리",
+    title: "Dual Write 해결(Transactional Outbox + CDC Debezium)과 End-to-End 정합성 설계",
     subtitle:
-      "DB 커밋과 Kafka 발행 간 원자성 붕괴(`Dual Write`)를 해결하는 `Transactional Outbox` + `CDC`, 그리고 시니어 면접 End-to-End 플레이북",
+      "DB 커밋과 Kafka 발행 간 부분 실패(`Dual Write`)를 해결하는 `Transactional Outbox` + `CDC`, End-to-End 정합성 아키텍처",
     updatedAt: "2026-12-28",
     estimatedMinutes: 15,
     summaryPoints: [
       {
         label: "Dual Write 문제",
-        text: "하나의 비즈니스 요청 안에서 RDB `COMMIT`과 `kafkaProducer.send()`를 동시에 호출하면, **한쪽만 성공하고 다른 한쪽이 실패(부분 실패)**할 때 분산 데이터 정합성이 영구히 깨집니다.",
+        text: "하나의 비즈니스 요청 안에서 RDB `COMMIT`과 `kafkaProducer.send()`를 함께 호출하면 부분 실패가 발생할 수 있습니다. 한쪽만 성공하고 다른 쪽이 실패할 때 분산 데이터 정합성이 영구히 깨집니다.",
       },
       {
         label: "Transactional Outbox + CDC",
-        text: "비즈니스 테이블과 **`outbox` 테이블을 동일 로컬 DB 트랜잭션으로 원자적 커밋**한 뒤, **CDC(`Debezium`)**가 DB 트랜잭션 로그(WAL/Binlog)를 읽어 Kafka로 발행하면 분산 2PC 없이 `At-least-once` 정합성을 달성합니다.",
+        text: "비즈니스 테이블과 **`outbox` 테이블을 동일 로컬 DB 트랜잭션으로 커밋**해 원자성을 확보합니다. 이후 **CDC(`Debezium`)**가 DB 트랜잭션 로그(WAL/Binlog)를 읽어 Kafka로 발행하면 분산 2PC 없이 `At-least-once` 정합성을 얻습니다.",
       },
       {
         label: "End-to-End 정합성 완성",
-        text: "`Outbox + CDC`가 발행 측 유실을 막고, `Idempotent/RF=3/min.isr=2` 브로커가 전송·저장을 지키며, **컨슈머 측 멱등성 테이블(`processed_events`)**이 중복 소비를 걸러내 비로소 실무적 Exactly-Once 효과가 완성됩니다.",
+        text: "`Outbox + CDC`가 발행 유실을 막고, `Idempotent/RF=3/min.isr=2` 브로커가 전송·저장을 지킵니다. 여기에 **컨슈머 측 멱등성 테이블(`processed_events`)**로 중복 소비를 걸러내면 실무적 Exactly-Once 효과가 완성됩니다.",
       },
     ],
     deepDiveConcepts: [
@@ -478,17 +478,17 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
       },
       {
         id: "interview-e2e-synthesis",
-        term: "시니어 면접 총정리: End-to-End Kafka 데이터 정합성 체크리스트",
+        term: "End-to-End Kafka 데이터 정합성 체크리스트",
         englishTerm: "End-to-End Reliability Architecture Playbook",
         oneLineDef:
-          "면접에서 '결제/주문 이벤트 파이프라인을 유실과 중복 없이 설계해 보라'는 질문에 답할 때 4개 구간을 관통하는 표준 아키텍처 프레임워크입니다.",
+          "결제·주문 이벤트 파이프라인을 유실과 중복 없이 설계할 때 DB·Producer·Broker·Consumer 4개 구간을 관통하는 표준 프레임워크입니다.",
         whyItExists:
-          "면접관은 특정 옵션 하나(`acks=all` 등)만 외웠는지보다 **DB → Producer → Broker → Consumer → Downstream DB** 전 구간에서 어디가 깨질 수 있고 어떻게 막는지 전체 그림을 요구합니다.",
+          "특정 옵션 하나(`acks=all` 등)만 맞추는 것으로는 충분하지 않습니다. **DB → Producer → Broker → Consumer → Downstream DB** 전 구간에서 깨질 수 있는 지점을 함께 통제해야 합니다.",
         howItWorks: [
-          "1. 발행 경계 (App DB → Kafka): `Dual Write` 차단을 위해 `Transactional Outbox` + `Debezium CDC`(또는 소규모 시 Polling)로 발행 유실을 제거합니다.",
-          "2. 전송 & 브로커 내구성 (Producer → Broker): `enable.idempotence=true`, `acks=all`, `RF=3`, `min.insync.replicas=2`, `unclean.leader.election.enable=false`로 재시도 중복과 브로커 1대 장애 유실을 막습니다.",
-          "3. 소비 & 리밸런싱 (Broker → Consumer): `CooperativeStickyAssignor` + `enable.auto.commit=false` + 처리 후 수동 커밋 + `Non-blocking Retry / DLQ`로 무중단·무유실 소비를 구현합니다.",
-          "4. 최종 반영 멱등성 (Consumer → Target DB): CDC 재시작이나 리밸런싱 중복 소비에 대비해 타겟 DB에 `event_id` PK/Unique Index 기반 **Idempotent Consumer**를 적용해 E2E 정합성을 완성합니다.",
+          "1. 발행 경계 (App DB → Kafka): `Dual Write` 차단을 위해 `Transactional Outbox`와 `Debezium CDC`(소규모는 Polling)를 결합해 발행 유실을 막습니다.",
+          "2. 전송 & 브로커 내구성 (Producer → Broker): `enable.idempotence=true`, `acks=all`, `RF=3`, `min.insync.replicas=2`, `unclean.leader.election.enable=false`로 재시도 중복과 브로커 1대 장애 유실을 차단합니다.",
+          "3. 소비 & 리밸런싱 (Broker → Consumer): `CooperativeStickyAssignor`, `enable.auto.commit=false` 수동 커밋, `Non-blocking Retry / DLQ`로 중단과 유실 위험을 낮춥니다.",
+          "4. 최종 반영 멱등성 (Consumer → Target DB): CDC 재시작이나 리밸런싱 중복 소비에 대비해 타겟 DB에 `event_id` PK/Unique Index 기반 **Idempotent Consumer**를 적용합니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -503,7 +503,7 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
           },
         ],
         mentalModel:
-          "신뢰성 파이프라인은 **4단 방수 릴레이**입니다: ① Outbox+CDC(출발 방수) → ② `acks=all`+`min.isr=2`(운송 방수) → ③ 수동 커밋+DLQ(하역 방수) → ④ 컨슈머 멱등키(중복 차단).",
+          "신뢰성 파이프라인은 **4단 방수 릴레이**로 볼 수 있습니다. Outbox+CDC로 출발 유실을 막고, `acks=all`+`min.isr=2`로 운송 중 유실을 막으며, 수동 커밋+DLQ로 소비 중단을 피하고, 컨슈머 멱등키로 중복 반영을 차단합니다.",
       },
     ],
     architectureSteps: [
@@ -566,7 +566,7 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "DB에 데이터를 저장하고 Kafka로 이벤트를 발행할 때 발생하는 'Dual Write 문제'가 무엇이며, `@TransactionalEventListener(AFTER_COMMIT)`만으로 왜 해결되지 않나요?",
         intent: "부분 실패(Partial Failure)의 두 가지 방향과 Outbox + CDC가 필요한 결정적 이유를 설명하는지 평가합니다.",
         modelAnswer:
-          "Dual Write 문제는 서로 다른 두 저장소(RDB와 Kafka)가 분산 트랜잭션을 공유하지 않아, 한쪽만 성공하고 다른 쪽이 실패할 때 정합성이 깨지는 현상입니다. DB 트랜잭션 안에서 Kafka로 먼저 보내면 DB 롤백 시 '유령 이벤트'가 발생하고, 반대로 `@TransactionalEventListener(AFTER_COMMIT)`으로 DB 커밋 후 Kafka에 보내더라도 전송 시점에 네트워크 장애나 브로커 다운, 파드 OOM이 발생하면 DB에는 반영됐는데 이벤트는 영구 유실됩니다. 따라서 이벤트 자체를 같은 DB 트랜잭션 내 `outbox` 테이블에 영속화해 원자성을 확보한 뒤, CDC(`Debezium`)나 폴링으로 안전하게 비동기 발행해야 합니다.",
+          "Dual Write 문제는 RDB와 Kafka가 단일 트랜잭션을 공유하지 않아, 한쪽만 성공하고 다른 쪽이 실패할 때 정합성이 깨지는 현상입니다. DB 트랜잭션 안에서 Kafka로 먼저 보내면 DB 롤백 시 '유령 이벤트'가 남습니다. 반대로 `@TransactionalEventListener(AFTER_COMMIT)`으로 DB 커밋 후 Kafka에 보내더라도, 전송 시점에 네트워크 장애나 브로커 다운, 파드 OOM이 발생하면 DB에는 반영됐는데 이벤트는 영구 유실됩니다. 이벤트 자체를 같은 DB 트랜잭션 내 `outbox` 테이블에 함께 저장해 원자성을 확보한 뒤, CDC(`Debezium`)나 폴링으로 안전하게 비동기 발행해야 합니다.",
         followUp: "Outbox 테이블에 데이터가 계속 쌓이지 않도록 삭제할 때 `Debezium` 환경에서는 어떤 방식을 쓰나요?",
       },
       {
@@ -574,7 +574,7 @@ export const STAGE4_KAFKA_TOPICS: StudyTopicDetail[] = [
         question: "대규모 트래픽 환경에서 주문 → 결제 → 정산으로 이어지는 Kafka 파이프라인을 유실·중복 없이 운영하기 위해 전 구간에 어떤 설정과 패턴을 적용하시겠습니까?",
         intent: "Stage 1~4 전체 내용을 아우르는 시니어 아키텍처 설계 역량을 종합 검증합니다.",
         modelAnswer:
-          "4단계로 방어선을 구축합니다. 첫째, 발행 구간은 `Transactional Outbox` + `Debezium CDC`로 Dual Write 유실을 막고, `orderId` 키 해싱으로 엔티티 순서를 지킵니다. 둘째, 프로듀서·브로커 구간은 `enable.idempotence=true`, `acks=all`, `RF=3`, `min.insync.replicas=2`, `unclean.leader.election.enable=false`를 적용해 재시도 중복과 브로커 1대 장애 유실을 차단합니다. 셋째, 컨슈머 구간은 `CooperativeStickyAssignor`로 리밸런싱 중단을 줄이고 `enable.auto.commit=false` 수동 커밋과 `Non-blocking Retry + DLQ`로 Poison Pill을 격리합니다. 넷째, Kafka 바깥의 결제·정산 DB 반영 시에는 `event_id` 유니크 제약 조건 기반의 멱등 컨슈머를 구현해 End-to-End 정합성을 완성합니다.",
+          "발행·전송·소비·최종 반영의 4개 경계를 나눠 방어합니다. 발행 구간에서는 `Transactional Outbox`와 `Debezium CDC`로 Dual Write 유실을 막고, `orderId` 키 해싱으로 엔티티 단위 순서를 지킵니다. 프로듀서·브로커 구간에서는 `enable.idempotence=true`, `acks=all`, `RF=3`, `min.insync.replicas=2`, `unclean.leader.election.enable=false`를 적용해 재시도 중복과 브로커 1대 장애 유실을 차단합니다. 컨슈머 구간은 `CooperativeStickyAssignor`와 `enable.auto.commit=false` 수동 커밋, `Non-blocking Retry + DLQ`로 Poison Pill을 격리합니다. 마지막으로 결제·정산 DB 반영 시 `event_id` 유니크 제약 조건 기반의 멱등 컨슈머를 구현해 End-to-End 정합성을 완성합니다.",
         followUp: "만약 `outbox` 테이블에 데이터를 INSERT한 직후 같은 트랜잭션 안에서 바로 DELETE하면 Debezium이 이를 잡아낼 수 있을까요?",
       },
     ],

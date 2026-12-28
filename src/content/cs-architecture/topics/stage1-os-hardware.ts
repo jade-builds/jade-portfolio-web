@@ -6,7 +6,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
     stageId: "stage1-os-hardware",
     title: "CPU 실행 사이클, 메모리 계층(L1/L2/L3·RAM)과 캐시 지역성",
     subtitle:
-      "폰 노이만 병목을 극복하는 파이프라이닝·캐시 일관성(MESI)·False Sharing까지 하드웨어 관점으로 이해하기",
+      "폰 노이만 병목을 줄이는 파이프라이닝·캐시 일관성(MESI)·False Sharing과 하드웨어 기반 성능 분석",
     updatedAt: "2026-12-28",
     estimatedMinutes: 35,
     summaryPoints: [
@@ -16,7 +16,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
       },
       {
         label: "메모리 계층과 캐시 지역성",
-        text: "레지스터·L1(약 1ns)·L2(약 4ns)·L3(약 12~20ns)·RAM(약 80~100ns) 간 100배 이상 속도 격차를 **시간 지역성(Temporal Locality)**과 **공간 지역성(Spatial Locality)** 기반의 64바이트 캐시 라인(Cache Line) 프리페치로 메웁니다.",
+        text: "레지스터·L1(약 1ns)·L2(약 4ns)·L3(약 12~20ns)·RAM(약 80~100ns) 사이에는 100배 이상의 속도 격차가 존재합니다. CPU는 **시간 지역성(Temporal Locality)**과 **공간 지역성(Spatial Locality)**을 바탕으로 64바이트 캐시 라인(Cache Line)을 미리 읽어와 이 격차를 메웁니다.",
       },
       {
         label: "멀티코어 캐시 일관성과 False Sharing",
@@ -31,12 +31,12 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "단일 명령어 실행을 여러 스테이지로 분할해 동시 처리함으로써 클록당 명령어 처리량(IPC)을 극대화하는 CPU 마이크로아키텍처 기법입니다.",
         whyItExists:
-          "명령어 하나가 Fetch부터 Write-Back까지 끝난 뒤 다음 명령어를 가져오면 ALU와 디코더 등 대부분의 회로가 유휴 상태에 머물러 처리량이 급감하기 때문입니다.",
+          "명령어 하나가 Fetch부터 Write-Back까지 끝난 뒤에야 다음 명령어를 가져오면 ALU와 디코더 같은 회로가 대부분 유휴 상태로 남아 처리량이 급감합니다.",
         howItWorks: [
           "**5단계 파이프라인 중첩**: 각 클록마다 IF(인출) → ID(해독) → EX(실행) → MEM(메모리) → WB(기록) 단계가 서로 다른 명령어를 동시에 처리합니다.",
-          "**투기적 실행(Speculative Execution)**: `if/else` 분기 조건이 계산되기 전에 Branch Target Buffer(BTB)와 분기 예측기(BPU)가 경로를 예측해 명령어를 미리 파이프라인에 투입합니다.",
-          "**파이프라인 플러시(Pipeline Flush)**: 예측이 틀리면 투기적으로 실행하던 명령어를 모두 폐기하고 올바른 분기 주소부터 다시 인출해 10~20사이클 손실이 발생합니다.",
-          "**비순차 실행(Out-of-Order Execution)**: 메모리 대기(Cache Miss)로 멈춘 명령어를 건너뛰고 데이터 의존성이 없는 후속 명령어를 Reorder Buffer(ROB)로 먼저 실행합니다.",
+          "**투기적 실행(Speculative Execution)**: `if/else` 분기 조건이 확정되기 전에 분기 예측기(BPU)와 BTB(Branch Target Buffer)가 경로를 예측합니다. 예측된 경로의 명령어는 곧바로 파이프라인에 투입됩니다.",
+          "**파이프라인 플러시(Pipeline Flush)**: 예측이 틀리면 투기 실행 중이던 명령어를 전부 폐기하고 올바른 분기 주소부터 다시 인출합니다. 이 과정에서 10~20사이클의 지연이 발생합니다.",
+          "**비순차 실행(Out-of-Order Execution)**: 메모리 대기(Cache Miss)로 멈춘 명령어를 건너뛰고 데이터 의존성이 없는 후속 명령어를 ROB(Reorder Buffer)로 먼저 처리합니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -65,12 +65,12 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "RAM 접근 지연을 숨기기 위해 자주 쓰거나 인접한 데이터를 64바이트 블록(Cache Line) 단위로 SRAM 기반 L1/L2/L3 캐시에 적재하는 구조입니다.",
         whyItExists:
-          "CPU 연산 속도는 GHz 단위로 발전한 반면 DRAM 접근 지연은 여전히 ~100ns 수준에 머무르는 'Memory Wall' 현상을 완화하기 위해서입니다.",
+          "CPU 연산 속도는 GHz 단위로 빨라졌지만 DRAM 접근 지연은 여전히 ~100ns 수준에 머무르는 'Memory Wall' 현상을 완화해야 하기 때문입니다.",
         howItWorks: [
           "**64바이트 캐시 라인 전송**: CPU가 4바이트 `int` 하나만 읽어도 캐시 컨트롤러는 인접한 64바이트(1 Cache Line)를 통째로 L1/L2로 가져옵니다.",
-          "**공간 지역성(Spatial Locality)**: 연속 메모리(`Array`, `std::vector`)를 순차 순회하면 다음 원소가 이미 캐시 라인에 올라와 있어 Cache Hit가 급증하며 하드웨어 프리페처가 다음 라인까지 선로딩합니다.",
-          "**시간 지역성(Temporal Locality)**: 루프 카운터나 핫 설정 객체처럼 최근 접근한 주소는 곧 다시 참조될 확률이 높아 LRU 변형 정책으로 캐시에 잔류시킵니다.",
-          "**Write-Back vs Write-Through**: 대부분의 현대 CPU 데이터 캐시는 쓰기 성능을 위해 캐시만 갱신하고 `Dirty` 비트를 표시한 뒤 축출(Eviction) 시 RAM에 반영하는 Write-Back 방식을 사용합니다.",
+          "**공간 지역성(Spatial Locality)**: `Array`나 `std::vector` 같은 연속 메모리를 순차 순회하면 다음 원소가 이미 캐시 라인에 올라와 Cache Hit가 높아집니다. 하드웨어 프리페처도 다음 블록을 선로딩합니다.",
+          "**시간 지역성(Temporal Locality)**: 루프 카운터나 핫 설정 객체처럼 최근 접근한 주소는 곧 다시 참조될 확률이 높아 LRU 변형 정책으로 캐시에 남깁니다.",
+          "**Write-Back vs Write-Through**: 대부분의 현대 CPU 데이터 캐시는 쓰기 성능을 위해 캐시만 갱신하고 `Dirty` 비트를 표시합니다. 실제 RAM 반영은 해당 라인이 축출(Eviction)될 때 수행하는 Write-Back 방식을 씁니다.",
         ],
         comparison: {
           title: "메모리 계층별 물리 특성 및 접근 지연 비교",
@@ -92,12 +92,12 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "멀티코어 환경에서 각 코어 캐시의 데이터 정합성을 유지하는 상태 머신(MESI)과, 그 부작용으로 캐시 라인이 코어 간 핑퐁되는 False Sharing 현상입니다.",
         whyItExists:
-          "코어 0이 변수 X를 수정했을 때 코어 1의 L1 캐시에 남아있는 옛날 값을 읽으면 프로그램 정합성이 깨지므로 하드웨어 차원의 Cache Coherence 보장이 필수입니다.",
+          "코어 0이 변수 X를 수정했을 때 코어 1의 L1 캐시에 옛날 값이 남으면 정합성이 깨지므로 하드웨어 수준의 Cache Coherence 보장이 필요합니다.",
         howItWorks: [
-          "**MESI 4가지 상태**: 각 캐시 라인은 `Modified`(나만 보유·수정됨), `Exclusive`(나만 보유·깨끗함), `Shared`(여러 코어 공유·읽기 전용), `Invalid`(무효화됨) 중 하나의 상태를 가집니다.",
-          "**RFO(Read For Ownership) 브로드캐스트**: 코어 0이 `Shared` 상태의 캐시 라인에 쓰기를 시도하면 인터커넥트 버스로 Invalidate 신호를 보내 다른 코어의 해당 라인을 `Invalid`로 바꿉니다.",
-          "**False Sharing 발생 메커니즘**: 코어 0은 `struct.a`만, 코어 1은 `struct.b`만 수정해도 두 필드가 같은 64B 캐시 라인에 배치되면 매 쓰기마다 서로의 캐시 라인을 무효화시켜 L3/RAM 왕복이 발생합니다.",
-          "**해결 기법**: `@Contended`(Java), `alignas(64)`(C++), 패딩 바이트 삽입으로 핫 스레드별 카운터를 64B 경계로 분리하거나 Thread-Local 누적 후 합산합니다.",
+          "**MESI 4가지 상태**: 각 캐시 라인은 `Modified`(단독 보유·수정됨), `Exclusive`(단독 보유·일치), `Shared`(다수 코어 공유·읽기 전용), `Invalid`(무효화됨) 상태 중 하나를 갖습니다.",
+          "**RFO(Read For Ownership) 브로드캐스트**: 코어 0이 `Shared` 상태의 캐시 라인에 쓰기를 시도하면 인터커넥트 버스로 무효화(Invalidate) 신호를 보냅니다. 이를 받은 다른 코어는 해당 라인을 `Invalid`로 전환합니다.",
+          "**False Sharing 발생 원리**: 코어 0은 `struct.a`만, 코어 1은 `struct.b`만 수정해도 두 필드가 같은 64B 캐시 라인에 있으면 문제가 생깁니다. 쓰기마다 서로의 캐시 라인을 무효화시켜 L3/RAM 왕복이 반복됩니다.",
+          "**해결 기법**: `@Contended`(Java), `alignas(64)`(C++), 패딩 바이트로 핫 카운터를 64B 경계로 분리합니다. 스레드 로컬 변수에 먼저 누적한 뒤 합산하는 방식도 효과적입니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -163,7 +163,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
       {
         scenario: "대량 객체 순회/집계 로직에서 극단적 지연 최적화 필요",
         choice: "배열 기반 연속 메모리(SoA: Struct of Arrays) 및 순차 접근",
-        why: "포인터 체이싱(`LinkedList`)과 달리 64B 캐시 라인 적중률과 하드웨어 프리페치 효율을 극대화할 수 있기 때문입니다.",
+        why: "포인터를 따라가는 `LinkedList`와 달리 64B 캐시 라인 적중률과 하드웨어 프리페치 효율을 높일 수 있습니다.",
         pitfall: "초기 설계부터 무조건 SoA를 강제하면 도메인 모델 캡슐화와 유지보수성이 급격히 저하됩니다.",
       },
       {
@@ -187,7 +187,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "Big-O 표기법이 무시하는 메모리 계층(Cache Line)과 공간 지역성, 포인터 체이싱(Pointer Chasing)에 따른 CPU 파이프라인 정체를 설명할 수 있는지 평가합니다.",
         modelAnswer:
-          "`ArrayList`는 원소가 힙의 연속된 메모리 공간에 배치되어 64바이트 캐시 라인을 한 번 가져올 때 여러 원소가 함께 적재(공간 지역성)되고, CPU 하드웨어 프리페처가 다음 메모리 블록을 선로딩해 Cache Hit율이 매우 높습니다. 반면 `LinkedList`는 각 노드가 힙의 임의 주소에 흩어져 있어 다음 노드의 `next` 포인터를 역참조할 때마다 Cache Miss와 약 80~100ns의 DRAM 지연이 반복되며, 데이터 의존성 때문에 CPU의 비순차 실행과 프리페칭도 무력화됩니다.",
+          "`ArrayList`는 원소가 힙의 연속 공간에 놓여 64바이트 캐시 라인을 읽을 때 인접 원소가 함께 적재됩니다(공간 지역성). CPU 하드웨어 프리페처도 다음 블록을 미리 읽어오므로 Cache Hit율이 높습니다. 반면 `LinkedList`는 노드가 힙의 임의 주소에 흩어져 있어 `next` 포인터를 역참조할 때마다 Cache Miss와 80~100ns의 DRAM 지연이 발생합니다. 앞선 포인터 주소를 알아야 다음 노드를 읽을 수 있어 비순차 실행과 프리페칭도 효과를 내지 못합니다.",
         followUp:
           "만약 `ArrayList` 중간 삽입/삭제가 빈번하다면 어떤 자료구조를 대안으로 고려할 수 있나요? (예: Chunked Array / Ring Buffer / B-Tree 기반 시퀀스)",
       },
@@ -198,7 +198,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "멀티코어 캐시 일관성(MESI)과 64B 캐시 라인 단위 무효화로 인한 False Sharing 진단·해결 능력을 확인합니다.",
         modelAnswer:
-          "서로 다른 스레드가 논리적으로는 독립된 변수(`counterA`, `counterB`)를 수정하더라도 두 변수가 물리적으로 동일한 64바이트 캐시 라인에 인접해 있으면 **False Sharing**이 발생합니다. 한 코어가 변수를 쓸 때마다 MESI 프로토콜에 의해 해당 캐시 라인 전체가 `Invalid` 처리되고 다른 코어는 L3 또는 메모리 계층을 통해 캐시 라인을 다시 받아와야 하므로 심각한 캐시 핑퐁이 발생합니다. 해결책으로는 변수 간 64바이트 패딩(`@Contended`, `alignas(64)`)을 주어 캐시 라인을 분리하거나, 각 스레드가 로컬 변수(Thread-Local)에 먼저 누적한 뒤 최종 합산하는 패턴(`LongAdder` 방식)을 사용합니다.",
+          "서로 다른 스레드가 독립된 변수(`counterA`, `counterB`)를 수정해도 두 변수가 물리적으로 같은 64바이트 캐시 라인에 인접해 있으면 **False Sharing**이 일어납니다. 한 코어가 값을 쓸 때마다 MESI 프로토콜이 해당 캐시 라인 전체를 `Invalid`로 바꾸고, 다른 코어는 L3나 메모리에서 캐시 라인을 다시 받아와야 해 캐시 핑퐁이 심해집니다. 이를 막으려면 `@Contended`나 `alignas(64)`로 변수 간 64바이트 패딩을 두어 캐시 라인을 분리합니다. 스레드 로컬 변수에 먼저 누적한 뒤 최종 합산하는 `LongAdder` 패턴도 유효합니다.",
         followUp:
           "Java의 `AtomicLong` 대신 `LongAdder`가 높은 경합에서 빠른 이유를 캐시 라인과 연관 지어 설명해 보세요.",
       },
@@ -209,7 +209,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         reason:
           "실제로는 Store Buffer를 비우고 MESI 캐시 일관성 프로토콜을 통해 캐시 라인 가시성(Visibility)과 명령어 재배치 금지(Ordering)를 보장할 뿐, 여전히 L1/L2/L3 캐시를 통해 동작합니다.",
         fix:
-          "`volatile`은 캐시 비활성화가 아니라 'Store Buffer 플러시 + Invalidate Queue 처리 + 컴파일러/CPU 재정렬 방지'로 설명해야 정확합니다.",
+          "`volatile`은 캐시 비활성화 옵션이 아닙니다. Store Buffer 플러시, Invalidate Queue 처리, 컴파일러·CPU 재정렬 방지를 통해 가시성과 순서를 보장하는 키워드로 설명해야 정확합니다.",
       },
       {
         trap: "CPU L1 캐시는 코어끼리 공유되고, 캐시 적재 단위는 자료형 크기(4B/8B)라고 착각함",
@@ -240,7 +240,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
     stageId: "stage1-os-hardware",
     title: "프로세스 vs 스레드, PCB/TCB와 컨텍스트 스위칭 비용",
     subtitle:
-      "커널 스케줄러·주소 공간 격리·스레드 풀 사이징과 User-level Thread(코루틴/Virtual Thread)까지",
+      "커널 스케줄러·주소 공간 격리·스레드 풀 산정과 User-level Thread(코루틴/Virtual Thread) 비교",
     updatedAt: "2026-12-28",
     estimatedMinutes: 35,
     summaryPoints: [
@@ -265,12 +265,12 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "OS가 실행 중인 프로그램을 격리·관리하기 위해 유지하는 제어 블록(PCB/TCB)과 4영역(Code/Data/Heap/Stack) 메모리 배치입니다.",
         whyItExists:
-          "여러 프로그램이 동시에 실행될 때 서로의 메모리를 침범하지 않도록 보호(Isolation)하면서도, 한 애플리케이션 내부에서는 메모리 복사 없이 빠르게 병렬 작업(Sharing)을 수행해야 하기 때문입니다.",
+          "여러 프로그램이 동시에 실행될 때 서로의 메모리를 침범하지 못하게 격리(Isolation)하면서도, 한 애플리케이션 내부에서는 메모리 복사 없이 빠르게 병렬 작업(Sharing)을 처리해야 합니다.",
         howItWorks: [
-          "**Code(Text) & Data/BSS**: 실행 기계어(읽기 전용)와 전역/정적 변수가 위치하며 프로세스 내 모든 스레드가 공유합니다.",
-          "**Heap vs Stack**: Heap은 동적 할당(`malloc`/`new`)이 아래에서 위로 자라며 동기화 대상이 되고, Stack은 함수 호출 프레임과 지역 변수를 위해 스레드마다 독립 공간(기본 1~8MB)을 위에서 아래로 할당합니다.",
-          "**PCB(Process Control Block)**: PID, 프로세스 상태, 페이지 테이블 베이스 주소(`CR3`), 열린 파일 디스크립터(FD) 목록, 시그널 마스크 등 자원 소유 정보를 담습니다.",
-          "**TCB(Thread Control Block)**: TID, 프로그램 카운터(`PC`), 범용/스택 레지스터(`SP`, `BP`), 스레드 상태, 스케줄링 우선순위 등 실행 문맥만 가집니다.",
+          "**Code(Text) & Data/BSS**: 실행 기계어(읽기 전용)와 전역·정적 변수가 위치하며 프로세스 내 모든 스레드가 공유합니다.",
+          "**Heap vs Stack**: Heap은 동적 할당(`malloc`/`new`)이 아래에서 위로 자라며 동기화 대상이 됩니다. Stack은 함수 호출 프레임과 지역 변수를 담기 위해 스레드마다 독립 공간(기본 1~8MB)을 위에서 아래로 할당합니다.",
+          "**PCB(Process Control Block)**: PID, 프로세스 상태, 페이지 테이블 베이스 주소(`CR3`), 열린 파일 디스크립터(FD) 목록, 시그널 마스크 같은 자원 소유 정보를 담습니다.",
+          "**TCB(Thread Control Block)**: TID, 프로그램 카운터(`PC`), 범용·스택 레지스터(`SP`, `BP`), 스레드 상태, 스케줄링 우선순위처럼 실행 문맥만 보관합니다.",
         ],
         comparison: {
           title: "프로세스 vs 커널 스레드 vs 유저 스레드(코루틴/Virtual Thread)",
@@ -291,12 +291,12 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "CPU 코어를 현재 실행 단위에서 다른 실행 단위로 넘길 때 실행 상태를 저장·복원하는 과정과, 그로 인해 발생하는 하드웨어 캐시 오염 비용입니다.",
         whyItExists:
-          "시분할(Time-Slicing) 멀티태스킹과 블로킹 I/O 대기 중 CPU 유휴 시간 활용을 통해 시스템 전체 응답성과 처리량을 높이기 위함입니다.",
+          "시분할(Time-Slicing) 멀티태스킹과 블로킹 I/O 대기 중 CPU 유휴 시간 활용을 통해 시스템 응답성과 처리량을 끌어올립니다.",
         howItWorks: [
-          "**트랩/인터럽트 진입**: 타이머 인터럽트나 블로킹 시스템 콜 발생 시 CPU가 유저 모드(Ring 3)에서 커널 모드(Ring 0)로 전환합니다.",
-          "**상태 저장 및 스케줄러 선택**: 현재 스레드의 레지스터·FPU/SIMD 상태를 커널 스택/TCB에 저장하고, CFS(Completely Fair Scheduler) 또는 EEVDF가 다음 실행 스레드를 결정합니다.",
-          "**직접 비용 vs 간접 비용**: 레지스터 저장·복원 자체는 수백~수천 사이클이지만, 전환 후 새로운 스레드가 L1/L2 캐시와 분기 예측기 이력을 미스(Cold Cache)하며 다시 워밍업하는 간접 비용이 수십~수백 μs에 달합니다.",
-          "**프로세스 전환 시 TLB 무효화**: 주소 공간이 바뀌어 `CR3` 레지스터가 교체되면 가상-물리 주소 캐시인 TLB가 플러시(PCID/ASID 미사용 시)되어 메모리 접근 지연을 증폭시킵니다.",
+          "**트랩/인터럽트 진입**: 타이머 인터럽트나 블로킹 시스템 콜이 발생하면 CPU가 유저 모드(Ring 3)에서 커널 모드(Ring 0)로 전환합니다.",
+          "**상태 저장 및 스케줄러 선택**: 현재 스레드의 레지스터와 FPU/SIMD 상태를 커널 스택·TCB에 저장합니다. 이후 CFS나 EEVDF 같은 스케줄러가 다음 실행 스레드를 고릅니다.",
+          "**직접 비용 vs 간접 비용**: 레지스터 저장·복원은 수백~수천 사이클에 그칩니다. 진짜 부담은 전환된 스레드가 L1/L2 캐시와 분기 예측기 이력을 놓치며(Cold Cache) 워밍업하는 간접 비용으로, 수십~수백 μs에 이릅니다.",
+          "**프로세스 전환 시 TLB 무효화**: 주소 공간이 바뀌어 `CR3` 레지스터가 교체되면 PCID/ASID를 쓰지 않는 한 주소 변환 캐시인 TLB가 플러시되어 메모리 지연이 커집니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -366,7 +366,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
       {
         scenario: "CPU 집약적 연산(영상 인코딩, 암호화, 수치 계산) 스레드 풀 크기 산정",
         choice: "CPU 코어 수 기준(`N` 또는 `N + 1`) 고정 풀",
-        why: "코어 수 이상 스레드를 늘려도 병렬도는 늘지 않고 Involuntary Context Switch와 캐시 경합만 증가하기 때문입니다.",
+        why: "코어 수 이상 스레드를 늘려도 병렬도는 늘지 않고 Involuntary Context Switch와 캐시 경합만 커집니다.",
         pitfall: "작업 중 디스크/외부 API 블로킹이 섞여 있는데 `N`으로만 두면 CPU가 유휴 상태에 빠집니다.",
       },
       {
@@ -389,7 +389,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         question:
           "프로세스 컨텍스트 스위칭이 스레드 컨텍스트 스위칭보다 무거운 구체적인 하드웨어·OS 이유를 설명해 주세요.",
         intent:
-          "단순히 '자원을 공유해서'라는 교과서적 답변을 넘어 가상 메모리 페이지 테이블(`CR3`), TLB Flush, IPC 비용을 짚는지 확인합니다.",
+          "자원 공유 여부에 머물지 않고 가상 메모리 페이지 테이블(`CR3`), TLB Flush, IPC 비용을 짚는지 확인합니다.",
         modelAnswer:
           "스레드 간 전환(동일 프로세스 내)은 Code·Data·Heap·가상 주소 공간을 공유하므로 페이지 테이블을 바꿀 필요가 없습니다. 반면 서로 다른 프로세스 간 전환 시에는 커널이 페이지 테이블 베이스 레지스터(`CR3`)를 교체해야 하며, 이로 인해 기존 가상-물리 주소 매핑 캐시인 **TLB가 무효화(Flush)**됩니다(PCID가 없거나 부족할 경우). 전환 직후 새 프로세스는 코드와 데이터 접근마다 페이지 테이블 워크를 다시 겪고 L1/L2 캐시 적중률도 떨어지므로 스레드 전환 대비 훨씬 큰 지연이 발생합니다.",
         followUp:
@@ -402,7 +402,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "과도한 스레드 생성이 초래하는 스케줄링 오버헤드, 캐시 스래싱(Thrashing), 그리고 다운스트림 병목을 종합 진단하는 능력을 평가합니다.",
         modelAnswer:
-          "첫째, 실행 가능한 스레드가 CPU 코어 수를 크게 초과하면서 **Involuntary Context Switch**가 폭증해 실제 연산 시간보다 커널 스케줄링과 L1/L2 캐시 Cold Miss 복구 비용이 커집니다. 둘째, 스레드당 기본 스택 메모리(예: 1MB)로 수 GB의 가상/물리 메모리가 소모되어 OS 페이지 캐시가 밀려납니다. 셋째, DB 커넥션 풀(예: 30개) 같은 하류 자원은 고정되어 있는데 요청 스레드만 늘어나면 락/커넥션 대기 큐가 길어지고 GC 압력까지 가중되어 전체 처리량이 하락합니다.",
+          "실행 가능한 스레드가 CPU 코어 수를 크게 넘기면 **Involuntary Context Switch**가 폭증해 실제 연산보다 커널 스케줄링과 L1/L2 캐시 Cold Miss 복구 비용이 커집니다. 여기에 스레드당 기본 스택(예: 1MB)으로 수 GB의 메모리가 묶이면서 OS 페이지 캐시가 밀려납니다. DB 커넥션 풀(예: 30개) 같은 하류 자원이 고정된 상태에서 요청 스레드만 늘어나면 락과 커넥션 대기 큐가 길어지고 GC 압력까지 겹쳐 전체 처리량이 떨어집니다.",
         followUp:
           "실제 장애 상황에서 커널 컨텍스트 스위칭 폭증을 어떤 리눅스 명령어나 지표로 확인할 수 있나요?",
       },
@@ -442,9 +442,9 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "cs-virtual-memory-paging-gc",
     stageId: "stage1-os-hardware",
-    title: "가상 메모리, 페이징·TLB와 OOM / GC Stop-the-world 이해",
+    title: "가상 메모리·페이징·TLB와 OOM 및 GC Stop-the-world",
     subtitle:
-      "다단계 페이지 테이블·MMU·Page Fault·Swap 스래싱부터 JVM/Go 런타임 메모리 회수와 OOM Killer까지",
+      "다단계 페이지 테이블·MMU·Page Fault·Swap 스래싱부터 JVM/Go 런타임 GC와 OOM Killer까지",
     updatedAt: "2026-12-28",
     estimatedMinutes: 40,
     summaryPoints: [
@@ -469,12 +469,12 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "가상 주소를 고정 크기 페이지(4KB) 단위로 분할해 물리 RAM의 비연속 프레임에 매핑하고, 변환 결과를 TLB에 캐싱하는 가상 메모리 메커니즘입니다.",
         whyItExists:
-          "물리 메모리의 외부 단편화를 없애고 프로세스 간 메모리 보호를 제공하면서도, 64비트 주소 공간 전체를 단일 테이블로 둘 경우 발생하는 테라바이트급 페이지 테이블 낭비를 막기 위함입니다.",
+          "물리 메모리의 외부 단편화를 없애고 프로세스 간 메모리를 격리하면서, 64비트 주소 공간을 단일 테이블로 둘 때 생기는 테라바이트급 테이블 낭비를 막아야 합니다.",
         howItWorks: [
-          "**가상 주소 분할(x86-64 48비트 기준)**: 상위 비트들은 4단계 테이블 인덱스(PGD → P4D/PUD → PMD → PTE)로, 하위 12비트는 4KB 페이지 내부 오프셋으로 사용됩니다.",
-          "**TLB(Translation Lookaside Buffer) 조회**: MMU는 먼저 CPU 코어 내부 TLB에서 가상 페이지 번호(VPN)를 조회해 Hit 시 1사이클 내에 물리 주소(PFN)를 얻습니다.",
-          "**Page Table Walk**: TLB Miss 시 하드웨어 MMU가 `CR3`부터 4단계 테이블을 순회하며 RAM을 최대 4번 추가 참조하므로 HugePage(2MB/1GB)로 계층 깊이와 TLB Miss를 줄이기도 합니다.",
-          "**보호 비트 검사**: PTE의 `Present`, `Read/Write`, `User/Supervisor`, `NX(No-Execute)` 비트를 검사해 권한 위반 시 즉시 Segmentation Fault를 일으킵니다.",
+          "**가상 주소 분할(x86-64 48비트 기준)**: 상위 비트들은 4단계 테이블 인덱스(PGD → P4D/PUD → PMD → PTE)로, 하위 12비트는 4KB 페이지 오프셋으로 해석됩니다.",
+          "**TLB(Translation Lookaside Buffer) 조회**: MMU는 먼저 코어 내부 TLB에서 가상 페이지 번호(VPN)를 찾아 Hit 시 1사이클 내에 물리 주소(PFN)를 얻습니다.",
+          "**Page Table Walk**: TLB Miss가 나면 MMU가 `CR3`부터 4단계 테이블을 순회하며 RAM을 최대 4번 추가 참조합니다. HugePage(2MB/1GB)를 쓰면 계층 깊이와 TLB Miss를 줄일 수 있습니다.",
+          "**보호 비트 검사**: PTE의 `Present`, `Read/Write`, `User/Supervisor`, `NX(No-Execute)` 비트를 확인해 권한을 위반하면 즉시 Segmentation Fault를 일으킵니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -504,12 +504,12 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "물리 프레임 매핑 지연(Minor/Major Fault)과 메모리 고갈 시 커널(OOM Killer)·런타임(GC)이 반응하는 서로 다른 메커니즘입니다.",
         whyItExists:
-          "한정된 물리 RAM 위에 더 큰 가상 메모리 공간을 안정적으로 운용하고, 동적 할당된 객체 수명 주기를 자동 관리(GC)하며 시스템 전체 마비를 막기 위함입니다.",
+          "제한된 물리 RAM 위에 더 큰 가상 메모리 공간을 운용하고, 동적 객체 수명 주기를 자동 관리(GC)하면서 시스템 마비를 방지합니다.",
         howItWorks: [
-          "**Minor vs Major Page Fault**: 물리 RAM에 이미 페이지가 있거나(OS Page Cache/Copy-on-Write) 빈 프레임을 새로 연결만 하면 Minor Fault(수 μs), 디스크/Swap에서 읽어와야 하면 Major Fault(수 ms)가 발생합니다.",
-          "**Memory Overcommit & Copy-on-Write**: `fork()` 시 부모-자식 프로세스는 읽기 전용으로 페이지를 공유하다 쓰기가 일어나는 순간만 새 물리 프레임을 복제합니다.",
-          "**OOM Killer (`oom_score`)**: 물리 메모리와 스왑이 모두 고갈되면 커널이 `oom_score`가 가장 높은 프로세스(컨테이너에서는 cgroup `memory.max` 초과 프로세스)에 `SIGKILL`을 전송합니다.",
-          "**GC Stop-the-World & Page Fault 결합**: JVM/Go GC가 마킹·압축(Compaction)을 위해 모든 애플리케이션 스레드를 Safepoint에 세웠을 때, 힙이 디스크로 Swap-out되어 있으면 GC 스캔 자체가 Major Page Fault를 유발해 STW가 수십 초로 폭증합니다.",
+          "**Minor vs Major Page Fault**: 물리 RAM에 이미 페이지가 있거나(OS Page Cache, Copy-on-Write) 빈 프레임을 새로 연결하면 Minor Fault(수 μs)에 그칩니다. 디스크나 Swap에서 읽어와야 하면 Major Fault(수 ms)가 발생합니다.",
+          "**Memory Overcommit & Copy-on-Write**: `fork()` 시 부모·자식 프로세스는 페이지를 읽기 전용으로 공유하다가 쓰기가 일어나는 순간에만 새 물리 프레임을 복제합니다.",
+          "**OOM Killer (`oom_score`)**: 물리 메모리와 스왑이 모두 고갈되면 커널은 `oom_score`가 가장 높은 프로세스에 `SIGKILL`을 보냅니다. 컨테이너 환경에서는 cgroup `memory.max`를 넘긴 프로세스가 대상이 됩니다.",
+          "**GC Stop-the-World & Page Fault 결합**: 런타임 GC가 마킹·압축(Compaction)을 위해 모든 스레드를 Safepoint에 멈췄을 때 힙이 Swap-out 상태면 문제가 커집니다. GC 스캔 자체가 Major Page Fault를 일으켜 STW가 수십 초로 늘어납니다.",
         ],
         comparison: {
           title: "메모리 이슈 유형별 발생 주체, 증상 및 대응 전략",
@@ -568,7 +568,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
       {
         scenario: "Kubernetes 컨테이너 내 JVM/Go 애플리케이션 OOMKilled 빈발",
         choice: "Heap(`-Xmx`)을 컨테이너 메모리 Limit의 60~75%로 제한하고 Off-Heap 상한 명시",
-        why: "커널 cgroup OOM은 Heap뿐 아니라 Direct ByteBuffer, Metaspace, 스레드 스택, JNI 메모리를 모두 합산해 판정하기 때문입니다.",
+        why: "커널 cgroup OOM은 Heap과 함께 Direct ByteBuffer, Metaspace, 스레드 스택, JNI 메모리를 모두 합산해 판정합니다.",
         pitfall: "`-Xmx`를 컨테이너 Limit과 동일하게 잡으면 JVM OOM 로그조차 남기지 못하고 커널이 `SIGKILL`(137)로 즉시 사살합니다.",
       },
       {
@@ -592,7 +592,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "가상 메모리의 3대 이점(격리/보호, 연속 주소 추상화, 물리 RAM 이상 실행)과 MMU·TLB·HugePage를 통한 하드웨어 가속 원리를 묻는 질문입니다.",
         modelAnswer:
-          "가상 메모리는 프로세스마다 독립된 주소 공간을 부여해 타 프로세스 메모리 침범을 막고, 물리 메모리가 단편화되어 있어도 연속된 공간처럼 쓸 수 있게 하며, Demand Paging과 Swap으로 물리 RAM보다 큰 작업 집합을 수용합니다. 주소 변환 시 4단계 페이지 테이블을 매번 RAM에서 읽으면 성능이 4~5배 떨어지므로, CPU 내부 초고속 연관 캐시인 **TLB**가 최근 변환 결과를 캐싱해 대부분 1사이클 내에 변환을 끝내며, 필요 시 PCID나 HugePage로 TLB 적중률을 극대화합니다.",
+          "가상 메모리는 프로세스마다 독립된 주소 공간을 부여해 타 프로세스 침범을 막고, 단편화된 물리 메모리를 연속 공간처럼 추상화합니다. 또한 Demand Paging과 Swap으로 물리 RAM보다 큰 작업 집합을 수용합니다. 주소 변환마다 4단계 테이블을 RAM에서 읽으면 성능이 4~5배 떨어지므로, CPU 내부 고속 캐시인 **TLB**가 최근 변환 결과를 보관해 대부분 1사이클 내에 변환을 마칩니다. 필요하면 PCID나 HugePage를 적용해 TLB 적중률을 더 높입니다.",
         followUp:
           "`malloc(1GB)`를 호출했는데 `free -m`이나 RSS 사용량이 바로 1GB 늘어나지 않는 이유는 무엇인가요?",
       },
@@ -603,7 +603,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "JVM/런타임 내부 OOM과 Linux cgroup 기반 커널 OOM Killer의 차이를 실무적으로 구분할 수 있는지 확인합니다.",
         modelAnswer:
-          "`Exit Code 137`은 JVM이 힙 부족으로 던지는 예외가 아니라, 리눅스 커널 cgroup 메모리 상한(`memory.max`)을 초과해 커널 OOM Killer가 `SIGKILL(9)`로 프로세스를 강제 종료한 것입니다. 원인은 대개 JVM Heap(`-Xmx`) 외에 **Native/Off-Heap 메모리**(Netty Direct Buffer, Metaspace, 수백 개 스레드의 스택, JNI/네이티브 라이브러리 누수, 혹은 OS Page Cache 계산 특성) 합계가 컨테이너 Limit을 넘었기 때문입니다. `-XX:MaxRAMPercentage`로 힙 비중을 낮추고 `-XX:MaxDirectMemorySize` 상한을 지정하며, `NativeMemoryTracking(NMT)`으로 Off-Heap 누수를 추적해 해결합니다.",
+          "`Exit Code 137`은 JVM이 힙 부족으로 던지는 예외와 다릅니다. 리눅스 커널 cgroup 메모리 상한(`memory.max`)을 초과해 커널 OOM Killer가 `SIGKILL(9)`로 프로세스를 강제 종료한 결과입니다. JVM Heap(`-Xmx`) 외에도 Netty Direct Buffer, Metaspace, 수백 개 스레드의 스택, JNI 라이브러리 누수, OS Page Cache 점유분 등 **Off-Heap 메모리** 합계가 컨테이너 Limit을 넘을 때 주로 발생합니다. `-XX:MaxRAMPercentage`로 힙 비중을 낮추고 `-XX:MaxDirectMemorySize` 상한을 둔 뒤, `NativeMemoryTracking(NMT)`으로 Off-Heap 누수를 추적해 해결합니다.",
         followUp:
           "GC의 Stop-the-World가 OS의 Swap과 만나면 왜 치명적인 연쇄 장애로 이어질 수 있나요?",
       },
@@ -614,7 +614,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         reason:
           "Demand Paging 때문에 프로세스가 가상 주소 공간을 예약(`mmap`/`malloc`)해도 실제 페이지에 접근해 Page Fault가 나기 전까지는 물리 프레임(RSS)을 차지하지 않습니다.",
         fix:
-          "모니터링 시 VSZ가 아니라 실제 물리 점유인 **RSS(또는 컨테이너 `working_set_bytes`)**를 기준으로 메모리 포화를 판단해야 합니다.",
+          "모니터링 지표는 VSZ 대신 실제 물리 메모리 점유량인 **RSS(또는 컨테이너 `working_set_bytes`)**를 기준으로 포화 여부를 판단해야 합니다.",
       },
       {
         trap: "Minor Page Fault도 디스크 I/O가 발생하므로 무조건 0으로 없애야 한다고 생각함",
@@ -645,7 +645,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
     stageId: "stage1-os-hardware",
     title: "동시성 제어: Race Condition, Mutex/Semaphore/CAS와 데드락",
     subtitle:
-      "원자적 CPU 명령어(CAS)·Spinlock vs Sleep Lock·메모리 가시성부터 코프만 데드락 4조건과 예방까지",
+      "원자적 CPU 명령어(CAS)·Spinlock vs Sleep Lock·메모리 가시성과 코프만 데드락 4조건·예방 전략",
     updatedAt: "2026-12-28",
     estimatedMinutes: 40,
     summaryPoints: [
@@ -670,7 +670,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "임계 구역 진입을 제어할 때 대기 스레드를 CPU에서 돌릴지(Busy Waiting) 커널 큐에 재울지(Blocking), 그리고 동시 허용 개수를 몇 개로 둘지에 따른 동기화 기본 단위입니다.",
         whyItExists:
-          "경합 시간의 길이(수 나노초 vs 수 밀리초)와 동시성 요구(단일 소유 배제 vs 리소스 풀 제한)에 따라 컨텍스트 스위칭 비용과 CPU 낭비 사이의 최적점을 선택해야 하기 때문입니다.",
+          "경합 시간의 길이(수 나노초 vs 수 밀리초)와 동시성 요구(단일 소유 배제 vs 리소스 풀 제한)에 따라 컨텍스트 스위칭 비용과 CPU 낭비 사이의 균형을 맞춰야 합니다.",
         howItWorks: [
           "**Spinlock**: 락을 얻을 때까지 `while(!cas(...))` 루프를 돌며 CPU를 점유합니다. 컨텍스트 스위칭이 없어 극히 짧은 임계 구역(커널 내부 등)에 유리하지만, 단일 코어나 긴 대기에서는 CPU를 100% 낭비합니다.",
           "**Mutex (Futex 기반)**: 초기 몇 사이클은 유저 공간에서 원자 연산으로 획득을 시도하고, 경합이 발생하면 커널(`futex_wait`)에 의해 스레드를 Sleep 큐로 옮겨 CPU를 양보합니다. **락을 건 스레드만 해제할 수 있는 소유권(Ownership)**을 가집니다.",
@@ -697,12 +697,12 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "커널 락 없이 하드웨어 CPU의 단일 원자 명령어(`CMPXCHG` 등)로 메모리 기대값과 현재값을 비교·교체하는 Lock-Free 동기화 기반입니다.",
         whyItExists:
-          "Mutex의 커널 모드 전환·스레드 스케줄링·데드락 위험을 피하면서도 높은 동시성 카운터나 논블로킹 자료구조를 구현하기 위해서입니다.",
+          "Mutex의 커널 모드 전환·스레드 스케줄링·데드락 위험을 피하면서 높은 동시성 카운터나 논블로킹 자료구조를 구현할 때 활용합니다.",
         howItWorks: [
           "**하드웨어 원자성 보장**: `CAS(addr, expected, newVal)`는 x86의 `LOCK CMPXCHG`처럼 캐시 라인 락 또는 MESI 독점 권한(`RFO`)을 통해 다른 코어의 개입 없이 읽기와 쓰기를 한 번에 완결합니다.",
           "**Optimistic Retry Loop**: 다른 스레드가 값을 먼저 바꿔 CAS가 실패하면 실패를 반환받고 루프를 돌며 최신 값을 다시 읽어 재시도합니다.",
-          "**ABA 문제**: 스레드 1이 값 `A`를 읽고 잠깐 멈춘 사이 스레드 2가 `A → B → A`로 바꾼 뒤 되돌려놓으면, 스레드 1의 CAS는 값이 여전히 `A`이므로 변경이 없었던 것으로 오판하고 성공합니다(Lock-Free 연결 리스트에서 해제된 노드 참조 버그 유발).",
-          "**해결책**: 값과 함께 단조 증가하는 버전 번호(Stamp)를 묶어 검사하는 `AtomicStampedReference`나 Double-Width CAS(`CMPXCHG16B`), Hazard Pointer를 사용합니다.",
+          "**ABA 문제**: 스레드 1이 값 `A`를 읽고 멈춘 사이 스레드 2가 `A → B → A`로 바꾸면 문제가 생깁니다. 스레드 1의 CAS는 값이 여전히 `A`이므로 변경이 없었다고 오판하며, Lock-Free 연결 리스트에서는 해제된 노드 참조 버그로 이어집니다.",
+          "**해결책**: 값과 단조 증가 버전 번호(Stamp)를 묶어 검사하는 `AtomicStampedReference`나 Double-Width CAS(`CMPXCHG16B`), Hazard Pointer를 적용합니다.",
         ],
         keyFieldsOrFlags: [
           {
@@ -728,7 +728,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         oneLineDef:
           "둘 이상의 스레드가 서로가 점유한 자원의 해제를 기다리며 영원히 진행하지 못하는 교착 상태와 이를 깨기 위한 구조적 조건입니다.",
         whyItExists:
-          "복수의 락을 중첩 획득하는 복잡한 비즈니스 로직에서 락 순서가 엇갈리면 서비스 스레드 풀이 순식간에 전멸하는 장애를 예방하기 위해서입니다.",
+          "복수의 락을 중첩 획득하는 비즈니스 로직에서 락 순서가 엇갈려 서비스 스레드 풀이 멈추는 장애를 막기 위해 이해해야 합니다.",
         howItWorks: [
           "**상호 배제(Mutual Exclusion)**: 자원은 한 번에 한 스레드만 점유 가능해야 합니다.",
           "**점유 대기(Hold and Wait)**: 최소 하나의 자원을 쥔 채로 다른 스레드가 가진 자원을 추가로 기다립니다.",
@@ -808,7 +808,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
       {
         scenario: "동시 접속 가능한 외부 API 호출 또는 DB 커넥션 풀 동시 접근 수 제한",
         choice: "Counting Semaphore(허용량 N) 또는 Token Bucket",
-        why: "상호 배제가 아니라 최대 동시성(Concurrency Limit)을 제어해 하류 시스템 과부하를 막아야 하기 때문입니다.",
+        why: "최대 동시 실행 수(Concurrency Limit)를 제어해 하류 시스템의 과부하를 막는 구조에 적합합니다.",
         pitfall: "Semaphore를 획득한 뒤 `finally` 블록에서 `release()`를 누락하면 영구적 허가 누수(Permit Leak)가 생깁니다.",
       },
     ],
@@ -818,7 +818,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         question:
           "Binary Semaphore(permits=1)와 Mutex는 둘 다 한 번에 하나의 스레드만 통과시키는데, 어떤 본질적인 차이가 있나요?",
         intent:
-          "단순 동시 실행 수(1개)를 넘어 소유권(Ownership), 우선순위 상속(Priority Inheritance), 신호 전달 용도의 차이를 아는지 평가합니다.",
+          "소유권(Ownership), 우선순위 상속(Priority Inheritance), 신호 전달 용도의 차이를 구분해 설명하는지 평가합니다.",
         modelAnswer:
           "가장 큰 차이는 **소유권(Ownership)**입니다. Mutex는 락을 획득한 스레드만이 해당 락을 해제할 수 있는 '상호 배제' 도구이며, 이를 바탕으로 OS가 우선순위 역전 방지를 위한 Priority Inheritance나 재귀 락(Reentrant) 등을 구현할 수 있습니다. 반면 Binary Semaphore는 소유권이 없는 신호 메커니즘이므로 스레드 A가 `wait()`로 잠근 것을 스레드 B가 `signal()`로 깨워줄 수 있어 생산자-소비자 간 실행 순서 동기화에 주로 사용됩니다.",
         followUp:
@@ -831,7 +831,7 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
         intent:
           "Lock-Free의 경합 특성(Busy Retry, 캐시 핑퐁)과 메모리 모델상의 ABA 문제에 대한 깊은 이해를 확인합니다.",
         modelAnswer:
-          "항상 빠르지는 않습니다. 경합이 낮거나 중간일 때는 커널 슬립/웨이크업 오버헤드가 없는 CAS가 훨씬 빠르지만, 수십 개 스레드가 동시에 한 변수를 수정하는 고경합 상황에서는 대부분 스레드가 CAS 실패 후 재시도 루프를 돌며 CPU와 캐시 인터커넥트(MESI RFO)를 포화시켜 오히려 Mutex보다 느려질 수 있습니다. 또한 값이 `A → B → A`로 바뀐 뒤 되돌아왔을 때 변경이 없던 것으로 착각하는 **ABA 문제**가 발생할 수 있어, 값과 단조 증가 버전(Stamp)을 함께 비교하는 `AtomicStampedReference`나 Hazard Pointer로 해결해야 합니다.",
+          "경합이 낮거나 중간 수준일 때는 커널 슬립과 웨이크업이 없는 CAS가 훨씬 빠릅니다. 반면 수십 개 스레드가 동시에 한 변수를 수정하는 고경합 상황에서는 대다수 스레드가 실패 후 재시도 루프를 돌며 CPU와 캐시 인터커넥트(MESI RFO)를 포화시켜 Mutex보다 느려질 수 있습니다. 또한 값이 `A → B → A`로 바뀐 뒤 되돌아왔을 때 변경이 없었다고 착각하는 **ABA 문제**도 주의해야 합니다. 이를 막으려면 값과 단조 증가 버전(Stamp)을 함께 비교하는 `AtomicStampedReference`나 Hazard Pointer를 사용합니다.",
         followUp:
           "실제 장애에서 애플리케이션 스레드들이 데드락에 빠졌는지 어떻게 탐지하고 복구하나요?",
       },

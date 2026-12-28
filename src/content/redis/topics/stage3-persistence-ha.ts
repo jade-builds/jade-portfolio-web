@@ -4,9 +4,9 @@ export const STAGE3_REDIS_TOPICS: readonly StudyTopicDetail[] = [
   {
     slug: "redis-persistence-rdb-aof-hybrid",
     stageId: "stage3-persistence-ha",
-    title: "영속성(Persistence): RDB(CoW `fork`) vs AOF(`appendfsync`) vs Hybrid 전략",
+    title: "Redis 영속성: RDB(CoW `fork`), AOF(`appendfsync`), Hybrid 복구 전략",
     subtitle:
-      "`BGSAVE`의 Copy-on-Write 메모리 스파이크 원리, `AOF`의 `appendfsync` 3단계와 Rewrite, 그리고 Redis 4.0+ Hybrid(`aof-use-rdb-preamble`) 복구 최적화",
+      "`BGSAVE`의 Copy-on-Write 메모리 스파이크 원리와 `AOF`의 `appendfsync` 3단계·Rewrite 동작을 분석합니다. Redis 4.0+ Hybrid(`aof-use-rdb-preamble`) 복구 최적화도 정리합니다.",
     updatedAt: "2026-12-28",
     estimatedMinutes: 15,
     summaryPoints: [
@@ -184,7 +184,7 @@ export const STAGE3_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         question: "Redis `BGSAVE` 실행 시 `fork()`와 Copy-on-Write 때문에 장애가 나는 원리와 예방책을 설명해 주세요.",
         intent: "OS 가상 메모리 페이지 복사, THP(2MB 페이지) 함정, 메모리 여유분 산정 능력을 평가합니다.",
         modelAnswer:
-          "`BGSAVE`는 `fork()`로 자식 프로세스를 만드는데, 이때 두 가지 병목이 생깁니다. 첫째, `fork()` 직후 **페이지 테이블 복사** 동안 메인 스레드가 블록됩니다(보통 GB당 10~20ms, VM 환경에서는 더 큼). 둘째, 자식이 디스크에 쓰는 동안 부모가 메모리를 수정하면 커널의 **Copy-on-Write(CoW)**로 수정된 페이지가 새로 복제됩니다. 특히 리눅스 **THP(Transparent Huge Pages)**가 켜져 있으면 4KB가 아닌 **2MB 단위**로 복사되어 쓰기가 조금만 발생해도 RAM 사용량이 순식간에 **2배**로 치솟아 OOM이 납니다. 따라서 THP를 반드시 `never`로 끄고, 인스턴스 메모리는 최대 데이터 크기의 2배(또는 최소 30~50% 여유)를 확보해야 합니다.",
+          "`BGSAVE`는 `fork()`로 자식 프로세스를 만들면서 두 가지 병목을 유발합니다. 우선 `fork()` 직후 **페이지 테이블 복사** 동안 메인 스레드가 블록됩니다(보통 GB당 10~20ms, VM 환경에서는 더 큼). 여기에 자식이 디스크에 쓰는 동안 부모가 메모리를 수정하면 커널의 **Copy-on-Write(CoW)**로 수정된 페이지가 새로 복제됩니다. 특히 리눅스 **THP(Transparent Huge Pages)**가 켜져 있으면 4KB 대신 **2MB 단위**로 복사되어 쓰기가 조금만 발생해도 RAM 사용량이 **2배**로 치솟아 OOM이 발생합니다. 따라서 THP를 반드시 `never`로 끄고, 인스턴스 메모리는 최대 데이터 크기의 2배(최소 30~50% 여유)를 확보해야 합니다.",
         followUp: "Master에서 영속성(RDB/AOF)을 끄고 Replica에서만 백업할 때 반드시 주의해야 할 치명적 시나리오는 무엇인가요?",
       },
       {
@@ -230,7 +230,7 @@ export const STAGE3_REDIS_TOPICS: readonly StudyTopicDetail[] = [
     stageId: "stage3-persistence-ha",
     title: "Master-Replica 복제(`PSYNC`, `WAIT`)와 Sentinel 자동 Failover",
     subtitle:
-      "비동기 복제와 `Replication Backlog` 기반 부분 재동기화(`PSYNC`), `WAIT` · `min-replicas-to-write` 유실 완화, 그리고 Sentinel Quorum·Split-Brain 방어",
+      "비동기 복제와 `Replication Backlog` 기반 부분 재동기화(`PSYNC`) 흐름을 다룹니다. `WAIT`·`min-replicas-to-write`의 유실 완화와 Sentinel Quorum·Split-Brain 방어도 정리합니다.",
     updatedAt: "2026-12-28",
     estimatedMinutes: 15,
     summaryPoints: [
@@ -315,8 +315,8 @@ export const STAGE3_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         howItWorks: [
           "**`SDOWN` (Subjective Down)**: Sentinel 1대가 `down-after-milliseconds` 동안 Master `PING` 응답을 받지 못하면 주관적 다운으로 표시합니다. 아직 Failover를 시작하지 않습니다.",
           "**`ODOWN` (Objective Down)**: 다른 Sentinel들에게 `SENTINEL is-master-down-by-addr`로 물어 **설정된 `quorum` 수 이상**이 동의하면 객관적 다운(`ODOWN`)으로 확정합니다.",
-          "**Leader Election (과반수 투표 필요!)**: Failover를 실제 집행할 Leader Sentinel 1대를 선출할 때는 `quorum`이 아니라 **전체 Sentinel의 과반수(Majority: `N/2 + 1`)**가 필요합니다. (예: 3대 중 2대 생존 필요)",
-          "**Replica 승격 우선순위**: (1) 연결 상태 정상 → (2) `replica-priority`(0이면 승격 제외, 낮을수록 우선) → (3) **가장 큰 `repl_offset`(유실 최소)** → (4) `runid` 사전순으로 새 Master를 뽑아 `SLAVEOF NO ONE`을 실행하고 나머지 Replica와 클라이언트에 전파합니다.",
+          "**Leader Election (과반수 투표 필요)**: Failover를 실제 집행할 Leader Sentinel 1대를 선출할 때는 `quorum` 대신 **전체 Sentinel의 과반수(Majority: `N/2 + 1`)**가 필요합니다(예: 3대 중 2대 생존 필요).",
+          "**Replica 승격 우선순위**: 연결 상태가 정상인 후보 중에서 `replica-priority`(0이면 승격 제외, 낮을수록 우선) → **가장 큰 `repl_offset`(유실 최소)** → `runid` 사전순으로 새 Master를 뽑습니다. 이후 `SLAVEOF NO ONE`을 실행하고 나머지 Replica와 클라이언트에 변경을 전파합니다.",
         ],
         comparison: {
           title: "Sentinel Quorum vs Majority & 승격 기준",
@@ -411,7 +411,7 @@ export const STAGE3_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         question: "Sentinel이 `SDOWN`과 `ODOWN`을 구분하는 이유와, Failover 시 새 Master를 고르는 기준은 무엇인가요?",
         intent: "오탐 방지 합의 메커니즘과 데이터 유실 최소화 승격 로직을 이해하는지 평가합니다.",
         modelAnswer:
-          "`SDOWN`은 Sentinel 단일 노드가 `PING` 무응답을 감지한 주관적 상태이고, `ODOWN`은 `quorum` 개수 이상의 Sentinel이 동의한 객관적 다운 상태입니다. 감시자 1대의 일시적 네트워크 문제로 불필요한 Failover가 일어나는 것을 막기 위해 `ODOWN` 합의를 거칩니다. 이후 전체 Sentinel의 **과반수** 동의로 Leader를 뽑아 Failover를 진행하며, 새 Master는 (1) 응답 불가/오래 단절된 노드 제외 → (2) `replica-priority`가 낮고(`0` 제외) → (3) **`repl_offset`이 가장 큰(Master 데이터를 가장 최신까지 받은)** Replica를 우선 승격시켜 유실을 최소화합니다.",
+          "`SDOWN`은 Sentinel 단일 노드가 `PING` 무응답을 감지한 주관적 상태이고, `ODOWN`은 `quorum` 개수 이상의 Sentinel이 동의한 객관적 다운 상태입니다. 감시자 1대의 일시적 네트워크 문제로 불필요한 Failover가 일어나는 것을 막기 위해 `ODOWN` 합의를 거칩니다. 이후 전체 Sentinel의 **과반수** 동의로 Leader를 뽑아 Failover를 진행합니다. 새 Master는 응답 불가·장기 단절 노드를 제외한 뒤 `replica-priority`가 낮고(`0` 제외) **`repl_offset`이 가장 큰(Master 데이터를 가장 최신까지 받은)** Replica를 우선 승격시켜 유실을 최소화합니다.",
         followUp: "클라이언트 애플리케이션(예: Spring Boot Lettuce)은 Sentinel Failover가 발생했을 때 어떻게 새 Master를 즉시 찾아가나요?",
       },
       {
@@ -419,7 +419,7 @@ export const STAGE3_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         question: "Replica가 재연결될 때 Full Resync와 Partial Resync(`PSYNC`)는 어떤 조건에서 갈리나요?",
         intent: "Replication ID, Offset, `repl-backlog-size`의 상호작용을 정확히 설명할 수 있는지 봅니다.",
         modelAnswer:
-          "Replica는 연결 시 자신이 마지막으로 알던 `replid`와 `offset`을 `PSYNC`로 보냅니다. Master는 (1) `replid`가 현재 Master의 ID(또는 직전 Master의 `replid2`)와 일치하고, (2) 요청한 `offset`이 Master의 순환 버퍼(`repl-backlog-size`) 안에 아직 남아 있을 때만 밀린 명령만 보내는 **Partial Resync**를 수행합니다. 둘 중 하나라도 어긋나면 RDB 전체를 새로 뜨는 **Full Resync**가 발생하므로, 단절 버퍼 시간을 계산해 `repl-backlog-size`를 충분히 키워야 합니다.",
+          "Replica는 연결 시 자신이 마지막으로 알던 `replid`와 `offset`을 `PSYNC`로 보냅니다. Master는 `replid`가 현재 Master의 ID(또는 직전 Master의 `replid2`)와 일치하고, 요청한 `offset`이 Master의 순환 버퍼(`repl-backlog-size`) 안에 아직 남아 있을 때만 밀린 명령만 보내는 **Partial Resync**를 수행합니다. 둘 중 하나라도 어긋나면 RDB 전체를 새로 뜨는 **Full Resync**가 발생하므로, 단절 버퍼 시간을 계산해 `repl-backlog-size`를 충분히 키워야 합니다.",
         followUp: "Full Resync 시 Replica 전송 버퍼(`client-output-buffer-limit replica`)가 부족하면 어떤 장애 루프가 발생할 수 있나요?",
       },
     ],
@@ -467,7 +467,7 @@ export const STAGE3_REDIS_TOPICS: readonly StudyTopicDetail[] = [
     summaryPoints: [
       {
         label: "16,384 Hash Slots",
-        text: "`CRC16(key) % 16384`로 키를 슬롯에 매핑하고 각 마스터 노드에 슬롯 구간을 배분합니다. 노드 증설·제거 시 키 전체가 아니라 **슬롯 단위로 무중단 리샤딩**합니다.",
+        text: "`CRC16(key) % 16384`로 키를 슬롯에 매핑하고 각 마스터 노드에 슬롯 구간을 배분합니다. 노드 증설·제거 시 전체 키를 재해싱하는 대신 **슬롯 단위로 무중단 리샤딩**합니다.",
       },
       {
         label: "Gossip & 리다이렉션",
@@ -510,7 +510,7 @@ export const STAGE3_REDIS_TOPICS: readonly StudyTopicDetail[] = [
           },
         ],
         mentalModel:
-          "16,384 Hash Slot은 **16,384개의 우체국 사서함**을 3명의 우체부(마스터)에게 5,461개씩 맡긴 구조입니다. 4번째 우체부가 오면 편지 전체를 재분류하는 게 아니라 사서함 번호 4,000개만 통째로 새 우체부에게 이관합니다.",
+          "16,384 Hash Slot은 **16,384개의 우체국 사서함**을 3명의 우체부(마스터)에게 5,461개씩 맡긴 구조입니다. 4번째 우체부가 합류하면 편지 전체를 재분류하는 대신 사서함 번호 4,000개만 통째로 새 우체부에게 이관합니다.",
       },
       {
         id: "moved-vs-ask-redirection",
@@ -648,7 +648,7 @@ export const STAGE3_REDIS_TOPICS: readonly StudyTopicDetail[] = [
         question: "Redis Cluster 환경에서 `MGET`, `MULTI/EXEC`, Lua Script가 실패하는 원인과 해결 전략을 설명해 주세요.",
         intent: "`CROSSSLOT` 제약과 Hash Tag(`{key}`) 설계 및 Hot Slot 부작용을 이해하는지 봅니다.",
         modelAnswer:
-          "Redis Cluster는 분산 락이나 2PC를 쓰지 않으므로, 단일 명령·트랜잭션·Lua Script에 포함된 **모든 키가 반드시 같은 Hash Slot**에 있어야 하며 아니면 `CROSSSLOT` 에러가 발생합니다. 이를 해결하려면 (1) `order:{123}:info`와 `order:{123}:items`처럼 중괄호 **Hash Tag**를 써서 같은 슬롯에 모으거나, (2) 서로 무관한 다건 `MGET`은 클라이언트(Lettuce 등)의 **슬롯별 병렬 파이프라이닝 분할 조회**를 사용합니다. 단, Hash Tag로 `{all}`처럼 카디널리티가 낮은 값을 쓰면 특정 샤드에 트래픽과 메모리가 몰리는 **Hot Slot** 장애가 발생하므로 반드시 세분화된 엔티티 ID를 태그로 써야 합니다.",
+          "Redis Cluster는 분산 락이나 2PC를 쓰지 않으므로, 단일 명령·트랜잭션·Lua Script에 포함된 **모든 키가 반드시 같은 Hash Slot**에 있어야 합니다. 서로 다른 슬롯에 걸치면 `CROSSSLOT` 에러가 발생합니다. 이를 해결하려면 `order:{123}:info`와 `order:{123}:items`처럼 중괄호 **Hash Tag**를 써서 같은 슬롯에 모아야 합니다. 서로 무관한 다건 `MGET`이라면 클라이언트(Lettuce 등)의 **슬롯별 병렬 파이프라이닝 분할 조회**로 처리합니다. 단, `{all}`처럼 카디널리티가 낮은 값을 태그로 쓰면 특정 샤드에 트래픽과 메모리가 몰리는 **Hot Slot** 장애가 발생하므로 세분화된 엔티티 ID를 태그로 써야 합니다.",
         followUp: "클러스터 내 마스터 노드 1대만 장애가 났을 때 Sentinel 없이 어떻게 자동 Failover가 일어나나요?",
       },
     ],
