@@ -63,6 +63,24 @@ export function SiteFooter() {
             Kubernetes
           </Link>
           <Link
+            href="/cs-architecture"
+            className="transition-colors duration-150 hover:text-accent"
+          >
+            CS &amp; Arch
+          </Link>
+          <Link
+            href="/kafka"
+            className="transition-colors duration-150 hover:text-accent"
+          >
+            Kafka
+          </Link>
+          <Link
+            href="/redis"
+            className="transition-colors duration-150 hover:text-accent"
+          >
+            Redis
+          </Link>
+          <Link
             href="/aws-ai"
             className="transition-colors duration-150 hover:text-accent"
           >

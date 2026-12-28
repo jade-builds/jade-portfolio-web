@@ -25,7 +25,13 @@ export type JobApplicationStatus =
   | "rejected";
 export type IngestRunKind = "daily" | "weekly_jobs";
 export type IngestRunStatus = "processing" | "completed" | "failed";
-export type StudyDomain = "algorithm" | "kubernetes" | "aws-ai";
+export type StudyDomain =
+  | "algorithm"
+  | "kubernetes"
+  | "aws-ai"
+  | "cs-architecture"
+  | "kafka"
+  | "redis";
 
 export interface PostTopicItem {
   title: string;

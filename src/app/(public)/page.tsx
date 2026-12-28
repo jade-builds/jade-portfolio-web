@@ -66,10 +66,31 @@ export default async function HomePage() {
               </Link>
               <span aria-hidden="true" className="text-rule-strong">·</span>
               <Link
+                href="/cs-architecture"
+                className="no-underline transition-colors duration-150 hover:text-accent"
+              >
+                05 CS &amp; Arch
+              </Link>
+              <span aria-hidden="true" className="text-rule-strong">·</span>
+              <Link
+                href="/kafka"
+                className="no-underline transition-colors duration-150 hover:text-accent"
+              >
+                06 Kafka
+              </Link>
+              <span aria-hidden="true" className="text-rule-strong">·</span>
+              <Link
+                href="/redis"
+                className="no-underline transition-colors duration-150 hover:text-accent"
+              >
+                07 Redis
+              </Link>
+              <span aria-hidden="true" className="text-rule-strong">·</span>
+              <Link
                 href="/aws-ai"
                 className="no-underline transition-colors duration-150 hover:text-accent"
               >
-                05 AWS AI
+                08 AWS AI
               </Link>
             </nav>
 

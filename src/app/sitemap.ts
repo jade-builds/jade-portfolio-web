@@ -1,7 +1,10 @@
 import type { MetadataRoute } from "next";
 import { getPublishedProblems } from "@/content/algorithm";
 import { getPublishedAwsAiTopics } from "@/content/aws-ai";
+import { getPublishedCsTopics } from "@/content/cs-architecture";
+import { getPublishedKafkaTopics } from "@/content/kafka";
 import { getPublishedK8sTopics } from "@/content/kubernetes";
+import { getPublishedRedisTopics } from "@/content/redis";
 import { ALL_PROJECTS } from "@/data/career";
 import { getPublicPosts } from "@/lib/posts";
 import { getSiteUrl, toDate } from "@/lib/site";
@@ -11,6 +14,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = await getPublicPosts();
   const algorithmProblems = getPublishedProblems();
   const kubernetesTopics = getPublishedK8sTopics();
+  const csTopics = getPublishedCsTopics();
+  const kafkaTopics = getPublishedKafkaTopics();
+  const redisTopics = getPublishedRedisTopics();
   const awsAiTopics = getPublishedAwsAiTopics();
 
   const staticEntries: MetadataRoute.Sitemap = [
@@ -41,6 +47,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${siteUrl}/kubernetes`,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${siteUrl}/cs-architecture`,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${siteUrl}/kafka`,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${siteUrl}/redis`,
       changeFrequency: "weekly",
       priority: 0.9,
     },
@@ -78,6 +99,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.85,
   }));
 
+  const csEntries: MetadataRoute.Sitemap = csTopics.map((topic) => ({
+    url: `${siteUrl}/cs-architecture/${topic.slug}`,
+    lastModified: toDate(topic.updatedAt),
+    changeFrequency: "monthly",
+    priority: 0.85,
+  }));
+
+  const kafkaEntries: MetadataRoute.Sitemap = kafkaTopics.map((topic) => ({
+    url: `${siteUrl}/kafka/${topic.slug}`,
+    lastModified: toDate(topic.updatedAt),
+    changeFrequency: "monthly",
+    priority: 0.85,
+  }));
+
+  const redisEntries: MetadataRoute.Sitemap = redisTopics.map((topic) => ({
+    url: `${siteUrl}/redis/${topic.slug}`,
+    lastModified: toDate(topic.updatedAt),
+    changeFrequency: "monthly",
+    priority: 0.85,
+  }));
+
   const awsAiEntries: MetadataRoute.Sitemap = awsAiTopics.map((topic) => ({
     url: `${siteUrl}/aws-ai/${topic.slug}`,
     lastModified: toDate(topic.updatedAt),
@@ -91,6 +133,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...postEntries,
     ...algorithmEntries,
     ...kubernetesEntries,
+    ...csEntries,
+    ...kafkaEntries,
+    ...redisEntries,
     ...awsAiEntries,
   ];
 }

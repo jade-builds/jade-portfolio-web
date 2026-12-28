@@ -10,7 +10,14 @@ import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 
-const STUDY_DOMAINS = ["algorithm", "kubernetes", "aws-ai"] as const;
+const STUDY_DOMAINS = [
+  "algorithm",
+  "kubernetes",
+  "aws-ai",
+  "cs-architecture",
+  "kafka",
+  "redis",
+] as const;
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store",
 } as const;

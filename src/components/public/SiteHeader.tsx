@@ -44,6 +44,22 @@ const PUBLIC_NAV_ITEMS: readonly NavItem[] = [
     match: (pathname) => pathname === "/kubernetes" || pathname.startsWith("/kubernetes/"),
   },
   {
+    label: "CS & Arch",
+    href: "/cs-architecture",
+    match: (pathname) =>
+      pathname === "/cs-architecture" || pathname.startsWith("/cs-architecture/"),
+  },
+  {
+    label: "Kafka",
+    href: "/kafka",
+    match: (pathname) => pathname === "/kafka" || pathname.startsWith("/kafka/"),
+  },
+  {
+    label: "Redis",
+    href: "/redis",
+    match: (pathname) => pathname === "/redis" || pathname.startsWith("/redis/"),
+  },
+  {
     label: "AWS AI",
     href: "/aws-ai",
     match: (pathname) => pathname === "/aws-ai" || pathname.startsWith("/aws-ai/"),

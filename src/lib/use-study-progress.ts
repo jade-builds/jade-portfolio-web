@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type StudyDomain = "algorithm" | "kubernetes" | "aws-ai";
+export type StudyDomain =
+  | "algorithm"
+  | "kubernetes"
+  | "aws-ai"
+  | "cs-architecture"
+  | "kafka"
+  | "redis";
 
 export interface StudyProgressItem {
   completed: boolean;
