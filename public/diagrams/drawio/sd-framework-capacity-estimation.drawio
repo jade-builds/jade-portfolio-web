@@ -1,18 +1,16 @@
 <mxfile host="app.diagrams.net">
-  <diagram id="sd-framework-capacity-estimation" name="시스템 디자인 면접 4단계 프레임워크와 용량 산정 공식">
-    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="542">
+  <diagram id="sd-framework-capacity-estimation" name="시스템 디자인 면접 4단계 프레임워크와 용량 산정 · 문서화">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="240">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="S1" value="1. Requirements (FR / NFR)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="S2" value="2. Capacity Math (QPS / Sto…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="S3" value="3. High-Level Architecture …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="S4" value="4. Deep Dive (Sharding / Ca…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="S5" value="5. Bottlenecks, SPOF &amp; Trad…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="S1" value="Step 1. Scope (5m) · Func…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="92" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="S2" value="Step 2. Estimate &amp; HLD (1…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="92" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="S3" value="Step 3. Deep Dive (20m) ·…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="92" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="S4" value="Step 4. Trade-offs &amp; Docs…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="590" y="92" width="154" height="56" as="geometry" /></mxCell>
         <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S1" target="S2"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S2" target="S3"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S3" target="S4"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S4" target="S5"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

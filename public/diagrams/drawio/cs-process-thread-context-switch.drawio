@@ -1,14 +1,23 @@
 <mxfile host="app.diagrams.net">
   <diagram id="cs-process-thread-context-switch" name="프로세스 vs 스레드, PCB/TCB와 컨텍스트 스위칭 비용">
-    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="220">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="644">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="T1" value="Thread A (User)" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="20" y="34" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="Kernel" value="OS Kernel / Scheduler" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="198" y="118" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="T2" value="Thread B (User)" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="376" y="34" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="e1" value="Timer Interrupt / B…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="T1" target="Kernel"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e2" value="Restore Thread B Re…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Kernel" target="T2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="Req" value="Thread A Running (User Mode)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Kernel" value="Kernel Mode Trap" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Save" value="Save Registers &amp; PC to TCB A" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Check" value="Same Process?" style="rhombus;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Flush" value="Switch CR3 -&gt; TLB Flush" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Pick" value="Pick Next Runnable TCB B" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Restore" value="Restore TCB B -&gt; L1/L2 Cach…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="530" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="System Call / Tim…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Req" target="Kernel"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Kernel" target="Save"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Save" target="Check"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="No (Process Switc…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Check" target="Flush"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Yes (Thread Switc…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Check" target="Pick"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Flush" target="Pick"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Pick" target="Restore"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

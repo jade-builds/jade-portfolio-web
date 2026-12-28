@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { StudyHubDetailClient } from "@/components/public/StudyHubDetailClient";
+import { CsDetailClient } from "@/components/public/CsDetailClient";
 import {
   getAdjacentPublishedCsTopics,
   getCsStageById,
@@ -58,14 +58,14 @@ export default async function CsArchitectureDetailPage({
               CS &amp; Architecture
             </Link>
             <span className="mx-2 text-rule-strong">/</span>
-            <span>{stage ? `${stage.code} · ${stage.koreanTitle}` : topic.stageId}</span>
+            <span>{stage ? `${stage.actLabel} · ${stage.koreanTitle}` : topic.stageId}</span>
             <span className="mx-2 text-rule-strong">/</span>
-            <span className="font-semibold text-accent">{topic.title}</span>
+            <span className="font-semibold text-accent">{topic.code}</span>
           </nav>
 
           <header className="mt-5 max-w-[820px]">
             <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-              <span className="cat-badge">CS &amp; Architecture 학습 노트</span>
+              <span className="cat-badge">{topic.code} · Slide Blueprint</span>
               {stage ? (
                 <span className="rounded-[2px] border border-rule bg-cover px-2 py-0.5 font-medium text-ink">
                   {stage.code} · {stage.title}
@@ -85,15 +85,12 @@ export default async function CsArchitectureDetailPage({
         </div>
       </section>
 
-      <StudyHubDetailClient
-        trackId="cs-architecture"
-        basePath="/cs-architecture"
-        trackLabel="CS & Architecture"
-        totalCount={stats.totalCount}
+      <CsDetailClient
         topic={topic}
         stage={stage}
         prevTopic={prev}
         nextTopic={next}
+        totalCount={stats.totalCount}
       />
     </article>
   );

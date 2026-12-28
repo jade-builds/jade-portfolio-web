@@ -1,21 +1,22 @@
 <mxfile host="app.diagrams.net">
   <diagram id="cs-concurrency-lock-deadlock" name="동시성 제어: Race Condition, Mutex/Semaphore/CAS와 데드락">
-    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="240">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="542">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="Req" value="Thread Requests Lock" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="92" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="CAS" value="User-space CAS (Fast-Path)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="92" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="CS" value="Execute Critical Section" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="53" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="Spin" value="Adaptive Spin / Futex Wait" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="131" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="Wake" value="Woken by Owner Unlock" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="590" y="53" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="Unlock" value="Release Barrier + Unlock …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="590" y="131" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Req" target="CAS"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e2" value="Success (No Conte…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CAS" target="CS"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e3" value="Fail (Contended)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CAS" target="Spin"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e4" value="Kernel Sleep Queue" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Spin" target="Wake"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Wake" target="CAS"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CS" target="Unlock"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="Start" value="Need Shared State Update" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Contention" value="High Contention / I/O Insid…" style="rhombus;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CAS" value="User-space CAS (Atomic)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Order" value="Sort Resource Keys (PK Asc)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Lock" value="Acquire Mutex / tryLock(tim…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Jitter" value="Release &amp; Backoff + Jitter" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Start" target="Contention"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Short &amp; Low Conte…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Contention" target="CAS"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="ABA / Retry Loop" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CAS" target="CAS"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="Long / Blocking" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Contention" target="Order"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Order" target="Lock"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="Timeout" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Lock" target="Jitter"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Jitter" target="Order"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

@@ -1,21 +1,21 @@
 <mxfile host="app.diagrams.net">
-  <diagram id="arch-observability-sre-slo" name="Observability 3축(Metrics/Logs/Traces)과 SRE SLI · SLO · Error Budget">
+  <diagram id="arch-observability-sre-slo" name="Observability(MELT)와 SRE SLI · SLO · Error Budget">
     <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="286">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="APP" value="Services (OTel SDK)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="APP" value="Services (W3C traceparent)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="115" width="154" height="56" as="geometry" /></mxCell>
         <mxCell id="COL" value="OTel Collector (Tail Samp…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="115" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="PROM" value="Metrics Store (RED / USE)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="37" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="LOG" value="Log Store (JSON + trace_i…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="115" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="TRC" value="Trace Store (Spans)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="193" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="ALERT" value="SLO Alerting / On-Call" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="590" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="PROM" value="Metrics (RED / USE)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="37" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="LOG" value="Logs (JSON + trace_id)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="TRC" value="Traces (Spans)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="193" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="SLO" value="SLO Policy (Budget &lt;= 20%…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="590" y="115" width="154" height="56" as="geometry" /></mxCell>
         <mxCell id="e1" value="Metrics / Logs / …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="APP" target="COL"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="COL" target="PROM"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="COL" target="LOG"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="COL" target="TRC"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e5" value="Multi-Window Burn…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PROM" target="ALERT"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e6" value="Exemplar trace_id" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="PROM" target="TRC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Exemplar trace_id" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PROM" target="TRC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="5m &amp; 1h Burn Rate" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PROM" target="SLO"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

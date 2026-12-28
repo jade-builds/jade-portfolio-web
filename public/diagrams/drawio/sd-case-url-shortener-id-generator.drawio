@@ -1,29 +1,22 @@
 <mxfile host="app.diagrams.net">
   <diagram id="sd-case-url-shortener-id-generator" name="URL 단축기와 분산 고유 ID 생성기(Snowflake) 설계">
-    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="532">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="286">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="C" value="Client" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="199" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="C2" value="Visitor" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="277" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="API" value="Shortener API" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="199" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="EDGE" value="Edge / API" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="277" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="IDGEN" value="Snowflake / Ticket ID Gen" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="43" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="DB" value="Sharded DB / NoSQL" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="121" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="CACHE" value="Redis Cache" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="199" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="BF" value="Bloom Filter" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="277" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="TARGET" value="Original URL" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="355" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="KAFKA" value="Kafka -&gt; Analytics" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="433" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="C" value="Client" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="76" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="C2" value="Click User" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="154" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="API" value="Shortener API" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="76" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="EDGE" value="CDN / App Cache (Redis)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="154" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="SF" value="Snowflake ID Gen (1+41+10…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="37" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="DB" value="URL DB (short_code PK)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="TARGET" value="Original Long URL" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="193" width="154" height="56" as="geometry" /></mxCell>
         <mxCell id="e1" value="POST /shorten" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="API"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="IDGEN"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="DB"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="CACHE"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e5" value="GET /:shortCode" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C2" target="EDGE"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="EDGE" target="BF"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="BF" target="CACHE"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e8" value="Miss" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CACHE" target="DB"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e9" value="302 Redirect" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="EDGE" target="TARGET"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e10" value="Async Click Event" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="EDGE" target="KAFKA"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Next 64-bit ID" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="SF"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Encode Base62" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="DB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="GET /:code" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C2" target="EDGE"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Miss + Bloom Filt…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="EDGE" target="DB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="302 Found + Async…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="EDGE" target="TARGET"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

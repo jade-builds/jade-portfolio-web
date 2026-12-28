@@ -1,19 +1,24 @@
 <mxfile host="app.diagrams.net">
   <diagram id="db-replication-sharding-nosql-cap" name="대용량 DB 확장: Replication, Partitioning, Sharding과 CAP/PACELC">
-    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="286">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="368">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="App" value="App / Router (Shard Key)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="115" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="P1" value="Shard 1 Primary" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="37" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="R1" value="Shard 1 Replica" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="115" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="P2" value="Shard 2 Primary" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="193" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="Engine" value="B+Tree (In-Place) or LSM-…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="115" width="154" height="56" as="geometry" /></mxCell>
-        <mxCell id="e1" value="Write / Strong Re…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="App" target="P1"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e2" value="Eventual Read" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="App" target="R1"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e3" value="Hash Range 2" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="App" target="P2"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e4" value="Async / Semi-Sync…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="P1" target="R1"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e5" value="Storage" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="P1" target="Engine"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="App" value="App Service" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="156" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Primary" value="Primary DB (B+Tree + Outb…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="78" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="LSM" value="NoSQL (LSM-Tree, PA/EL)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="156" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Router" value="Shard Router (Consistent …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="234" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Rep" value="Read Replicas (Eventual R…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="39" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="MQ" value="Event Bus (Kafka)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="117" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="S1" value="Shard 1 (User 0..N)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="195" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="S2" value="Shard 2 (User N+1..M)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="273" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="1. Critical Write…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="App" target="Primary"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Async Binlog / WAL" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Primary" target="Rep"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="CDC / Outbox Relay" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Primary" target="MQ"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="2. High-Throughpu…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="App" target="LSM"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="3. Scale Out Beyo…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="App" target="Router"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Router" target="S1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Router" target="S2"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

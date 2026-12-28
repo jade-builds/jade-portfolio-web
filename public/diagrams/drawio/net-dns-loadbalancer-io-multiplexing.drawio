@@ -1,20 +1,20 @@
 <mxfile host="app.diagrams.net">
   <diagram id="net-dns-loadbalancer-io-multiplexing" name="DNS, L4/L7 로드밸런서와 커널 I/O 멀티플렉싱(epoll/kqueue)">
-    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="542">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="644">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="Client" value="Client Browser / App" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="DNS" value="Recursive -&gt; Auth DNS" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="122" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="L4" value="L4 LB (NLB / DSR)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="122" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="L7" value="L7 LB / Proxy (Envoy / Ngin…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="Loop" value="Event Loop (epoll / kqueue)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="App" value="Upstream Backend Workers" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="e1" value="1. DNS Lookup" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Client" target="DNS"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e2" value="2. TCP/TLS" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Client" target="L4"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e3" value="Forward Packet" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="L4" target="L7"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e4" value="epoll_wait Ready …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="L7" target="Loop"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e5" value="Non-blocking read…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Loop" target="App"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="User" value="Client" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="L4" value="L4 Load Balancer (DSR)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="L7" value="L7 Proxy (Envoy/Nginx)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Kernel" value="Linux Kernel epoll" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Wait" value="NIC Interrupt -&gt; Ready List" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Loop" value="Non-blocking Worker (Cores)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="530" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="DNS Anycast" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="User" target="L4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="TCP Packet" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="L4" target="L7"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Thousands of Sock…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="L7" target="Kernel"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="epoll_ctl (RB-Tre…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Kernel" target="Wait"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="epoll_wait O(1)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Wait" target="Loop"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

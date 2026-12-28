@@ -1,22 +1,24 @@
 <mxfile host="app.diagrams.net">
   <diagram id="cs-virtual-memory-paging-gc" name="가상 메모리·페이징·TLB와 OOM 및 GC Stop-the-world">
-    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="542">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="644">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="VA" value="Virtual Address (VPN + Offs…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="MMU" value="MMU / TLB Lookup" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="PA" value="Physical Frame (RAM)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="PTW" value="4-Level Page Table Walk" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="Kernel" value="Kernel Fault Handler" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="OOM" value="Reclaim / Swap / OOM Killer" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="VA" target="MMU"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e2" value="TLB Hit" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="MMU" target="PA"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e3" value="TLB Miss" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="MMU" target="PTW"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e4" value="Present = 1" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PTW" target="PA"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e5" value="Present = 0 (Page…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PTW" target="Kernel"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e6" value="Alloc Frame / Dis…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Kernel" target="PA"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e7" value="RAM Exhausted" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Kernel" target="OOM"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="VA" value="Virtual Address (48-bit)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="TLB" value="TLB Hit?" style="rhombus;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="PA" value="Physical Address (RAM)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="PT" value="4-Level Page Table Walk" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="PF" value="Page Fault Handler" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Disk" value="Disk Swap I/O (ms Lag)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="OOM" value="OOM Killer (SIGKILL 137)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="530" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="VA" target="TLB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Yes (1 cycle)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="TLB" target="PA"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="No" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="TLB" target="PT"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="Present" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PT" target="PA"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Not Mapped" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PT" target="PF"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="In RAM / CoW" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PF" target="PA"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="Swapped Out" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PF" target="Disk"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e8" value="Memory Exhausted" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Disk" target="OOM"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

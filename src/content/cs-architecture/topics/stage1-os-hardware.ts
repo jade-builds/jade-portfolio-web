@@ -1,228 +1,159 @@
-import type { StudyTopicDetail } from "@/content/study-hub/types";
+import type { CsTopicDetail } from "@/content/cs-architecture/types";
 
-export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
+export const STAGE1_CS_TOPICS: CsTopicDetail[] = [
   {
     slug: "cs-cpu-memory-cache-hierarchy",
     stageId: "stage1-os-hardware",
+    code: "CS-01",
     title: "CPU 실행 사이클, 메모리 계층(L1/L2/L3·RAM)과 캐시 지역성",
     subtitle:
-      "폰 노이만 병목을 줄이는 파이프라이닝·캐시 일관성(MESI)·False Sharing과 하드웨어 기반 성능 분석",
+      "L1/L2/L3·RAM·SSD 사이의 수천만 배 지연 격차를 64B 캐시 라인과 지역성으로 메우고 False Sharing을 차단하는 원리",
     updatedAt: "2026-12-28",
-    estimatedMinutes: 35,
-    summaryPoints: [
+    estimatedMinutes: 15,
+    keyTerms: [
       {
-        label: "CPU 명령어 사이클과 파이프라이닝",
-        text: "CPU는 **Fetch → Decode → Execute → Memory Access → Write-Back** 단계를 클록 단위로 겹쳐 실행(Pipelining)하며, 분기 예측 실패(Branch Misprediction) 시 파이프라인 전체가 플러시되어 수십 사이클의 패널티가 발생합니다.",
+        term: "64B Cache Line",
+        shortDef:
+          "CPU가 RAM에서 데이터를 가져올 때 1바이트씩 읽지 않고 인접한 64바이트를 한 묶음으로 L1/L2 캐시에 적재하는 최소 전송 단위입니다.",
       },
       {
-        label: "메모리 계층과 캐시 지역성",
-        text: "레지스터·L1(약 1ns)·L2(약 4ns)·L3(약 12~20ns)·RAM(약 80~100ns) 사이에는 100배 이상의 속도 격차가 존재합니다. CPU는 **시간 지역성(Temporal Locality)**과 **공간 지역성(Spatial Locality)**을 바탕으로 64바이트 캐시 라인(Cache Line)을 미리 읽어와 이 격차를 메웁니다.",
+        term: "Spatial / Temporal Locality",
+        shortDef:
+          "방금 쓴 데이터를 곧 다시 쓰는 **시간 지역성**과 인접 주소를 연달아 읽는 **공간 지역성**을 말하며 캐시 적중률을 결정합니다.",
       },
       {
-        label: "멀티코어 캐시 일관성과 False Sharing",
-        text: "코어별 L1/L2 캐시 사본이 어긋나지 않도록 **MESI 프로토콜**이 캐시 라인 상태를 동기화하며, 서로 다른 스레드가 같은 64B 캐시 라인 내 별개 변수를 수정할 때 발생하는 **False Sharing**이 병목의 주원인이 됩니다.",
+        term: "MESI Protocol",
+        shortDef:
+          "멀티코어의 개별 L1/L2 캐시가 서로 다른 값을 보지 않도록 각 캐시 라인 상태를 `Modified`·`Exclusive`·`Shared`·`Invalid`로 동기화하는 하드웨어 규칙입니다.",
+      },
+      {
+        term: "False Sharing",
+        shortDef:
+          "서로 다른 스레드가 독립된 변수를 고치는데도 두 변수가 같은 64B 캐시 라인에 놓여 코어 간 캐시 무효화가 반복되는 병목입니다.",
       },
     ],
-    deepDiveConcepts: [
+    storyBridge: {
+      fromPrev:
+        "첫 편입니다. 서버 성능을 갉아먹는 병목의 출발점은 코드 로직 이전에 CPU 코어와 메인 메모리, 디스크 사이의 수천만 배 물리 지연 격차에 있습니다.",
+      toNext:
+        "단일 코어가 캐시 라인과 지역성으로 메모리 병목을 숨기는 원리를 봤습니다. 하지만 서버에는 수백 개의 요청이 동시에 들어오며, 이 캐시와 레지스터를 여러 실행 흐름이 나눠 써야 합니다. 다음 편(CS-02)에서는 프로세스와 스레드가 실행 흐름을 전환할 때 L1/L2 캐시와 TLB에 어떤 비용이 청구되는지 살펴봅니다.",
+    },
+    coreAxiom:
+      "연산 횟수(Big-O)가 같아도 데이터가 64바이트 캐시 라인을 얼마나 연속적으로 타느냐에 따라 실제 처리 속도는 수십 배 차이 납니다.",
+    metaphor:
+      "L1 캐시(1ns)가 책상 위 메모지라면 RAM(100ns)은 같은 층 창고, NVMe SSD(100μs)는 옆 도시 물류센터, HDD(10ms)는 해외 선박 배송입니다. 1나노초를 1초로 치환하면 RAM은 1분 40초, HDD는 약 1년(3천만 배 격차)이 걸리므로 책상 위에 64페이지짜리 묶음을 미리 뽑아둬야 손이 놀지 않습니다.",
+    sections: [
       {
-        id: "cpu-pipeline-branch",
-        term: "명령어 파이프라이닝과 분기 예측",
-        englishTerm: "Instruction Pipelining & Branch Prediction",
-        oneLineDef:
-          "단일 명령어 실행을 여러 스테이지로 분할해 동시 처리함으로써 클록당 명령어 처리량(IPC)을 극대화하는 CPU 마이크로아키텍처 기법입니다.",
-        whyItExists:
-          "명령어 하나가 Fetch부터 Write-Back까지 끝난 뒤에야 다음 명령어를 가져오면 ALU와 디코더 같은 회로가 대부분 유휴 상태로 남아 처리량이 급감합니다.",
-        howItWorks: [
-          "**5단계 파이프라인 중첩**: 각 클록마다 IF(인출) → ID(해독) → EX(실행) → MEM(메모리) → WB(기록) 단계가 서로 다른 명령어를 동시에 처리합니다.",
-          "**투기적 실행(Speculative Execution)**: `if/else` 분기 조건이 확정되기 전에 분기 예측기(BPU)와 BTB(Branch Target Buffer)가 경로를 예측합니다. 예측된 경로의 명령어는 곧바로 파이프라인에 투입됩니다.",
-          "**파이프라인 플러시(Pipeline Flush)**: 예측이 틀리면 투기 실행 중이던 명령어를 전부 폐기하고 올바른 분기 주소부터 다시 인출합니다. 이 과정에서 10~20사이클의 지연이 발생합니다.",
-          "**비순차 실행(Out-of-Order Execution)**: 메모리 대기(Cache Miss)로 멈춘 명령어를 건너뛰고 데이터 의존성이 없는 후속 명령어를 ROB(Reorder Buffer)로 먼저 처리합니다.",
-        ],
-        keyFieldsOrFlags: [
-          {
-            name: "PC (Program Counter)",
-            role: "다음에 인출할 명령어의 메모리 주소를 보관하는 레지스터",
-            example: "x86-64의 RIP 레지스터",
-          },
-          {
-            name: "IR / Decoder",
-            role: "가져온 기계어 바이트를 μop(Micro-operation)으로 해독",
-            example: "ADD RAX, [RBX] → Load + Add μop",
-          },
-          {
-            name: "Branch Predictor (BPU)",
-            role: "과거 분기 이력 패턴을 학습해 조건문 점프 여부를 사전 예측",
-            example: "정렬된 배열 순회 시 예측 적중률 상승",
-          },
-        ],
-        mentalModel:
-          "세차장 컨베이어 벨트처럼 1번 차가 헹굼 단계일 때 2번 차는 거품칠, 3번 차는 진입을 동시에 수행하지만, 갈림길 예측이 틀리면 레인 위의 차를 전부 빼고 다시 넣어야 합니다.",
-      },
-      {
-        id: "cache-line-locality",
-        term: "캐시 계층, 캐시 라인과 지역성",
-        englishTerm: "Memory Hierarchy & Cache Locality",
-        oneLineDef:
-          "RAM 접근 지연을 숨기기 위해 자주 쓰거나 인접한 데이터를 64바이트 블록(Cache Line) 단위로 SRAM 기반 L1/L2/L3 캐시에 적재하는 구조입니다.",
-        whyItExists:
-          "CPU 연산 속도는 GHz 단위로 빨라졌지만 DRAM 접근 지연은 여전히 ~100ns 수준에 머무르는 'Memory Wall' 현상을 완화해야 하기 때문입니다.",
-        howItWorks: [
-          "**64바이트 캐시 라인 전송**: CPU가 4바이트 `int` 하나만 읽어도 캐시 컨트롤러는 인접한 64바이트(1 Cache Line)를 통째로 L1/L2로 가져옵니다.",
-          "**공간 지역성(Spatial Locality)**: `Array`나 `std::vector` 같은 연속 메모리를 순차 순회하면 다음 원소가 이미 캐시 라인에 올라와 Cache Hit가 높아집니다. 하드웨어 프리페처도 다음 블록을 선로딩합니다.",
-          "**시간 지역성(Temporal Locality)**: 루프 카운터나 핫 설정 객체처럼 최근 접근한 주소는 곧 다시 참조될 확률이 높아 LRU 변형 정책으로 캐시에 남깁니다.",
-          "**Write-Back vs Write-Through**: 대부분의 현대 CPU 데이터 캐시는 쓰기 성능을 위해 캐시만 갱신하고 `Dirty` 비트를 표시합니다. 실제 RAM 반영은 해당 라인이 축출(Eviction)될 때 수행하는 Write-Back 방식을 씁니다.",
+        id: "memory-wall-hierarchy",
+        title: "폰 노이만 병목과 64바이트 캐시 라인의 동작",
+        takeaway:
+          "CPU는 RAM 지연을 기다리지 않기 위해 64B 단위로 선로딩하고 파이프라인을 겹쳐 돌립니다.",
+        steps: [
+          "CPU 코어는 **Fetch → Decode → Execute → Memory Access → Write-Back** 파이프라인을 클록마다 겹쳐 실행해 IPC(클록당 명령어 수)를 끌어올립니다.",
+          "L1 캐시(32~64KB, 약 1ns)와 RAM(수십 GB, 약 80~100ns) 사이에는 약 100배, L1과 NVMe·HDD 사이에는 수십만~수천만 배의 속도 격차(Memory Wall)가 존재합니다.",
+          "이 격차를 숨기려고 CPU는 4바이트 정수 하나를 요청해도 인접한 **64바이트 캐시 라인**을 통째로 L1/L2에 올립니다.",
+          "배열(`Array`)처럼 메모리가 연속 배치된 자료구조는 첫 원소 접근 때 이미 다음 원소들이 같은 캐시 라인에 올라와 **공간 지역성** 적중률이 높습니다. 반면 포인터를 따라 점프하는 `LinkedList`는 매 노드마다 Cache Miss를 유발합니다.",
+          "`if/else` 분기가 불규칙해 분기 예측기(BPU)가 틀리면 파이프라인에 먼저 투입한 투기 실행 명령어를 전부 비우는 **Pipeline Flush** 비용(10~20사이클)이 발생합니다.",
         ],
         comparison: {
-          title: "메모리 계층별 물리 특성 및 접근 지연 비교",
-          headers: ["계층", "일반적 지연 / 용량", "구현 및 공유 범위"],
+          title: "저장 계층별 물리 지연과 실무 체감 스케일",
+          headers: ["계층", "접근 지연 (1ns=1초 환산)", "용량 및 특징"],
           rows: [
-            ["L1 Cache (L1i/L1d)", "약 1ns (3~4 cycles) / 32~64KB", "고속 SRAM, 코어 전용, 명령어·데이터 분리"],
-            ["L2 Cache", "약 4ns (12~14 cycles) / 256KB~2MB", "SRAM, 코어 전용(일부 아키텍처 클러스터 공유)"],
-            ["L3 Cache (LLC)", "약 12~25ns (40+ cycles) / 수~수십 MB", "SRAM, 소켓 내 모든 코어 공유(Inclusive/Non-inclusive)"],
-            ["Main Memory (DRAM)", "약 80~100ns (250+ cycles) / 수십~수백 GB", "커패시터 기반, Refresh 필요, NUMA 노드 고려"],
+            ["`L1 / L2 Cache`", "1ns (1초) / 4ns (4초)", "코어 전용 SRAM, 64B 라인 단위 적재"],
+            ["`L3 Cache (LLC)`", "12~25ns (15초)", "소켓 내 모든 코어 공유, 수~수십 MB"],
+            ["`DRAM (RAM)`", "80~100ns (약 1분 40초)", "메인 메모리, 포인터 추격 시 병목 직격"],
+            ["`NVMe SSD / HDD`", "50~150μs (1일) / 10ms (약 1년)", "블록 단위 영속 저장, 페이지 단위 버퍼링 필수"],
           ],
         },
-        mentalModel:
-          "책상 위(L1)에 자주 보는 포스트잇을 두고, 옆 책꽂이(L2/L3)에서 낱장 대신 64페이지짜리 책 한 권(Cache Line)을 통째로 뽑아오는 작업 방식입니다.",
+        realWorldBridge:
+          "이 계층 격차 때문에 Redis는 모든 핫 데이터를 RAM에 상주시켜 100μs 이하 네트워크·메모리 응답을 유지하고, MySQL InnoDB는 16KB 디스크 페이지를 RAM의 **Buffer Pool**에 올려 랜덤 디스크 I/O를 회피합니다.",
       },
       {
         id: "mesi-false-sharing",
-        term: "MESI 캐시 일관성과 False Sharing",
-        englishTerm: "MESI Protocol & False Sharing",
-        oneLineDef:
-          "멀티코어 환경에서 각 코어 캐시의 데이터 정합성을 유지하는 상태 머신(MESI)과, 그 부작용으로 캐시 라인이 코어 간 핑퐁되는 False Sharing 현상입니다.",
-        whyItExists:
-          "코어 0이 변수 X를 수정했을 때 코어 1의 L1 캐시에 옛날 값이 남으면 정합성이 깨지므로 하드웨어 수준의 Cache Coherence 보장이 필요합니다.",
-        howItWorks: [
-          "**MESI 4가지 상태**: 각 캐시 라인은 `Modified`(단독 보유·수정됨), `Exclusive`(단독 보유·일치), `Shared`(다수 코어 공유·읽기 전용), `Invalid`(무효화됨) 상태 중 하나를 갖습니다.",
-          "**RFO(Read For Ownership) 브로드캐스트**: 코어 0이 `Shared` 상태의 캐시 라인에 쓰기를 시도하면 인터커넥트 버스로 무효화(Invalidate) 신호를 보냅니다. 이를 받은 다른 코어는 해당 라인을 `Invalid`로 전환합니다.",
-          "**False Sharing 발생 원리**: 코어 0은 `struct.a`만, 코어 1은 `struct.b`만 수정해도 두 필드가 같은 64B 캐시 라인에 있으면 문제가 생깁니다. 쓰기마다 서로의 캐시 라인을 무효화시켜 L3/RAM 왕복이 반복됩니다.",
-          "**해결 기법**: `@Contended`(Java), `alignas(64)`(C++), 패딩 바이트로 핫 카운터를 64B 경계로 분리합니다. 스레드 로컬 변수에 먼저 누적한 뒤 합산하는 방식도 효과적입니다.",
+        title: "멀티코어 MESI 동기화와 False Sharing 해소",
+        takeaway:
+          "서로 다른 변수를 수정해도 같은 64바이트 캐시 라인에 묶여 있으면 코어 간 캐시 무효화 핑퐁이 벌어집니다.",
+        steps: [
+          "코어 0과 코어 1은 각자 독립된 L1/L2 캐시를 가지므로, 한 코어가 값을 고치면 다른 코어가 옛날 값을 읽지 않도록 **MESI 프로토콜**이 개입합니다.",
+          "코어 0이 `Shared` 상태의 캐시 라인에 쓰기를 시도하면 인터커넥트 버스로 **RFO(Read For Ownership)** 신호를 보내 다른 코어의 동일 캐시 라인을 `Invalid`로 만듭니다.",
+          "이때 두 스레드가 각자의 카운터(`counterA`, `counterB`)만 수정하더라도 두 필드가 메모리상 인접해 같은 **64B 캐시 라인**에 들어가면 문제가 생깁니다. 쓰기가 일어날 때마다 서로의 캐시 라인을 무효화해 코어 수를 늘려도 성능이 오히려 떨어집니다.",
+          "Java의 `@Contended`(내부 패딩 추가)나 C++의 `alignas(64)`로 핫 필드를 64바이트 경계로 띄우거나, `LongAdder`처럼 스레드별 셀에 누적한 뒤 조회 시 합산하면 캐시 라인 경합을 없앨 수 있습니다.",
         ],
-        keyFieldsOrFlags: [
-          {
-            name: "M (Modified)",
-            role: "현재 코어 캐시에만 존재하며 RAM과 불일치(Dirty); 축출 전 메모리 반영 필요",
-          },
-          {
-            name: "E (Exclusive)",
-            role: "현재 코어 캐시에만 존재하고 RAM과 일치; 다른 코어 알림 없이 M으로 전이 가능",
-          },
-          {
-            name: "S (Shared)",
-            role: "복수 코어가 동일 캐시 라인 보유; 쓰기 시 RFO로 타 코어 무효화 필요",
-          },
-          {
-            name: "I (Invalid)",
-            role: "타 코어의 수정으로 폐기된 상태; 다음 접근 시 반드시 Cache Miss 처리",
-          },
-        ],
-        mentalModel:
-          "같은 페이지(64B 캐시 라인)의 왼쪽 줄과 오른쪽 줄을 두 사람이 동시에 지우개로 고치려고 서로 종이를 뺏으며 '내 사본만 최신이야'라고 외치는 핑퐁 게임입니다.",
-      },
-    ],
-    architectureSteps: [
-      {
-        step: "01",
-        title: "명령어 인출 및 캐시 조회",
-        detail:
-          "CPU 코어가 `PC` 주소의 명령어와 피연산자 데이터를 L1i/L1d 캐시에서 태그 매칭으로 조회합니다.",
-        tag: "Frontend",
-      },
-      {
-        step: "02",
-        title: "캐시 미스 시 하위 계층 & 프리페치",
-        detail:
-          "L1 Miss 시 L2 → L3(LLC) → DRAM 순으로 64B 캐시 라인 단위로 인출하고, 순차 패턴 감지 시 하드웨어 프리페처가 다음 라인을 미리 가져옵니다.",
-        tag: "Hierarchy",
-      },
-      {
-        step: "03",
-        title: "비순차 실행과 쓰기 버퍼 기록",
-        detail:
-          "ALU 연산 완료 후 데이터를 Store Buffer에 적재해 파이프라인 정체를 막고, RFO 완료 시점에 L1 캐시 라인을 `Modified`로 갱신합니다.",
-        tag: "Execution",
-      },
-      {
-        step: "04",
-        title: "MESI 스누핑 및 메모리 플러시",
-        detail:
-          "인터커넥트(Ring/Mesh)가 타 코어의 동일 캐시 라인을 `Invalid` 처리하며, 캐시 교체 시 `Dirty` 라인만 DRAM에 Write-Back합니다.",
-        tag: "Coherence",
+        contrast: {
+          problemTitle: "False Sharing 발생 구조",
+          problemDetail:
+            "스레드 1의 `countA`와 스레드 2의 `countB`가 같은 64B 캐시 라인에 인접해 있어, 서로 다른 변수를 수정하는데도 매 쓰기마다 L1 캐시가 `Invalid` 되어 L3/RAM 왕복이 반복됩니다.",
+          solutionTitle: "Padding / Thread-Local 분산 구조",
+          solutionDetail:
+            "`@Contended`·`alignas(64)` 패딩으로 캐시 라인을 분리하거나 `LongAdder`처럼 스레드 전용 슬롯에 먼저 기록해 코어 간 RFO 브로드캐스트를 차단합니다.",
+        },
+        realWorldBridge:
+          "고성능 이벤트 링 버퍼인 LMAX Disruptor는 시퀀스 커서 양쪽에 56바이트 더미 필드를 채워 Producer와 Consumer 코어 사이의 False Sharing을 원천 차단합니다.",
       },
     ],
     architectureMermaid: `flowchart LR
-  CPU["CPU Core (Registers / ALU)"] -->|"~1ns (32-64KB)"| L1["L1 Cache (64B Line)"]
-  L1 -->|"Miss (~4ns)"| L2["L2 Cache (Core Private)"]
-  L2 -->|"Miss (~15ns)"| L3["L3 Shared LLC (MESI Coherence)"]
-  L3 -->|"Miss (~90ns)"| RAM["Main Memory (DRAM)"]
-  L3 <-->|"Invalidate / RFO"| OtherCore["Other CPU Core L1/L2"]`,
+  Core0["Core 0 ALU & Registers"] -->|"1ns"| L1_0["L1/L2 Cache (64B Line)"]
+  Core1["Core 1 ALU & Registers"] -->|"1ns"| L1_1["L1/L2 Cache (64B Line)"]
+  L1_0 <-->|"MESI / RFO Sync"| L1_1
+  L1_0 -->|"15ns"| L3["Shared L3 Cache"]
+  L1_1 -->|"15ns"| L3
+  L3 -->|"80~100ns"| RAM["DRAM / DB Buffer Pool"]
+  RAM -->|"100μs~10ms"| Disk["NVMe SSD / Disk"]`,
     diagramCaption:
-      "단일 코어의 L1/L2 캐시 미스가 공유 L3 및 타 코어 MESI 무효화, DRAM 접근으로 이어지는 계층 흐름",
+      "코어별 L1/L2 캐시는 MESI 프로토콜로 일관성을 맞추고, 미스 시 공유 L3·DRAM·디스크 순으로 수천만 배 느린 계층을 내려갑니다.",
     decisionMatrix: [
       {
-        scenario: "대량 객체 순회/집계 로직에서 극단적 지연 최적화 필요",
-        choice: "배열 기반 연속 메모리(SoA: Struct of Arrays) 및 순차 접근",
-        why: "포인터를 따라가는 `LinkedList`와 달리 64B 캐시 라인 적중률과 하드웨어 프리페치 효율을 높일 수 있습니다.",
-        pitfall: "초기 설계부터 무조건 SoA를 강제하면 도메인 모델 캡슐화와 유지보수성이 급격히 저하됩니다.",
+        scenario: "대량 객체 순회 및 집계 연산",
+        choice: "연속 배열(`Array`, `ArrayList`, AoS 대신 SoA)",
+        why: "64B 캐시 라인 프리페칭이 자연스럽게 작동해 L1/L2 적중률이 극대화됩니다.",
+        pitfall: "중간 삽입·삭제가 빈번한 대용량 컬렉션에서는 배열 복사 비용을 함께 비교해야 합니다.",
       },
       {
-        scenario: "멀티스레드 환경에서 공유 카운터/메트릭 고빈도 업데이트",
-        choice: "Thread-Local 누적 또는 캐시 라인 패딩(`@Contended` / `alignas(64)`)",
-        why: "64B 캐시 라인 경계를 분리해 코어 간 RFO·False Sharing을 원천 차단합니다.",
-        pitfall: "패딩을 남용하면 L1/L2 캐시 공간이 희석되어 오히려 Cache Capacity Miss가 증가할 수 있습니다.",
+        scenario: "멀티스레드 핫 카운터·메트릭 누적",
+        choice: "`LongAdder` 또는 `@Contended` 64B 패딩 분리",
+        why: "단일 `AtomicLong` CAS 경합과 인접 필드 False Sharing을 동시에 피합니다.",
+        pitfall: "메모리 사용량이 늘어나므로 초당 수십만 건 이상 갱신되는 핫 경로에만 적용합니다.",
       },
       {
-        scenario: "실시간 필터링 루프 내 조건문 분기 예측 실패 다발",
-        choice: "데이터 사전 정렬 또는 Branchless 비트 연산/조건부 이동(`CMOV`)",
-        why: "정렬된 입력은 분기 예측기 적중률을 높이고, Branchless 코드는 파이프라인 플러시를 제거합니다.",
-        pitfall: "단순 대입보다 연산량이 많은 분기까지 Branchless로 바꾸면 두 경로를 모두 평가해 오히려 느려집니다.",
+        scenario: "조건 분기가 많은 대용량 필터링 루프",
+        choice: "사전 정렬 또는 Branchless 비트 연산",
+        why: "무작위 패턴에서 BPU 분기 예측 실패로 인한 파이프라인 플러시를 줄입니다.",
+        pitfall: "정렬 비용(`O(N log N)`)이 반복 필터링 이득보다 크면 손해입니다.",
       },
     ],
     interviewQAs: [
       {
-        id: "qa-array-vs-linkedlist",
+        id: "qa-cs01-locality",
         question:
-          "이론상 순회 시간복잡도가 O(N)으로 동일한데, 왜 실제 서버 성능에서는 `LinkedList`보다 `ArrayList`/`Vector`가 압도적으로 빠른가요?",
-        intent:
-          "Big-O 표기법이 무시하는 메모리 계층(Cache Line)과 공간 지역성, 포인터 체이싱(Pointer Chasing)에 따른 CPU 파이프라인 정체를 설명할 수 있는지 평가합니다.",
+          "같은 O(N) 순회인데 `ArrayList`가 `LinkedList`보다 실측 성능이 훨씬 빠른 이유를 하드웨어 관점에서 설명하세요.",
+        intent: "메모리 계층 구조와 공간 지역성(64B 캐시 라인) 이해 여부 확인",
         modelAnswer:
-          "`ArrayList`는 원소가 힙의 연속 공간에 놓여 64바이트 캐시 라인을 읽을 때 인접 원소가 함께 적재됩니다(공간 지역성). CPU 하드웨어 프리페처도 다음 블록을 미리 읽어오므로 Cache Hit율이 높습니다. 반면 `LinkedList`는 노드가 힙의 임의 주소에 흩어져 있어 `next` 포인터를 역참조할 때마다 Cache Miss와 80~100ns의 DRAM 지연이 발생합니다. 앞선 포인터 주소를 알아야 다음 노드를 읽을 수 있어 비순차 실행과 프리페칭도 효과를 내지 못합니다.",
+          "CPU는 RAM 접근 시 1요소만 읽지 않고 64바이트 캐시 라인을 한 번에 L1/L2로 가져옵니다. `ArrayList`는 원소가 연속 메모리에 배치돼 있어 한 번의 Cache Miss로 인접한 여러 원소를 동시에 적재하고 하드웨어 프리페처의 도움도 받습니다. 반면 `LinkedList`는 노드가 힙 곳곳에 흩어져 있어 매번 포인터를 역참조할 때마다 약 100ns의 RAM 접근(Cache Miss)이 반복됩니다.",
         followUp:
-          "만약 `ArrayList` 중간 삽입/삭제가 빈번하다면 어떤 자료구조를 대안으로 고려할 수 있나요? (예: Chunked Array / Ring Buffer / B-Tree 기반 시퀀스)",
+          "그렇다면 객체 배열(`Object[]`)을 순회할 때도 캐시 친화성이 100% 보장될까요? (참조 포인터 배열은 연속적이지만 실제 객체 본문은 힙에 흩어져 있어 Pointer Chasing이 남습니다.)",
       },
       {
-        id: "qa-false-sharing",
+        id: "qa-cs01-false-sharing",
         question:
-          "멀티스레드로 각자 서로 다른 변수를 수정하는데도 코어를 늘릴수록 속도가 오히려 느려지는 현상과 해결법을 설명해 주세요.",
-        intent:
-          "멀티코어 캐시 일관성(MESI)과 64B 캐시 라인 단위 무효화로 인한 False Sharing 진단·해결 능력을 확인합니다.",
+          "멀티스레드가 각자 다른 변수를 수정하는데 왜 코어를 늘릴수록 속도가 느려질 수 있나요?",
+        intent: "MESI 캐시 일관성과 False Sharing 진단 능력 검증",
         modelAnswer:
-          "서로 다른 스레드가 독립된 변수(`counterA`, `counterB`)를 수정해도 두 변수가 물리적으로 같은 64바이트 캐시 라인에 인접해 있으면 **False Sharing**이 일어납니다. 한 코어가 값을 쓸 때마다 MESI 프로토콜이 해당 캐시 라인 전체를 `Invalid`로 바꾸고, 다른 코어는 L3나 메모리에서 캐시 라인을 다시 받아와야 해 캐시 핑퐁이 심해집니다. 이를 막으려면 `@Contended`나 `alignas(64)`로 변수 간 64바이트 패딩을 두어 캐시 라인을 분리합니다. 스레드 로컬 변수에 먼저 누적한 뒤 최종 합산하는 `LongAdder` 패턴도 유효합니다.",
+          "두 변수가 서로 다른 논리 변수라도 메모리 주소상 같은 64B 캐시 라인에 놓여 있으면 **False Sharing**이 발생합니다. 한 코어가 자기 변수를 수정할 때 MESI 프로토콜이 해당 64B 라인 전체에 대해 다른 코어의 캐시를 `Invalid`로 무효화합니다. 결과적으로 코어들이 서로의 L1/L2 캐시를 계속 무효화시키며 L3나 RAM을 오가는 핑퐁 현상이 벌어져 단일 스레드보다 느려집니다.",
         followUp:
-          "Java의 `AtomicLong` 대신 `LongAdder`가 높은 경합에서 빠른 이유를 캐시 라인과 연관 지어 설명해 보세요.",
+          "Java나 Go·C++에서 이 문제를 실무적으로 어떻게 진단하고 해결하나요? (`perf c2c`로 캐시 라인 경합을 측정하고, `@Contended`·`alignas(64)` 패딩이나 Thread-Local 누적 후 병합 패턴을 씁니다.)",
       },
     ],
     examTraps: [
       {
-        trap: "volatile(Java)이나 메모리 배리어가 CPU 캐시를 아예 우회해서 RAM을 직접 읽는다고 오해함",
-        reason:
-          "실제로는 Store Buffer를 비우고 MESI 캐시 일관성 프로토콜을 통해 캐시 라인 가시성(Visibility)과 명령어 재배치 금지(Ordering)를 보장할 뿐, 여전히 L1/L2/L3 캐시를 통해 동작합니다.",
-        fix:
-          "`volatile`은 캐시 비활성화 옵션이 아닙니다. Store Buffer 플러시, Invalidate Queue 처리, 컴파일러·CPU 재정렬 방지를 통해 가시성과 순서를 보장하는 키워드로 설명해야 정확합니다.",
+        trap: "CPU 캐시 크기 단위와 캐시 일관성 단위를 바이트(1B)나 워드(8B)로 착각하는 경우",
+        reason: "x86-64/ARM 대부분 아키텍처에서 MESI 무효화와 메모리 전송은 **64바이트 캐시 라인** 단위로 일어납니다.",
+        fix: "서로 독립된 `volatile`·`atomic` 카운터라도 64B 경계로 띄워야 False Sharing이 사라집니다.",
       },
       {
-        trap: "CPU L1 캐시는 코어끼리 공유되고, 캐시 적재 단위는 자료형 크기(4B/8B)라고 착각함",
-        reason:
-          "L1/L2는 코어 전용(Private)이며 L3(LLC)만 코어 간 공유되는 것이 일반적이고, 캐시 전송의 최소 단위는 항상 64바이트(일부 ARM 128B) 캐시 라인입니다.",
-        fix:
-          "단일 `boolean` 1바이트를 읽어도 64바이트 캐시 라인이 적재된다는 점을 False Sharing과 연결해 기억하세요.",
+        trap: "빅오 표기법(시간 복잡도)만 같으면 실무 속도도 같다고 판단하는 경우",
+        reason: "L1 Hit(1ns)와 DRAM Miss(100ns)는 100배, 디스크 랜덤 I/O는 수십만 배 차이가 납니다.",
+        fix: "데이터 접근 패턴의 메모리 연속성과 Working Set이 LLC(L3) 안에 들어가는지 함께 봅니다.",
       },
-    ],
-    studyChecklist: [
-      "5단계 명령어 파이프라인과 Branch Misprediction 시 플러시 비용을 설명할 수 있다.",
-      "L1/L2/L3/RAM의 지연 시간 차이와 64B 캐시 라인·공간/시간 지역성을 연결해 말할 수 있다.",
-      "MESI 4가지 상태 전이와 False Sharing 발생 조건 및 패딩/Thread-Local 해결책을 제시할 수 있다.",
     ],
     officialDocs: [
       {
@@ -238,195 +169,154 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "cs-process-thread-context-switch",
     stageId: "stage1-os-hardware",
+    code: "CS-02",
     title: "프로세스 vs 스레드, PCB/TCB와 컨텍스트 스위칭 비용",
     subtitle:
-      "커널 스케줄러·주소 공간 격리·스레드 풀 산정과 User-level Thread(코루틴/Virtual Thread) 비교",
+      "프로세스 격리와 스레드 자원 공유, 유저↔커널 모드 전환과 CR3 TLB Flush, 워크로드별 스레드 풀 적정 크기",
     updatedAt: "2026-12-28",
-    estimatedMinutes: 35,
-    summaryPoints: [
+    estimatedMinutes: 15,
+    keyTerms: [
       {
-        label: "프로세스와 스레드의 메모리 경계",
-        text: "프로세스는 독립된 **가상 주소 공간(Code·Data·Heap·Stack)**과 파일 디스크립터 테이블을 가지는 자원 할당 단위이며, 스레드는 이를 공유하되 실행에 필요한 **PC·레지스터·Stack**만 독립 보유하는 스케줄링 단위입니다.",
+        term: "PCB vs TCB",
+        shortDef:
+          "커널이 프로세스(주소 공간·파일 디스크립터)를 관리하는 제어 블록이 **PCB**, 스레드(PC·레지스터·스택)를 관리하는 블록이 **TCB**입니다.",
       },
       {
-        label: "컨텍스트 스위칭의 숨은 비용",
-        text: "직접적인 PCB/TCB 레지스터 저장·복원(수 μs)보다, 프로세스 전환 시 **페이지 테이블(CR3) 교체로 인한 TLB Flush**와 전환 직후 발생하는 **L1/L2 캐시 Cold Miss**가 실제 성능 저하의 핵심입니다.",
+        term: "Mode Switch vs Context Switch",
+        shortDef:
+          "시스템 콜로 유저 모드에서 커널 모드로 권한만 바꾸는 **Mode Switch**와 달리, **Context Switch**는 실행 중인 스레드·프로세스를 다른 작업으로 교체합니다.",
       },
       {
-        label: "커널 스레드 한계와 경량 동시성 모델",
-        text: "Linux는 스레드도 `task_struct`로 관리(1:1 모델)하므로 수만 개 생성 시 스택 메모리와 스케줄링 오버헤드가 급증하며, 이를 해결하기 위해 **코루틴/Go Goroutine/Java Virtual Thread(M:N 모델)**가 등장했습니다.",
+        term: "CR3 Register & TLB Flush",
+        shortDef:
+          "다른 프로세스로 전환할 때 페이지 테이블 기준 레지스터(`CR3`)가 바뀌면서 가상-물리 주소 캐시(TLB)가 대거 무효화되는 직간접 비용입니다.",
+      },
+      {
+        term: "Thread Pool Sizing",
+        shortDef:
+          "CPU 바운드(`코어 수 + 1`)와 I/O 바운드(`코어 수 × (1 + 대기/연산 비율)`)를 구분해 과도한 문맥 전환과 메모리 낭비를 막는 기준입니다.",
       },
     ],
-    deepDiveConcepts: [
+    storyBridge: {
+      fromPrev:
+        "CS-01에서 CPU 코어가 L1/L2 캐시에 작업 데이터를 채워두고 일해야 빠르다는 점을 확인했습니다. 그렇다면 수백 개의 요청을 처리하려고 스레드를 무작정 늘리면, OS가 코어를 번갈아 할당할 때 애써 채워둔 캐시와 주소 변환 정보가 어떻게 될까요?",
+      toNext:
+        "스레드 전환 비용을 아끼려고 적정 스레드 풀을 유지해도, 프로세스가 사용하는 힙 메모리가 커지면 OS의 가상 메모리 관리와 런타임 GC가 개입합니다. 다음 편(CS-03)에서는 페이지 테이블·TLB·OOM Killer, 그리고 GC Stop-the-World가 분산 시스템의 Lease 만료 장애로 번지는 과정을 추적합니다.",
+    },
+    coreAxiom:
+      "컨텍스트 스위칭의 진짜 비용은 레지스터를 저장하고 복원하는 수 마이크로초가 아니라, 교체 직후 식어버린 L1/L2 캐시와 TLB를 다시 채우는 간접 비용(Cache Pollution)에 있습니다.",
+    metaphor:
+      "프로세스 교체는 아예 다른 회사의 작업실로 이삿짐을 싸서 옮기는 것(주소 공간·CR3·TLB 전면 교체)이고, 같은 프로세스 내 스레드 교체는 한 사무실 안에서 공용 화이트보드(Heap)는 그대로 두고 개인 노트북과 메모장(Stack/Register)만 바꿔 앉는 것과 같습니다.",
+    sections: [
       {
-        id: "process-vs-thread-layout",
-        term: "프로세스 메모리 구조와 PCB vs TCB",
-        englishTerm: "Process Address Space, PCB & TCB",
-        oneLineDef:
-          "OS가 실행 중인 프로그램을 격리·관리하기 위해 유지하는 제어 블록(PCB/TCB)과 4영역(Code/Data/Heap/Stack) 메모리 배치입니다.",
-        whyItExists:
-          "여러 프로그램이 동시에 실행될 때 서로의 메모리를 침범하지 못하게 격리(Isolation)하면서도, 한 애플리케이션 내부에서는 메모리 복사 없이 빠르게 병렬 작업(Sharing)을 처리해야 합니다.",
-        howItWorks: [
-          "**Code(Text) & Data/BSS**: 실행 기계어(읽기 전용)와 전역·정적 변수가 위치하며 프로세스 내 모든 스레드가 공유합니다.",
-          "**Heap vs Stack**: Heap은 동적 할당(`malloc`/`new`)이 아래에서 위로 자라며 동기화 대상이 됩니다. Stack은 함수 호출 프레임과 지역 변수를 담기 위해 스레드마다 독립 공간(기본 1~8MB)을 위에서 아래로 할당합니다.",
-          "**PCB(Process Control Block)**: PID, 프로세스 상태, 페이지 테이블 베이스 주소(`CR3`), 열린 파일 디스크립터(FD) 목록, 시그널 마스크 같은 자원 소유 정보를 담습니다.",
-          "**TCB(Thread Control Block)**: TID, 프로그램 카운터(`PC`), 범용·스택 레지스터(`SP`, `BP`), 스레드 상태, 스케줄링 우선순위처럼 실행 문맥만 보관합니다.",
+        id: "process-vs-thread-isolation",
+        title: "프로세스 격리(PCB) vs 스레드 공유(TCB)",
+        takeaway:
+          "스레드는 Code·Data·Heap·FD를 공유해 생성과 전환이 가볍지만, 한 스레드의 장애가 프로세스 전체로 전파됩니다.",
+        steps: [
+          "OS는 프로세스마다 독립된 **가상 주소 공간(Code·Data·Heap·Stack)**과 파일 디스크립터 테이블을 부여하고 이를 **PCB(Task Struct)**에 기록합니다.",
+          "같은 프로세스 안의 스레드들은 Code·Data·Heap·열린 소켓(FD)을 공유하고, 실행 흐름에 필수적인 **PC·레지스터 집합·호출 스택(보통 1~8MB)**만 **TCB** 단위로 분리합니다.",
+          "덕분에 프로세스 간 통신에는 파이프·소켓·공유 메모리 같은 **IPC**와 직렬화 비용이 들지만, 스레드는 힙 객체 참조만으로 즉시 데이터를 주고받습니다.",
+          "대신 스레드 하나가 처리되지 않은 `Segmentation Fault`나 OOM을 일으키면 같은 주소 공간을 쓰는 프로세스 전체가 즉시 종료됩니다.",
         ],
         comparison: {
-          title: "프로세스 vs 커널 스레드 vs 유저 스레드(코루틴/Virtual Thread)",
-          headers: ["실행 단위", "자원 격리 및 스택", "전환 비용 및 적합 워크로드"],
+          title: "프로세스 vs 커널 스레드 vs 유저 레벨 경량 스레드",
+          headers: ["구분", "관리 주체 및 자원 격리", "전환 비용 및 동시성 규모"],
           rows: [
-            ["프로세스 (Process)", "가상 메모리·FD 완전 격리, 장애 전파 차단", "CR3/TLB Flush 동반(수~수십 μs) / 브라우저 탭·워커 격리"],
-            ["커널 스레드 (OS Thread)", "Code/Data/Heap/FD 공유, 1~8MB 고정 Stack 독립", "커널 스케줄러 레지스터 교체(1~3 μs) / CPU 바운드 병렬 연산"],
-            ["경량 스레드 (Goroutine / VT)", "Heap 공유, 수 KB 동적 힙 스택(M:N 스케줄링)", "유저 공간 전환(수십~수백 ns) / 고동시성 네트워크 I/O 서버"],
+            ["`Process`", "OS 커널, 독립 가상 주소 공간·FD 보유", "수십~수백 μs, `CR3` 교체·TLB Flush 발생, 수백~수천 개"],
+            ["`OS Thread`", "OS 커널(1:1 모델), Heap 공유·Stack 분리", "수 μs, 커널 모드 전환 필요, 코어 수에 민감(수천 개 한계)"],
+            ["`Virtual Thread / Goroutine`", "언어 런타임(M:N 모델), 수 KB 가변 스택", "수십~수백 ns(유저 공간 전환), 수십만 동시 I/O 수용"],
           ],
         },
-        mentalModel:
-          "프로세스는 독립된 '공장 건물(전력·창고·주소지)'이고, 스레드는 그 공장의 창고(Heap)와 도구(FD)를 공유하면서 각자 자기 작업대(Stack)와 수첩(Register)을 들고 일하는 '작업자'입니다.",
+        realWorldBridge:
+          "Nginx가 워커 프로세스 모델로 장애 격리와 멀티코어 활용을 취하는 반면, Tomcat·Netty 같은 JVM 서버는 요청당 스레드나 이벤트 루프 스레드 모델을 써서 힙 객체 공유 비용을 줄입니다.",
       },
       {
-        id: "context-switching-cost",
-        term: "컨텍스트 스위칭과 간접 비용(Cache/TLB)",
-        englishTerm: "Context Switch Overhead",
-        oneLineDef:
-          "CPU 코어를 현재 실행 단위에서 다른 실행 단위로 넘길 때 실행 상태를 저장·복원하는 과정과, 그로 인해 발생하는 하드웨어 캐시 오염 비용입니다.",
-        whyItExists:
-          "시분할(Time-Slicing) 멀티태스킹과 블로킹 I/O 대기 중 CPU 유휴 시간 활용을 통해 시스템 응답성과 처리량을 끌어올립니다.",
-        howItWorks: [
-          "**트랩/인터럽트 진입**: 타이머 인터럽트나 블로킹 시스템 콜이 발생하면 CPU가 유저 모드(Ring 3)에서 커널 모드(Ring 0)로 전환합니다.",
-          "**상태 저장 및 스케줄러 선택**: 현재 스레드의 레지스터와 FPU/SIMD 상태를 커널 스택·TCB에 저장합니다. 이후 CFS나 EEVDF 같은 스케줄러가 다음 실행 스레드를 고릅니다.",
-          "**직접 비용 vs 간접 비용**: 레지스터 저장·복원은 수백~수천 사이클에 그칩니다. 진짜 부담은 전환된 스레드가 L1/L2 캐시와 분기 예측기 이력을 놓치며(Cold Cache) 워밍업하는 간접 비용으로, 수십~수백 μs에 이릅니다.",
-          "**프로세스 전환 시 TLB 무효화**: 주소 공간이 바뀌어 `CR3` 레지스터가 교체되면 PCID/ASID를 쓰지 않는 한 주소 변환 캐시인 TLB가 플러시되어 메모리 지연이 커집니다.",
+        id: "context-switch-pool-sizing",
+        title: "커널 문맥 전환의 숨은 비용과 스레드 풀 산정",
+        takeaway:
+          "스레드를 CPU 코어 수보다 과도하게 늘리면 실제 연산보다 스케줄링과 캐시 워밍업에 CPU를 낭비합니다.",
+        steps: [
+          "타임 슬라이스가 만료되거나 I/O 블로킹이 걸리면 커널 스케줄러(Linux EEVDF/CFS)가 실행 중인 스레드의 레지스터와 PC를 커널 스택/TCB에 저장하고 다음 스레드를 복원합니다.",
+          "이때 **프로세스 간 전환**이면 가상 주소 공간 기준 레지스터(`CR3`)가 바뀌어 **TLB(주소 변환 캐시)**가 무효화됩니다(PCID/ASID로 일부 완화). 스레드 간 전환에서도 **L1/L2 캐시 라인이 새 스레드 데이터로 덮어써지는 캐시 오염**이 발생합니다.",
+          "그래서 CPU 연산 위주 작업(암호화·이미지 인코딩)에 스레드를 100개 띄우면 문맥 전환 오버헤드만 늘어 처리량이 떨어지며, 보통 **`CPU 코어 수 + 1`**로 제한합니다.",
+          "반대로 DB 조회·외부 API 호출처럼 대기(Wait)가 긴 **I/O 바운드 작업**은 대기 시간 동안 다른 요청을 처리할 수 있도록 **`코어 수 × (1 + Wait Time / Compute Time)`** 공식을 출발점으로 잡되, 뒤단 DB 커넥션 풀 크기와 락 경합을 보고 상한을 제한합니다.",
         ],
-        keyFieldsOrFlags: [
-          {
-            name: "Voluntary Context Switch",
-            role: "스레드가 I/O 대기, Lock 획득 실패, `sleep()` 등으로 스스로 CPU를 반납",
-            example: "`vmstat` / `pidstat -w`의 `cswch/s`",
-          },
-          {
-            name: "Involuntary Context Switch",
-            role: "할당된 Time Slice 소진 또는 상위 우선순위 스레드 선점(Preemption)으로 강제 전환",
-            example: "CPU 포화 시 급증하는 `nvcswch/s`",
-          },
-          {
-            name: "PCID (Process-Context ID)",
-            role: "TLB 엔트리에 프로세스 ID 태그를 붙여 프로세스 전환 시 전체 TLB Flush를 방지하는 x86 기능",
-          },
-        ],
-        mentalModel:
-          "요리사(CPU)가 파스타를 만들다 스테이크로 바꿀 때 앞치마와 칼만 바꾸는 시간(직접 비용)보다, 도마를 닦고 냉장고에서 새 재료를 다시 꺼내 감을 잡는 시간(간접 캐시 미스)이 훨씬 큽니다.",
+        contrast: {
+          problemTitle: "스레드 수 과다 설정 (Thread Explosion)",
+          problemDetail:
+            "요청당 스레드 2,000개를 띄우면 스택 메모리만 수 GB를 점유하고, EEVDF 스케줄러 전환과 L1 캐시 미스 폭증으로 Tail Latency(P99)가 치솟습니다.",
+          solutionTitle: "워크로드 분리 풀 + Virtual Thread / Non-blocking",
+          solutionDetail:
+            "CPU 연산 풀은 코어 수에 맞추고, 외부 API·DB 대기 비중이 높은 구간은 Java 21 `Virtual Thread`나 Go `Goroutine`·Netty 이벤트 루프로 커널 스레드 점유를 분리합니다.",
+        },
+        realWorldBridge:
+          "HikariCP가 권장하는 DB 커넥션 풀 공식(`(코어 수 × 2) + 유효 디스크 수`) 역시 컨텍스트 스위칭과 디스크/락 경합을 줄여 스레드당 처리 효율을 높이는 같은 원리에서 출발합니다.",
       },
     ],
-    architectureSteps: [
-      {
-        step: "01",
-        title: "인터럽트 또는 시스템 콜 트랩 발생",
-        detail:
-          "타이머 틱 만료(선점)나 `read()`·`futex()` 대기(자발적 양보) 시 CPU가 유저 스택에서 커널 스택으로 전환됩니다.",
-        tag: "Trap",
-      },
-      {
-        step: "02",
-        title: "현재 문맥(PCB/TCB) 저장",
-        detail:
-          "기존 스레드의 `PC`, 스택 포인터(`SP`), 범용 레지스터 및 부동소수점 상태를 커널 메모리 내 스레드 구조체에 저장합니다.",
-        tag: "Save",
-      },
-      {
-        step: "03",
-        title: "스케줄러 선택 및 주소 공간 전환",
-        detail:
-          "OS 스케줄러가 Run Queue에서 다음 태스크를 고르며, 서로 다른 프로세스라면 `CR3` 페이지 테이블 레지스터를 교체합니다.",
-        tag: "Schedule",
-      },
-      {
-        step: "04",
-        title: "신규 문맥 복원 및 유저 모드 복귀",
-        detail:
-          "대상 스레드의 레지스터와 `PC`를 복원하고 `iret`/`sysret`으로 유저 모드로 돌아가 실행을 재개합니다(직후 캐시 워밍업 발생).",
-        tag: "Restore",
-      },
-    ],
-    architectureMermaid: `sequenceDiagram
-  participant T1 as Thread A (User)
-  participant Kernel as OS Kernel / Scheduler
-  participant T2 as Thread B (User)
-  T1->>Kernel: Timer Interrupt / Blocking Syscall
-  Note over Kernel: Save Thread A Registers to TCB
-  Note over Kernel: Run Scheduler (Select Thread B)
-  alt Different Process
-    Note over Kernel: Switch CR3 Page Table (TLB Flush / PCID)
-  end
-  Kernel->>T2: Restore Thread B Registers & PC
-  Note over T2: Resume Execution (Cold L1/L2 Cache Warm-up)`,
+    architectureMermaid: `flowchart TB
+  Req["Thread A Running (User Mode)"] -->|"System Call / Timer Interrupt"| Kernel["Kernel Mode Trap"]
+  Kernel --> Save["Save Registers & PC to TCB A"]
+  Save --> Check{"Same Process?"}
+  Check -->|"No (Process Switch)"| Flush["Switch CR3 -> TLB Flush"]
+  Check -->|"Yes (Thread Switch)"| Pick["Pick Next Runnable TCB B"]
+  Flush --> Pick
+  Pick --> Restore["Restore TCB B -> L1/L2 Cache Warm-up"]`,
     diagramCaption:
-      "스레드 A에서 OS 커널 스케줄러를 거쳐 스레드 B로 문맥이 전환되는 시퀀스",
+      "프로세스 전환은 CR3 교체로 TLB 무효화를 동반하고, 스레드 전환도 새 작업 데이터로 L1/L2 캐시를 다시 채우는 간접 비용을 냅니다.",
     decisionMatrix: [
       {
-        scenario: "CPU 집약적 연산(영상 인코딩, 암호화, 수치 계산) 스레드 풀 크기 산정",
-        choice: "CPU 코어 수 기준(`N` 또는 `N + 1`) 고정 풀",
-        why: "코어 수 이상 스레드를 늘려도 병렬도는 늘지 않고 Involuntary Context Switch와 캐시 경합만 커집니다.",
-        pitfall: "작업 중 디스크/외부 API 블로킹이 섞여 있는데 `N`으로만 두면 CPU가 유휴 상태에 빠집니다.",
+        scenario: "CPU 집약 작업 (영상 인코딩, 해싱, JSON 대량 파싱)",
+        choice: "스레드 풀 크기 = `코어 수` 또는 `코어 수 + 1`",
+        why: "이미 코어가 100% 연산 중이므로 스레드를 더 늘려도 컨텍스트 스위칭 비용만 추가됩니다.",
+        pitfall: "단일 풀에 I/O 작업이 섞이면 CPU 풀 전체가 블로킹될 수 있으므로 풀을 분리해야 합니다.",
       },
       {
-        scenario: "블로킹 DB/HTTP 호출이 많은 전통적 서블릿 웹 서버(Spring MVC 등)",
-        choice: "I/O 대기 비율을 반영한 스레드 풀 (`N * (1 + Wait/Compute)`) 또는 Virtual Thread 전환",
-        why: "스레드가 I/O 응답을 기다리는 동안 다른 요청을 처리해야 코어 활용률이 높아집니다.",
-        pitfall: "무작정 2,000개 이상 커널 스레드를 생성하면 스택 메모리(2GB+)와 스케줄링 지연, DB 커넥션 풀 고갈이 동시 발생합니다.",
+        scenario: "외부 API·DB 대기 비중이 큰 블로킹 I/O 서버",
+        choice: "`코어 × (1 + W/C)` 산정 또는 `Virtual Thread` 도입",
+        why: "OS 스레드가 네트워크 응답을 기다리는 동안 다른 요청을 스케줄링해 처리량을 높입니다.",
+        pitfall: "Tomcat 스레드를 무작정 늘리면 뒤단 DB 커넥션 풀 고갈이나 메모리 부족으로 이어집니다.",
       },
       {
-        scenario: "수만 개 동시 연결을 유지하는 I/O 바운드 마이크로서비스/게이트웨이",
-        choice: "논블로킹 이벤트 루프(Netty/Node) 또는 M:N 경량 스레드(Go/Java 21 VT)",
-        why: "커널 스레드 전환과 1MB 고정 스택 없이 유저 공간에서 수십 ns 만에 작업을 전환할 수 있습니다.",
-        pitfall:
-          "Virtual Thread/코루틴 내부에서 `synchronized` 핀닝(Pinning)이나 CPU 바운드 무한 루프를 돌리면 캐리어 스레드가 기아 상태에 빠집니다.",
+        scenario: "프로세스 격리(멀티프로세스) vs 스레드 모델 선택",
+        choice: "안정성·보안 격리 우선이면 프로세스, 초저지연 공유 상태면 스레드",
+        why: "프로세스는 크래시 전파를 차단하지만 IPC·CR3 비용이 크고, 스레드는 공유가 빠르지만 동기화가 필요합니다.",
+        pitfall: "Java Virtual Thread 내부에서 `synchronized` 블록이나 JNI 블로킹을 오래 잡으면 캐리어 플랫폼 스레드가 고정(Pinning)됩니다.",
       },
     ],
     interviewQAs: [
       {
-        id: "qa-process-vs-thread-switch",
+        id: "qa-cs02-ctx-cost",
         question:
-          "프로세스 컨텍스트 스위칭이 스레드 컨텍스트 스위칭보다 무거운 구체적인 하드웨어·OS 이유를 설명해 주세요.",
-        intent:
-          "자원 공유 여부에 머물지 않고 가상 메모리 페이지 테이블(`CR3`), TLB Flush, IPC 비용을 짚는지 확인합니다.",
+          "프로세스 컨텍스트 스위칭이 스레드 컨텍스트 스위칭보다 훨씬 비싼 핵심 이유는 무엇인가요?",
+        intent: "가상 주소 공간(`CR3`), TLB Flush, 캐시 오염에 대한 하드웨어 이해 검증",
         modelAnswer:
-          "스레드 간 전환(동일 프로세스 내)은 Code·Data·Heap·가상 주소 공간을 공유하므로 페이지 테이블을 바꿀 필요가 없습니다. 반면 서로 다른 프로세스 간 전환 시에는 커널이 페이지 테이블 베이스 레지스터(`CR3`)를 교체해야 하며, 이로 인해 기존 가상-물리 주소 매핑 캐시인 **TLB가 무효화(Flush)**됩니다(PCID가 없거나 부족할 경우). 전환 직후 새 프로세스는 코드와 데이터 접근마다 페이지 테이블 워크를 다시 겪고 L1/L2 캐시 적중률도 떨어지므로 스레드 전환 대비 훨씬 큰 지연이 발생합니다.",
+          "같은 프로세스 내 스레드 전환은 주소 공간이 같아 레지스터·스택 포인터만 바꾸면 되지만, 프로세스 전환은 페이지 테이블 기준 레지스터(`CR3`)를 교체해야 합니다. 이때 CPU가 보관하던 가상-물리 주소 변환 캐시(TLB)가 무효화되어 이후 메모리 접근마다 페이지 테이블을 다시 탐색하는 패널티가 발생합니다. 여기에 새 프로세스의 코드와 데이터로 L1/L2 캐시가 교체되는 캐시 오염 비용까지 더해집니다.",
         followUp:
-          "Linux 커널에서는 프로세스와 스레드를 내부적으로 어떻게 구분하여 관리하나요? (`clone()` 시스템 콜과 `task_struct` 공유 플래그 관점)",
+          "Linux 커널은 같은 코어에서 프로세스가 바뀔 때 TLB 전체를 매번 비우나요? (최신 x86의 PCID나 ARM의 ASID 기능을 쓰면 프로세스별 태그를 붙여 TLB Flush 비용을 줄일 수 있습니다.)",
       },
       {
-        id: "qa-thread-count-limit",
+        id: "qa-cs02-virtual-thread",
         question:
-          "웹 서버에서 응답 지연을 줄이려고 스레드 풀 크기를 100에서 2,000으로 늘렸더니 오히려 TPS가 떨어지고 레이턴시가 급증했습니다. 원인이 무엇일까요?",
-        intent:
-          "과도한 스레드 생성이 초래하는 스케줄링 오버헤드, 캐시 스래싱(Thrashing), 그리고 다운스트림 병목을 종합 진단하는 능력을 평가합니다.",
+          "Java 21 Virtual Thread나 Go Goroutine이 기존 OS 스레드 모델보다 수만 개 동시 요청을 더 잘 버티는 원리는 무엇인가요?",
+        intent: "1:1 커널 스레드와 M:N 유저 레벨 스케줄링의 차이 파악",
         modelAnswer:
-          "실행 가능한 스레드가 CPU 코어 수를 크게 넘기면 **Involuntary Context Switch**가 폭증해 실제 연산보다 커널 스케줄링과 L1/L2 캐시 Cold Miss 복구 비용이 커집니다. 여기에 스레드당 기본 스택(예: 1MB)으로 수 GB의 메모리가 묶이면서 OS 페이지 캐시가 밀려납니다. DB 커넥션 풀(예: 30개) 같은 하류 자원이 고정된 상태에서 요청 스레드만 늘어나면 락과 커넥션 대기 큐가 길어지고 GC 압력까지 겹쳐 전체 처리량이 떨어집니다.",
+          "기존 OS 스레드는 커널이 직접 관리하며 스레드당 약 1MB 이상의 고정 스택과 커널 모드 진입 비용을 냅니다. 반면 Virtual Thread나 Goroutine은 수 KB 단위의 가변 스택으로 유저 공간에서 생성되며, I/O 블로킹이 발생하면 OS 캐리어 스레드를 놓아주고 런타임 스케줄러가 수십 나노초 만에 다른 작업으로 갈아탑니다. 덕분에 소수의 커널 스레드만으로도 수십만 개의 동시 I/O 대기를 처리할 수 있습니다.",
         followUp:
-          "실제 장애 상황에서 커널 컨텍스트 스위칭 폭증을 어떤 리눅스 명령어나 지표로 확인할 수 있나요?",
+          "그럼 CPU를 100% 쓰는 계산 작업에도 Virtual Thread를 쓰면 빨라지나요? (아니요. 연산 자원은 결국 물리 CPU 코어 수로 제한되므로 CPU 바운드 작업에서는 성능 이점이 없고 스케줄링 오버헤드만 생깁니다.)",
       },
     ],
     examTraps: [
       {
-        trap: "스레드는 프로세스 내의 모든 메모리 영역을 공유하므로 Stack도 공유한다고 답함",
-        reason:
-          "스레드는 Code·Data·Heap·파일 디스크립터는 공유하지만, 각 스레드의 함수 호출 흐름과 지역 변수를 독립 유지하기 위해 **Stack과 레지스터(`PC`, `SP`)는 반드시 스레드마다 별도로 가집니다**.",
-        fix:
-          "Heap은 공유·동기화 대상, Stack은 스레드 전용(단, 포인터로 타 스레드 스택 주소를 넘기면 물리적 접근은 가능하므로 주의)으로 구분하세요.",
+        trap: "스레드는 무조건 독립 메모리를 전혀 갖지 않는다고 설명하는 경우",
+        reason: "Code·Data·Heap은 공유하지만, 각 스레드는 함수 호출 지역 변수를 담는 **고유 Stack과 레지스터 상태**를 반드시 가집니다.",
+        fix: "Thread-Safe하지 않은 코드는 공유 Heap을 만질 때 터지며, 지역 변수는 각 스레드 Stack에 격리됩니다.",
       },
       {
-        trap: "코루틴이나 Java Virtual Thread를 쓰면 CPU 코어 수 이상의 연산도 진짜 병렬로 빨라진다고 착각함",
-        reason:
-          "경량 스레드는 I/O 대기 중의 블로킹 비용과 컨텍스트 스위칭 오버헤드를 줄여 동시성(Concurrency)을 높여줄 뿐, CPU 바운드 작업의 물리적 병렬성(Parallelism)은 코어 수를 넘을 수 없습니다.",
-        fix:
-          "CPU 바운드 워크로드는 여전히 코어 수(`N`)에 비례하며, I/O 바운드 대기 숨김(Latency Hiding)에 경량 스레드가 유효함을 명확히 구분하세요.",
+        trap: "I/O 대기 스레드가 200개면 Virtual Thread 풀도 무한대로 키우면 된다고 보는 경우",
+        reason: "애플리케이션 스레드가 버텨도 뒤단의 DB 커넥션 풀·파일 디스크립터(`ulimit -n`)·메모리가 병목이 됩니다.",
+        fix: "동시성 제한(Semaphore)과 커넥션 풀 상한을 함께 제어해야 합니다.",
       },
-    ],
-    studyChecklist: [
-      "PCB와 TCB에 각각 어떤 정보가 저장되며 메모리 4영역 중 무엇을 공유/분리하는지 말할 수 있다.",
-      "직접 스위칭 비용(레지스터 저장/복원)과 간접 비용(TLB Flush, Cache Cold Miss)을 구분해 설명할 수 있다.",
-      "CPU 바운드 vs I/O 바운드 워크로드별 적정 스레드 풀 전략과 M:N 경량 스레드의 한계를 설명할 수 있다.",
     ],
     officialDocs: [
       {
@@ -442,192 +332,155 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "cs-virtual-memory-paging-gc",
     stageId: "stage1-os-hardware",
+    code: "CS-03",
     title: "가상 메모리·페이징·TLB와 OOM 및 GC Stop-the-world",
     subtitle:
-      "다단계 페이지 테이블·MMU·Page Fault·Swap 스래싱부터 JVM/Go 런타임 GC와 OOM Killer까지",
+      "다단계 페이지 테이블·TLB 주소 변환, Swapping/OOM Killer 개입, 그리고 JVM/Go GC 멈춤이 분산 Lease 만료 장애로 이어지는 구조",
     updatedAt: "2026-12-28",
-    estimatedMinutes: 40,
-    summaryPoints: [
+    estimatedMinutes: 18,
+    keyTerms: [
       {
-        label: "가상 메모리와 MMU/TLB 주소 변환",
-        text: "프로세스마다 0번지부터 시작하는 연속 가상 주소 공간을 제공하고, 하드웨어 **MMU**가 **4단계 페이지 테이블**과 고속 주소 캐시 **TLB**를 통해 물리 프레임(보통 4KB)으로 실시간 매핑합니다.",
+        term: "MMU & TLB",
+        shortDef:
+          "가상 주소를 물리 주소로 변환하는 하드웨어 장치(**MMU**)와 최근 변환 결과를 1사이클 내에 돌려주는 전용 캐시(**TLB**)입니다.",
       },
       {
-        label: "Demand Paging과 Page Fault / Thrashing",
-        text: "할당 즉시 물리 RAM을 차지하지 않고 실제 접근 시 **Page Fault**로 프레임을 매핑(Demand Paging)하며, 물리 메모리 부족으로 디스크 **Swap** 입출력이 반복되면 CPU 이용률이 급락하는 **Thrashing**이 발생합니다.",
+        term: "Page Fault (Minor vs Major)",
+        shortDef:
+          "할당된 가상 주소가 물리 프레임에 연결되지 않았을 때 발생하며, 디스크 스왑에서 읽어와야 하는 **Major Fault**는 ms 단위 지연을 유발합니다.",
       },
       {
-        label: "OS OOM Killer vs 애플리케이션 GC STW",
-        text: "가용 메모리가 바닥나면 리눅스 커널은 `oom_score` 기반으로 프로세스를 강제 종료(SIGKILL)하며, JVM 등 매니지드 런타임은 힙 회수 중 스레드 안전 지점(Safepoint)을 멈추는 **Stop-the-World**로 레이턴시 스파이크를 유발합니다.",
+        term: "OOM Killer",
+        shortDef:
+          "커널이 메모리와 스왑을 모두 소진해 패닉 직전에 몰리면 `oom_score`가 가장 높은 프로세스에 `SIGKILL`을 보내 강제 종료하는 최후 안전장치입니다.",
+      },
+      {
+        term: "GC Stop-the-World (STW)",
+        shortDef:
+          "가비지 컬렉터가 객체 그래프를 안전하게 스캔하거나 압축하기 위해 모든 애플리케이션 스레드를 일시 정지시키는 구간입니다.",
       },
     ],
-    deepDiveConcepts: [
+    storyBridge: {
+      fromPrev:
+        "CS-02에서 프로세스 전환 시 CR3 레지스터 교체로 TLB가 플러시되고 스레드 풀도 메모리를 소비한다는 점을 다뤘습니다. 이제 그 메모리 주소 자체가 물리 RAM에 어떻게 사상되는지, 그리고 RAM이 부족하거나 GC가 힙을 정리할 때 애플리케이션 스레드가 왜 통째로 멈추는지 살펴봅니다.",
+      toNext:
+        "가상 메모리로 프로세스 간 메모리를 격리했지만, 한 프로세스 안의 여러 스레드는 여전히 같은 힙 공간을 공유합니다. 스레드들이 공유 변수에 동시에 값을 쓰고, 앞서 본 캐시 라인과 메모리 배리어가 얽히면 데이터 정합성이 깨집니다. 다음 편(CS-04)에서는 Race Condition을 막는 락·CAS와 데드락 회피 전략을 다룹니다.",
+    },
+    coreAxiom:
+      "가상 메모리는 프로세스에게 무한하고 연속된 메모리의 환상을 주지만, 물리 RAM 한계에 부딪혀 Major Page Fault나 GC STW가 터지면 분산 시스템에서 노드 사망(Lease 만료)과 동일한 타임아웃 장애를 일으킵니다.",
+    metaphor:
+      "가상 메모리는 모든 손님에게 1번부터 1조 번까지 적힌 개인 카탈로그(가상 주소)를 주고 실제 창고 선반(물리 페이지 프레임)에는 주문이 들어온 물건만 그때그때 꽂아두는 시스템입니다. 자주 찾는 선반 번호는 접수원 수첩(TLB)에 적어두지만, 창고가 꽉 차 물건을 외부 창고(Swap)로 빼기 시작하면 가게 전체가 마비됩니다.",
+    sections: [
       {
-        id: "paging-mmu-tlb",
-        term: "다단계 페이징, MMU와 TLB",
-        englishTerm: "Multi-level Paging, MMU & TLB",
-        oneLineDef:
-          "가상 주소를 고정 크기 페이지(4KB) 단위로 분할해 물리 RAM의 비연속 프레임에 매핑하고, 변환 결과를 TLB에 캐싱하는 가상 메모리 메커니즘입니다.",
-        whyItExists:
-          "물리 메모리의 외부 단편화를 없애고 프로세스 간 메모리를 격리하면서, 64비트 주소 공간을 단일 테이블로 둘 때 생기는 테라바이트급 테이블 낭비를 막아야 합니다.",
-        howItWorks: [
-          "**가상 주소 분할(x86-64 48비트 기준)**: 상위 비트들은 4단계 테이블 인덱스(PGD → P4D/PUD → PMD → PTE)로, 하위 12비트는 4KB 페이지 오프셋으로 해석됩니다.",
-          "**TLB(Translation Lookaside Buffer) 조회**: MMU는 먼저 코어 내부 TLB에서 가상 페이지 번호(VPN)를 찾아 Hit 시 1사이클 내에 물리 주소(PFN)를 얻습니다.",
-          "**Page Table Walk**: TLB Miss가 나면 MMU가 `CR3`부터 4단계 테이블을 순회하며 RAM을 최대 4번 추가 참조합니다. HugePage(2MB/1GB)를 쓰면 계층 깊이와 TLB Miss를 줄일 수 있습니다.",
-          "**보호 비트 검사**: PTE의 `Present`, `Read/Write`, `User/Supervisor`, `NX(No-Execute)` 비트를 확인해 권한을 위반하면 즉시 Segmentation Fault를 일으킵니다.",
-        ],
-        keyFieldsOrFlags: [
-          {
-            name: "Present (P) Bit",
-            role: "해당 페이지가 현재 물리 RAM에 적재되어 있는지 여부(0이면 Page Fault 발생)",
-          },
-          {
-            name: "Dirty (D) Bit",
-            role: "페이지가 로드된 후 쓰기가 발생했는지 표시(Swap-out 시 디스크 기록 필요 판단)",
-          },
-          {
-            name: "R/W & NX Bit",
-            role: "쓰기 허용 여부와 코드 실행 금지(버퍼 오버플로우 방어) 플래그",
-          },
-          {
-            name: "HugePage (2MB / 1GB)",
-            role: "대용량 DB·JVM 힙에서 TLB 커버리지를 늘려 TLB Miss를 감소시키는 대용량 페이지",
-          },
-        ],
-        mentalModel:
-          "가상 주소는 아파트 동·호수(논리 주소)이고 물리 RAM은 실제 창고 칸입니다. 매번 전체 장부(4단계 페이지 테이블)를 뒤지면 느리므로 포스트잇(TLB)에 최근 찾아본 칸 번호를 적어두고 바로 꺼내 씁니다.",
-      },
-      {
-        id: "page-fault-oom-vs-gc",
-        term: "Page Fault, Swap 스래싱과 OOM / GC STW",
-        englishTerm: "Page Fault, Thrashing, OOM Killer & GC Safepoint",
-        oneLineDef:
-          "물리 프레임 매핑 지연(Minor/Major Fault)과 메모리 고갈 시 커널(OOM Killer)·런타임(GC)이 반응하는 서로 다른 메커니즘입니다.",
-        whyItExists:
-          "제한된 물리 RAM 위에 더 큰 가상 메모리 공간을 운용하고, 동적 객체 수명 주기를 자동 관리(GC)하면서 시스템 마비를 방지합니다.",
-        howItWorks: [
-          "**Minor vs Major Page Fault**: 물리 RAM에 이미 페이지가 있거나(OS Page Cache, Copy-on-Write) 빈 프레임을 새로 연결하면 Minor Fault(수 μs)에 그칩니다. 디스크나 Swap에서 읽어와야 하면 Major Fault(수 ms)가 발생합니다.",
-          "**Memory Overcommit & Copy-on-Write**: `fork()` 시 부모·자식 프로세스는 페이지를 읽기 전용으로 공유하다가 쓰기가 일어나는 순간에만 새 물리 프레임을 복제합니다.",
-          "**OOM Killer (`oom_score`)**: 물리 메모리와 스왑이 모두 고갈되면 커널은 `oom_score`가 가장 높은 프로세스에 `SIGKILL`을 보냅니다. 컨테이너 환경에서는 cgroup `memory.max`를 넘긴 프로세스가 대상이 됩니다.",
-          "**GC Stop-the-World & Page Fault 결합**: 런타임 GC가 마킹·압축(Compaction)을 위해 모든 스레드를 Safepoint에 멈췄을 때 힙이 Swap-out 상태면 문제가 커집니다. GC 스캔 자체가 Major Page Fault를 일으켜 STW가 수십 초로 늘어납니다.",
+        id: "paging-tlb-demand-paging",
+        title: "다단계 페이지 테이블, TLB와 Demand Paging",
+        takeaway:
+          "4KB 페이징과 다단계 페이지 테이블로 메모리 낭비를 줄이고, TLB 적중률과 HugePage로 주소 변환 오버헤드를 낮춥니다.",
+        steps: [
+          "x86-64 리눅스는 48비트 가상 주소를 **4단계 페이지 테이블(PGD→P4D→PMD→PTE)**로 쪼개 실제 쓰이는 영역의 테이블만 메모리에 할당합니다(Demand Paging).",
+          "매 메모리 접근마다 4단계 테이블을 뒤지면 RAM을 5번 읽어야 하므로, MMU 내부에 최근 가상-물리 페이지 매핑을 캐시하는 **TLB**를 둡니다.",
+          "메모리를 `malloc`·`mmap`으로 예약해도 즉시 물리 RAM을 차지하지 않으며, 실제 첫 쓰기 시 **Minor Page Fault**가 발생해 0으로 채워진 물리 페이지 프레임을 연결합니다(Copy-on-Write `fork()`도 같은 원리).",
+          "Redis나 대규모 JVM 힙처럼 수십 GB를 다룰 때 4KB 페이지가 너무 많아 TLB 미스가 잦으면 **2MB HugePages**를 설정해 페이지 테이블 깊이와 TLB 엔트리 압력을 크게 줄일 수 있습니다(단, Redis는 지연 스파이크 때문에 Transparent Huge Pages는 비활성화 권장).",
         ],
         comparison: {
-          title: "메모리 이슈 유형별 발생 주체, 증상 및 대응 전략",
-          headers: ["현상", "발생 계층 및 원인", "진단 및 대응 전략"],
+          title: "메모리 지표와 Page Fault 유형 비교",
+          headers: ["구분", "동작 의미", "성능 및 운영 영향"],
           rows: [
-            ["Major Page Fault 급증 / Thrashing", "OS 커널: Working Set > 물리 RAM, Swap 과다", "`vmstat`/`sar`의 `si/so` 확인, 서버 워크로드 Swap 비활성화 또는 메모리 증설"],
-            ["컨테이너 OOMKilled (Exit 137)", "OS cgroup: RSS + PageCache/Native 합이 Limit 초과", "JVM `-Xmx` 외 Metaspace/DirectMemory/스레드 스택 포함해 Limit 대비 70~75% 설정"],
-            ["GC Stop-the-World 스파이크", "런타임(JVM/Go): 힙 단편화, Full GC, Safepoint 지연", "G1/ZGC 튜닝, 객체 할당률(Allocation Rate) 감축, Swap 끄기"],
+            ["`VSZ` vs `RSS`", "가상 예약 총량(`VSZ`) vs 실제 RAM 점유(`RSS`)", "용량·OOM 판단은 반드시 `RSS`(및 컨테이너 cgroup working set) 기준"],
+            ["`Minor Page Fault`", "물리 RAM에는 있으나 프로세스 페이지 테이블만 미연결", "디스크 I/O 없음, μs 미만 처리 (정상 초기화·CoW 과정)"],
+            ["`Major Page Fault`", "물리 RAM에 없어 디스크/Swap에서 페이지 로드 필요", "ms 단위 멈춤 발생, 반복되면 스래싱(Thrashing)으로 서버 마비"],
           ],
         },
-        mentalModel:
-          "책상(RAM)이 좁아 서류 일부를 지하 창고(Swap)에 넣어두었는데, 청소부(GC)가 전체 서류를 검사하려고 매장 손님(애플리케이션 스레드)을 전부 세워둔 채 창고까지 왔다 갔다 하는 상황입니다.",
-      },
-    ],
-    architectureSteps: [
-      {
-        step: "01",
-        title: "가상 주소 접근 및 TLB 조회",
-        detail:
-          "CPU가 명령어나 데이터를 참조하면 MMU가 가상 페이지 번호(VPN)로 TLB를 먼저 조회합니다.",
-        tag: "MMU",
+        realWorldBridge:
+          "Kubernetes 환경에서 컨테이너 메모리 `limits`와 JVM `-Xmx` 간 여유를 두지 않으면 Direct ByteBuffer·Metaspace·스레드 스택 등 Off-Heap 영역이 합산되어 컨테이너 cgroup `OOMKilled (Exit Code 137)`를 맞습니다.",
       },
       {
-        step: "02",
-        title: "TLB 미스 시 4단계 페이지 테이블 워크",
-        detail:
-          "TLB에 없으면 `CR3`를 시작점으로 PGD→PUD→PMD→PTE를 순회해 물리 프레임 번호(PFN)와 `Present` 비트를 확인합니다.",
-        tag: "Page Walk",
-      },
-      {
-        step: "03",
-        title: "Page Fault 트랩 및 프레임 할당",
-        detail:
-          "`Present=0`이면 커널 Page Fault 핸들러가 개입해 물리 프레임을 할당하거나 Swap/파일에서 데이터를 적재하고 PTE·TLB를 갱신합니다.",
-        tag: "Kernel",
-      },
-      {
-        step: "04",
-        title: "메모리 압박 시 회수 또는 OOM 개입",
-        detail:
-          "가용 프레임이 부족하면 `kswapd`가 Page Cache·익명 페이지를 회수(Reclaim)하고, 한계 초과 시 OOM Killer가 대상 프로세스를 종료합니다.",
-        tag: "Reclaim",
+        id: "swapping-oom-gc-stw",
+        title: "Swapping·OOM Killer와 GC STW의 분산 Lease 장애",
+        takeaway:
+          "메모리 부족에 따른 스래싱과 긴 GC STW는 분산 락·클러스터 하트비트를 끊어 Split-Brain이나 연쇄 재시도를 부릅니다.",
+        steps: [
+          "RAM이 부족해 커널이 비활성 페이지를 디스크 스왑으로 내보내기 시작하면, 당장 필요한 페이지까지 쫓겨났다 다시 들어오는 **Thrashing**이 일어나 CPU 사용률은 낮은데 응답이 수십 초씩 멈춥니다.",
+          "메모리 회수가 불가능해지면 리눅스 **OOM Killer**가 메모리 사용 비율이 높은 프로세스(`oom_score` 상위)를 즉시 강제 종료(`SIGKILL`)합니다.",
+          "메모리가 충분해도 JVM이나 Go 런타임이 **Mark & Sweep / Compaction** 과정에서 객체 참조 변경을 막기 위해 모든 워커 스레드를 세우는 **Stop-the-World(STW)**가 길어지면 문제가 커집니다.",
+          "특히 STW 중에는 애플리케이션이 자신이 멈췄다는 사실을 모르기 때문에, 5초간 멈춘 뒤 깨어나 자신이 여전히 분산 락(Redis/ZooKeeper Lease)을 쥐고 있다고 착각해 다른 노드와 동시에 데이터를 덮어쓰는 **Zombie Leader** 장애가 발생할 수 있습니다.",
+        ],
+        contrast: {
+          problemTitle: "긴 STW + Swap 허용 서버의 연쇄 타임아웃",
+          problemDetail:
+            "Old Gen Full GC가 8초간 STW를 일으키거나 Swap I/O로 스레드가 멈추면 헬스체크가 실패해 LB에서 빠지고, 만료된 분산 락을 다른 노드가 획득한 뒤 깨어난 구 노드가 중복 처리를 강행합니다.",
+          solutionTitle: "Swap 제한 + 저지연 GC(ZGC/G1GC) + Fencing Token",
+          solutionDetail:
+            "운영 서버에서 `vm.swappiness=1`(또는 스왑 비활성화)과 컨테이너 메모리 여유를 확보하고, ZGC/Shenandoah 등 동시성 GC로 STW를 1ms 이하로 줄이며 분산 락에는 단조 증가 **Fencing Token**을 둡니다.",
+        },
+        realWorldBridge:
+          "ZGC(Generational ZGC)와 Go GC는 Read/Write Barrier를 활용해 마킹과 객체 이동(Relocation)을 애플리케이션 스레드와 동시에 수행함으로써 힙이 수십 GB여도 STW를 1ms 내외로 억제합니다.",
       },
     ],
     architectureMermaid: `flowchart LR
-  VA["Virtual Address (VPN + Offset)"] --> MMU["MMU / TLB Lookup"]
-  MMU -->|"TLB Hit"| PA["Physical Frame (RAM)"]
-  MMU -->|"TLB Miss"| PTW["4-Level Page Table Walk"]
-  PTW -->|"Present = 1"| PA
-  PTW -->|"Present = 0 (Page Fault)"| Kernel["Kernel Fault Handler"]
-  Kernel -->|"Alloc Frame / Disk Read"| PA
-  Kernel -->|"RAM Exhausted"| OOM["Reclaim / Swap / OOM Killer"]`,
+  VA["Virtual Address (48-bit)"] --> TLB{"TLB Hit?"}
+  TLB -->|"Yes (1 cycle)"| PA["Physical Address (RAM)"]
+  TLB -->|"No"| PT["4-Level Page Table Walk"]
+  PT -->|"Present"| PA
+  PT -->|"Not Mapped"| PF["Page Fault Handler"]
+  PF -->|"In RAM / CoW"| PA
+  PF -->|"Swapped Out"| Disk["Disk Swap I/O (ms Lag)"]
+  Disk -->|"Memory Exhausted"| OOM["OOM Killer (SIGKILL 137)"]`,
     diagramCaption:
-      "가상 주소가 TLB, 다단계 페이지 테이블 워크, Page Fault 핸들러 및 OOM 회수 경로를 거치는 흐름",
+      "TLB 미스는 4단계 페이지 테이블 탐색으로, 물리 프레임 부재는 Page Fault와 Swap I/O·OOM Killer로 이어집니다.",
     decisionMatrix: [
       {
-        scenario: "Kubernetes 컨테이너 내 JVM/Go 애플리케이션 OOMKilled 빈발",
-        choice: "Heap(`-Xmx`)을 컨테이너 메모리 Limit의 60~75%로 제한하고 Off-Heap 상한 명시",
-        why: "커널 cgroup OOM은 Heap과 함께 Direct ByteBuffer, Metaspace, 스레드 스택, JNI 메모리를 모두 합산해 판정합니다.",
-        pitfall: "`-Xmx`를 컨테이너 Limit과 동일하게 잡으면 JVM OOM 로그조차 남기지 못하고 커널이 `SIGKILL`(137)로 즉시 사살합니다.",
+        scenario: "Kubernetes / Docker 내 JVM 서비스 메모리 설정",
+        choice: "`-Xmx`를 컨테이너 `memory.limit`의 65~75% 수준으로 제한",
+        why: "Metaspace, Thread Stack, Direct Memory, Code Cache 같은 Native/Off-Heap 메모리가 25~35%를 차지합니다.",
+        pitfall: "`-Xmx`를 90% 이상 주면 JVM GC가 돌기 전에 cgroup OOM Killer가 프로세스를 죽입니다.",
       },
       {
-        scenario: "저지연 API 서버나 DB 노드에서 간헐적 수 초 단위 멈춤(Latency Spike) 발생",
-        choice: "Swap 비활성화(`swapoff`) 또는 `vm.swappiness=1` 및 `mlock` 고려",
-        why: "GC 마킹이나 DB 버퍼 풀 스캔 중 Swap-in(Major Page Fault)이 발생하면 STW 시간이 수십 배로 폭증합니다.",
-        pitfall: "Swap을 완전히 끄면 메모리 스파이크 시 버퍼 없이 곧바로 OOM Killer가 발동하므로 메모리 여유분 모니터링이 필수입니다.",
+        scenario: "P99 지연 민감 API / 분산 락 보유 워커",
+        choice: "Generational ZGC 또는 G1GC 목표 지연(`MaxGCPauseMillis`) 튜닝 + Swap Off",
+        why: "수 초 단위 STW로 인한 헬스체크 실패와 분산 락 Lease 만료 오작동을 막습니다.",
+        pitfall: "ZGC는 동시 처리 오버헤드로 Throughput 최고치가 Parallel GC보다 소폭 낮고 메모리 여유가 더 필요합니다.",
       },
       {
-        scenario: "대용량 메모리(수백 GB)를 사용하는 인메모리 DB/캐시 서버의 TLB 미스 최적화",
-        choice: "Explicit HugePages(2MB) 적용 (단, Transparent HugePages는 워크로드별 검증)",
-        why: "페이지 크기를 4KB에서 2MB로 키우면 동일 TLB 엔트리 수로 커버하는 메모리 범위가 512배 넓어집니다.",
-        pitfall: "THP(Transparent HugePages)의 `defrag` 동기가 활성화되면 Redis/DB에서 예기치 않은 할당 지연과 Copy-on-Write 메모리 증폭(Fork 시)이 발생합니다.",
+        scenario: "Redis 운영 서버의 Transparent Huge Pages(THP) 설정",
+        choice: "THP 비활성화(`never`) + 명시적 Swap 모니터링",
+        why: "`fork()` 기반 RDB/AOF 스냅샷 때 Copy-on-Write가 4KB 대신 2MB 단위로 복사돼 메모리 폭발과 지연을 부릅니다.",
+        pitfall: "일반 대용량 DB(Oracle/PostgreSQL)용 명시적 HugePages와 커널 자동 THP를 혼동하면 안 됩니다.",
       },
     ],
     interviewQAs: [
       {
-        id: "qa-vm-why-and-tlb",
+        id: "qa-cs03-oom-cgroup",
         question:
-          "가상 메모리를 사용하면 매 메모리 접근마다 주소 변환 오버헤드가 발생하는데, 왜 현대 OS는 이를 필수적으로 사용하며 변환 지연을 어떻게 극복하나요?",
-        intent:
-          "가상 메모리의 3대 이점(격리/보호, 연속 주소 추상화, 물리 RAM 이상 실행)과 MMU·TLB·HugePage를 통한 하드웨어 가속 원리를 묻는 질문입니다.",
+          "JVM 힙(`-Xmx`) 여유가 아직 남았는데 Kubernetes 파드가 `OOMKilled(Exit 137)`로 죽는 이유는 무엇인가요?",
+        intent: "가상/물리 메모리(RSS), JVM Off-Heap, 컨테이너 cgroup 한계의 통합 이해 검증",
         modelAnswer:
-          "가상 메모리는 프로세스마다 독립된 주소 공간을 부여해 타 프로세스 침범을 막고, 단편화된 물리 메모리를 연속 공간처럼 추상화합니다. 또한 Demand Paging과 Swap으로 물리 RAM보다 큰 작업 집합을 수용합니다. 주소 변환마다 4단계 테이블을 RAM에서 읽으면 성능이 4~5배 떨어지므로, CPU 내부 고속 캐시인 **TLB**가 최근 변환 결과를 보관해 대부분 1사이클 내에 변환을 마칩니다. 필요하면 PCID나 HugePage를 적용해 TLB 적중률을 더 높입니다.",
+          "리눅스 커널 cgroup OOM Killer는 JVM 힙만 보지 않고 프로세스 전체의 **RSS(및 page cache 일부)**를 기준으로 판단합니다. JVM 프로세스는 힙 외에도 Metaspace, Thread Stack(스레드당 약 1MB), Netty 등의 Direct ByteBuffer, JNI 네이티브 할당을 함께 씁니다. 따라서 힙이 여유 있더라도 Off-Heap 누수나 스레드 급증으로 전체 RSS가 파드 `memory.limit`을 넘기면 커널이 `SIGKILL`로 종료합니다.",
         followUp:
-          "`malloc(1GB)`를 호출했는데 `free -m`이나 RSS 사용량이 바로 1GB 늘어나지 않는 이유는 무엇인가요?",
+          "원인을 파악하려면 어떤 지표를 봐야 하나요? (`-XX:NativeMemoryTracking=summary`와 `jcmd VM.native_memory`로 힙 외 어느 영역이 커졌는지 분리 추적합니다.)",
       },
       {
-        id: "qa-oom-vs-jvm-oom",
+        id: "qa-cs03-stw-lease",
         question:
-          "애플리케이션 로그에 `OutOfMemoryError`는 전혀 없는데 Kubernetes 파드가 `Exit Code 137 (OOMKilled)`로 죽었습니다. 원인과 해결 방향은 무엇인가요?",
-        intent:
-          "JVM/런타임 내부 OOM과 Linux cgroup 기반 커널 OOM Killer의 차이를 실무적으로 구분할 수 있는지 확인합니다.",
+          "왜 긴 GC Stop-the-World가 단순 응답 지연을 넘어 분산 데이터 정합성 장애까지 일으키나요?",
+        intent: "단일 노드 OS/런타임 멈춤이 분산 시스템 타임아웃·Lease로 전이되는 원리 확인",
         modelAnswer:
-          "`Exit Code 137`은 JVM이 힙 부족으로 던지는 예외와 다릅니다. 리눅스 커널 cgroup 메모리 상한(`memory.max`)을 초과해 커널 OOM Killer가 `SIGKILL(9)`로 프로세스를 강제 종료한 결과입니다. JVM Heap(`-Xmx`) 외에도 Netty Direct Buffer, Metaspace, 수백 개 스레드의 스택, JNI 라이브러리 누수, OS Page Cache 점유분 등 **Off-Heap 메모리** 합계가 컨테이너 Limit을 넘을 때 주로 발생합니다. `-XX:MaxRAMPercentage`로 힙 비중을 낮추고 `-XX:MaxDirectMemorySize` 상한을 둔 뒤, `NativeMemoryTracking(NMT)`으로 Off-Heap 누수를 추적해 해결합니다.",
+          "분산 락이나 리더 선출은 TTL(Lease) 기반으로 동작합니다. 노드 A가 락을 획득한 직후 10초짜리 Full GC STW에 빠지면, 코디네이터(Redis/ZooKeeper)는 하트비트가 끊긴 것으로 보고 락을 회수해 노드 B에 부여합니다. 이후 STW에서 깨어난 노드 A는 자신이 멈췄던 줄 모르고 여전히 유효한 락을 가졌다고 가정해 쓰기를 실행하면서 노드 B와 동시 쓰기 충돌을 일으킵니다.",
         followUp:
-          "GC의 Stop-the-World가 OS의 Swap과 만나면 왜 치명적인 연쇄 장애로 이어질 수 있나요?",
+          "이를 애플리케이션 락 만료만으로 막을 수 있나요? (아니요. 스토리지 측이 단조 증가하는 **Fencing Token**을 검증해 구버전 토큰의 쓰기를 거부해야 완전 방어가 됩니다.)",
       },
     ],
     examTraps: [
       {
-        trap: "가상 메모리 크기(VSZ)와 실제 물리 메모리 점유량(RSS)을 동일시함",
-        reason:
-          "Demand Paging 때문에 프로세스가 가상 주소 공간을 예약(`mmap`/`malloc`)해도 실제 페이지에 접근해 Page Fault가 나기 전까지는 물리 프레임(RSS)을 차지하지 않습니다.",
-        fix:
-          "모니터링 지표는 VSZ 대신 실제 물리 메모리 점유량인 **RSS(또는 컨테이너 `working_set_bytes`)**를 기준으로 포화 여부를 판단해야 합니다.",
+        trap: "가상 메모리 = 디스크 스왑 공간이라고 동일시하는 경우",
+        reason: "가상 메모리는 주소 공간을 물리 프레임에 매핑하고 격리·보호하는 체계 전체이며, 스왑은 RAM 부족 시 보조 저장소로 쓰는 확장 기능 중 하나입니다.",
+        fix: "스왑을 완전히 꺼도(`swapoff -a`) OS의 가상 메모리·페이징·TLB는 그대로 작동합니다.",
       },
       {
-        trap: "Minor Page Fault도 디스크 I/O가 발생하므로 무조건 0으로 없애야 한다고 생각함",
-        reason:
-          "Minor Fault는 디스크 접근 없이 이미 메모리에 있는 공유 라이브러리 연결이나 최초 Zero-fill 프레임 할당 과정이므로 정상 실행에서도 흔히 발생합니다. 진짜 병목은 디스크/Swap I/O를 동반하는 **Major Page Fault**입니다.",
-        fix:
-          "Major Fault(`majflt/s`)와 `si/so` 지표를 중심으로 병목을 진단하세요.",
+        trap: "메모리가 꽉 찼는데도 JVM이 `OutOfMemoryError`를 던지지 않을 것이라 믿는 경우",
+        reason: "컨테이너 한계에 먼저 걸리면 JVM이 예외를 던지기 전에 커널 OOM Killer가 즉시 프로세스를 죽여 힙 덤프(`HeapDumpOnOutOfMemoryError`)조차 남지 않습니다.",
+        fix: "컨테이너 한계 대비 `-Xmx` 여유를 확보하고 `RSS` 알람을 별도로 둡니다.",
       },
-    ],
-    studyChecklist: [
-      "4단계 페이지 테이블 구조와 TLB Hit/Miss 동작 흐름을 설명할 수 있다.",
-      "Minor vs Major Page Fault, Copy-on-Write, Thrashing의 인과관계를 구분할 수 있다.",
-      "OS OOM Killer(SIGKILL)와 런타임 GC Stop-the-World·Off-Heap 메모리 관리 포인트를 설명할 수 있다.",
     ],
     officialDocs: [
       {
@@ -643,219 +496,154 @@ export const STAGE1_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "cs-concurrency-lock-deadlock",
     stageId: "stage1-os-hardware",
+    code: "CS-04",
     title: "동시성 제어: Race Condition, Mutex/Semaphore/CAS와 데드락",
     subtitle:
-      "원자적 CPU 명령어(CAS)·Spinlock vs Sleep Lock·메모리 가시성과 코프만 데드락 4조건·예방 전략",
+      "원자적 Read-Modify-Write, Mutex·Semaphore·Lock-Free CAS 비교, 데드락 4조건과 PK 오름차순·Jitter 회피 전략",
     updatedAt: "2026-12-28",
-    estimatedMinutes: 40,
-    summaryPoints: [
+    estimatedMinutes: 18,
+    keyTerms: [
       {
-        label: "경쟁 상태와 임계 구역의 본질",
-        text: "`count++` 같은 비원자적 연산(Read-Modify-Write)이 멀티코어에서 인터리빙되거나 컴파일러·CPU가 명령어를 재배치하면 **Race Condition**과 가시성 깨짐이 발생하며, 이를 보호하는 코드 구간을 **Critical Section**이라 합니다.",
+        term: "Race Condition",
+        shortDef:
+          "둘 이상의 스레드가 공유 상태에 접근해 **Read → Modify → Write** 순서가 엇갈리면서 실행 타이밍에 따라 결과가 달라지는 결함입니다.",
       },
       {
-        label: "Spinlock/Mutex/Semaphore/CAS 트레이드오프",
-        text: "**Mutex**는 소유권 기반 상호 배제(대기 시 Sleep), **Semaphore**는 허용 개수(N) 카운팅 신호, **CAS(Compare-And-Swap)**는 커널 개입 없이 CPU 원자 명령어(`LOCK CMPXCHG`)로 Lock-Free 동기화를 구현합니다.",
+        term: "Mutex vs Semaphore",
+        shortDef:
+          "**Mutex**는 락을 건 소유자만 풀 수 있는 1:1 상호 배제 장치이고, **Semaphore**는 허용 개수(Permits)만큼 동시 진입을 제한하는 카운팅 신호기입니다.",
       },
       {
-        label: "데드락 4가지 필요충분조건과 대응",
-        text: "**상호 배제·점유 대기·비선점·순환 대기** 4조건이 모두 성립할 때 교착 상태가 발생하며, 실무에서는 주로 **락 획득 순서 고정**으로 순환 대기를 깨고 타임아웃(`tryLock`)으로 복구합니다.",
+        term: "CAS (Compare-And-Swap)",
+        shortDef:
+          "OS 락으로 스레드를 재우지 않고 CPU 원자 명령(`LOCK CMPXCHG`)으로 기대값과 같을 때만 새 값으로 교체하는 낙관적 Lock-Free 기법입니다.",
+      },
+      {
+        term: "Deadlock 4대 조건",
+        shortDef:
+          "**상호 배제**, **점유와 대기**, **비선점**, **순환 대기** 네 가지가 동시에 성립할 때 스레드들이 서로의 락 해제를 영원히 기다리며 멈춥니다.",
       },
     ],
-    deepDiveConcepts: [
+    storyBridge: {
+      fromPrev:
+        "CS-03까지 하드웨어 캐시, 스레드 컨텍스트 스위칭, 가상 메모리와 GC 멈춤 현상을 살펴봤습니다. 이제 같은 메모리 공간을 공유하는 다수의 스레드가 동시에 데이터를 읽고 수정할 때 발생하는 동시성 충돌과 데드락 문제를 해결할 차례입니다.",
+      toNext:
+        "Stage 1에서 단일 머신 내부의 CPU·메모리·스레드·동시성 한계를 모두 점검했습니다. 하지만 아무리 단일 서버를 잘 튜닝해도 요청은 네트워크를 타고 들어오며, 여기서부터는 수십 나노초가 아니라 수십 밀리초(ms) 단위의 지연이 지배합니다. 다음 편(CS-05)부터 Stage 2로 넘어가 TCP 연결 수립과 혼잡 제어를 해부합니다.",
+    },
+    coreAxiom:
+      "락은 동시성을 직렬화해 정합성을 지키지만 경합 시 스레드 대기 비용을 부르고, 락의 순서가 어긋나면 시스템 전체를 멈추는 데드락으로 변질됩니다.",
+    metaphor:
+      "Mutex는 열쇠가 하나뿐인 1인실 화장실(열쇠를 쥔 사람만 나올 때 반납 가능), Semaphore는 정원이 N명인 주차장 진입 차단기(들어간 차가 아니라 다른 출구 관리자도 카운트를 올릴 수 있음), CAS는 빈자리에 재빨리 가방을 올려놓고 이미 남의 가방이 있으면 다시 시도하는 선착순 방식입니다.",
+    sections: [
       {
-        id: "mutex-semaphore-spinlock",
-        term: "Spinlock vs Mutex vs Semaphore",
-        englishTerm: "Synchronization Primitives",
-        oneLineDef:
-          "임계 구역 진입을 제어할 때 대기 스레드를 CPU에서 돌릴지(Busy Waiting) 커널 큐에 재울지(Blocking), 그리고 동시 허용 개수를 몇 개로 둘지에 따른 동기화 기본 단위입니다.",
-        whyItExists:
-          "경합 시간의 길이(수 나노초 vs 수 밀리초)와 동시성 요구(단일 소유 배제 vs 리소스 풀 제한)에 따라 컨텍스트 스위칭 비용과 CPU 낭비 사이의 균형을 맞춰야 합니다.",
-        howItWorks: [
-          "**Spinlock**: 락을 얻을 때까지 `while(!cas(...))` 루프를 돌며 CPU를 점유합니다. 컨텍스트 스위칭이 없어 극히 짧은 임계 구역(커널 내부 등)에 유리하지만, 단일 코어나 긴 대기에서는 CPU를 100% 낭비합니다.",
-          "**Mutex (Futex 기반)**: 초기 몇 사이클은 유저 공간에서 원자 연산으로 획득을 시도하고, 경합이 발생하면 커널(`futex_wait`)에 의해 스레드를 Sleep 큐로 옮겨 CPU를 양보합니다. **락을 건 스레드만 해제할 수 있는 소유권(Ownership)**을 가집니다.",
-          "**Semaphore**: 내부 카운터(`permits`)로 최대 N개 스레드의 동시 접근을 허용하며, 소유권이 없어 A 스레드가 `wait(P)`하고 B 스레드가 `signal(V)`하는 생산자-소비자 신호 전달에도 쓰입니다.",
-          "**Priority Inversion 주의**: 낮은 우선순위 스레드가 Mutex를 쥔 상태에서 중간 우선순위 스레드에 선점당해 높은 우선순위 스레드가 무한 대기할 수 있으며, Priority Inheritance(우선순위 상속)로 완화합니다.",
+        id: "mutex-semaphore-cas",
+        title: "Race Condition 차단: Mutex vs Semaphore vs CAS",
+        takeaway:
+          "임계 구역이 짧으면 유저 공간 CAS와 `futex` 빠른 경로가 유리하고, 길거나 I/O를 포함하면 슬립 기반 락이나 동시성 제한기가 안전합니다.",
+        steps: [
+          "`count++` 같은 연산도 기계어 수준에서는 `Load → Add → Store` 3단계로 쪼개지므로, 두 스레드가 동시에 같은 값을 읽으면 갱신이 유실(Lost Update)됩니다.",
+          "**Mutex(Blocking Lock)**는 락 획득 실패 시 커널(`futex`)에 스레드를 재워(Sleep) CPU 낭비를 막지만, 깨우고 전환하는 컨텍스트 스위칭 비용이 듭니다.",
+          "**Spinlock / CAS(Lock-Free)**는 스레드를 재우지 않고 CPU의 `LOCK CMPXCHG` 원자 명령으로 값을 교체하거나 성공할 때까지 루프를 돕니다. 경합이 낮고 임계 구역이 수 나노초로 짧으면 압도적으로 빠르지만, 경합이 폭증하면 CPU 100%를 태우며 실패를 반복합니다.",
+          "주의할 점으로 CAS는 값이 `A → B → A`로 바뀐 것을 눈치채지 못하는 **ABA 문제**가 있어 버전 스탬프(`AtomicStampedReference`)가 필요하며, 멀티코어 재정렬을 막기 위해 `volatile`/Memory Barrier로 **가시성(Visibility)**을 함께 보장해야 합니다.",
         ],
         comparison: {
-          title: "주요 동기화 기법 메커니즘 및 적용 시나리오 비교",
-          headers: ["기법", "대기 방식 및 소유권", "적합한 사용처 / 주의점"],
+          title: "동기화 메커니즘별 작동 원리와 선택 기준",
+          headers: ["방식", "대기 방식 및 소유권", "강점 및 주의사항"],
           rows: [
-            ["Spinlock", "Busy Waiting (유저/커널 루프), 소유권 있음", "수십~수백 ns 이내 짧은 임계 구역, 멀티코어 환경 필수"],
-            ["Mutex (Futex)", "경합 시 커널 Sleep 전환, 소유권 있음", "일반 애플리케이션 임계 구역, 우선순위 역전 주의"],
-            ["Semaphore (Counting)", "Sleep 전환, 소유권 없음(신호 전달 가능)", "커넥션 풀·동시 요청 수(N) 제한, 1이면 바이너리 세마포어"],
-            ["Read-Write Lock", "다수 Reader 동시 허용, Writer 독점", "읽기 압도적(>90%) 워크로드, Writer Starvation 주의"],
+            ["`Mutex` (`synchronized` / `ReentrantLock`)", "경합 시 Sleep 전환, 소유 스레드만 Unlock 가능", "긴 임계 구역에 안전; 전환 비용·데드락 주의"],
+            ["`Semaphore`", "Permit 카운터 차감, 소유권 개념 없음(타 스레드 Release 가능)", "DB 커넥션 풀·외부 API 동시 호출 수(Rate/Concurrency) 제한에 적합"],
+            ["`CAS` (`Atomic*` / Lock-Free)", "커널 슬립 없이 CPU 원자 명령 + 재시도 루프", "낮은 경합에서 최고 성능; 고경합 시 CPU 스핀 폭주 및 ABA 문제"],
           ],
         },
-        mentalModel:
-          "Spinlock은 화장실 문 앞에서 1초마다 손잡이를 흔들며 서 있는 것, Mutex는 의자에 앉아 자다가 앞사람이 깨워주는 것, Semaphore는 열쇠 N개가 걸린 게시판입니다.",
+        realWorldBridge:
+          "리눅스 `futex`와 Java `ReentrantLock`·`synchronized`는 경합이 없을 때는 유저 공간에서 CAS로 즉시 통과(Fast Path)하고, 경합이 발생할 때만 커널 대기 큐로 내려가 두 방식의 장점을 섞습니다.",
       },
       {
-        id: "cas-aba-lockfree",
-        term: "원자적 CAS 연산과 ABA 문제",
-        englishTerm: "Compare-And-Swap & ABA Problem",
-        oneLineDef:
-          "커널 락 없이 하드웨어 CPU의 단일 원자 명령어(`CMPXCHG` 등)로 메모리 기대값과 현재값을 비교·교체하는 Lock-Free 동기화 기반입니다.",
-        whyItExists:
-          "Mutex의 커널 모드 전환·스레드 스케줄링·데드락 위험을 피하면서 높은 동시성 카운터나 논블로킹 자료구조를 구현할 때 활용합니다.",
-        howItWorks: [
-          "**하드웨어 원자성 보장**: `CAS(addr, expected, newVal)`는 x86의 `LOCK CMPXCHG`처럼 캐시 라인 락 또는 MESI 독점 권한(`RFO`)을 통해 다른 코어의 개입 없이 읽기와 쓰기를 한 번에 완결합니다.",
-          "**Optimistic Retry Loop**: 다른 스레드가 값을 먼저 바꿔 CAS가 실패하면 실패를 반환받고 루프를 돌며 최신 값을 다시 읽어 재시도합니다.",
-          "**ABA 문제**: 스레드 1이 값 `A`를 읽고 멈춘 사이 스레드 2가 `A → B → A`로 바꾸면 문제가 생깁니다. 스레드 1의 CAS는 값이 여전히 `A`이므로 변경이 없었다고 오판하며, Lock-Free 연결 리스트에서는 해제된 노드 참조 버그로 이어집니다.",
-          "**해결책**: 값과 단조 증가 버전 번호(Stamp)를 묶어 검사하는 `AtomicStampedReference`나 Double-Width CAS(`CMPXCHG16B`), Hazard Pointer를 적용합니다.",
+        id: "deadlock-prevention",
+        title: "데드락 4대 조건과 실무 회피 (PK 오름차순 · Jitter)",
+        takeaway:
+          "데드락 4조건 중 '순환 대기'를 자원 ID 오름차순 잠금으로 깨거나, 타임아웃 + Jitter 백오프로 충돌 회오리를 분산시킵니다.",
+        steps: [
+          "데드락은 **① 상호 배제(Mutual Exclusion) ② 점유와 대기(Hold & Wait) ③ 비선점(No Preemption) ④ 순환 대기(Circular Wait)** 4가지 조건이 모두 충족될 때만 성립합니다.",
+          "실무에서 앞의 3조건(상호 배제·점유 대기·비선점)을 깨기는 어렵기 때문에, 가장 확실하고 저렴한 해법은 **④ 순환 대기를 깨는 자원 정렬(Lock Ordering)**입니다.",
+          "예를 들어 계좌 A→B 이체와 B→A 이체가 동시에 실행될 때 무조건 **계좌 PK(또는 락 키) 오름차순**으로 락을 잡도록 강제하면, 두 스레드 모두 작은 ID부터 획득하려 하므로 순환 그래프가 아예 만들어지지 않습니다.",
+          "동적 락 순서 강제가 어렵다면 `tryLock(timeout)`으로 **점유와 대기**를 끊고, 실패 후 재시도할 때 고정 간격 대신 **무작위 지연(Exponential Backoff + Jitter)**을 넣어 두 스레드가 매번 똑같이 부딪히며 진전 못 하는 **Livelock**까지 차단합니다.",
         ],
-        keyFieldsOrFlags: [
-          {
-            name: "LOCK Prefix (x86)",
-            role: "캐시 일관성 프로토콜을 통해 해당 캐시 라인의 배타적 접근을 보장하는 명령어 접두사",
-          },
-          {
-            name: "LL/SC (ARM)",
-            role: "Load-Linked / Store-Conditional 쌍으로 타 코어 수정 여부를 하드웨어가 추적(ABA 일부 완화)",
-          },
-          {
-            name: "Memory Fence / Ordering",
-            role: "`Acquire/Release` 또는 `SeqCst`로 락 경계 밖으로의 명령어 재배치 차단",
-          },
-        ],
-        mentalModel:
-          "문서를 수정할 때 잠금장치 대신 '내가 본 초안 버전이 3번 그대로면 4번으로 저장해 줘'라고 요청하는 방식이지만, 누가 3→5→3으로 바꿔치기했는지까지 잡으려면 타임스탬프(Stamp)가 필요합니다.",
-      },
-      {
-        id: "deadlock-coffman",
-        term: "데드락(Deadlock) 4대 조건과 실무 대응",
-        englishTerm: "Coffman Conditions & Deadlock Prevention",
-        oneLineDef:
-          "둘 이상의 스레드가 서로가 점유한 자원의 해제를 기다리며 영원히 진행하지 못하는 교착 상태와 이를 깨기 위한 구조적 조건입니다.",
-        whyItExists:
-          "복수의 락을 중첩 획득하는 비즈니스 로직에서 락 순서가 엇갈려 서비스 스레드 풀이 멈추는 장애를 막기 위해 이해해야 합니다.",
-        howItWorks: [
-          "**상호 배제(Mutual Exclusion)**: 자원은 한 번에 한 스레드만 점유 가능해야 합니다.",
-          "**점유 대기(Hold and Wait)**: 최소 하나의 자원을 쥔 채로 다른 스레드가 가진 자원을 추가로 기다립니다.",
-          "**비선점(No Preemption)**: 다른 스레드가 가진 자원을 강제로 빼앗을 수 없고 자발적 반납만 기다립니다.",
-          "**순환 대기(Circular Wait)**: T1→T2→...→T1 형태로 자원 대기 그래프에 사이클이 형성됩니다. 실무에서는 **전역 락 순서(Lock Ordering)** 강제나 `tryLock(timeout)`으로 이 조건을 깨뜨립니다.",
-        ],
-        keyFieldsOrFlags: [
-          {
-            name: "Deadlock (교착)",
-            role: "모든 관련 스레드가 Blocked 상태로 대기하며 CPU를 쓰지 않고 멈춤",
-          },
-          {
-            name: "Livelock (라이브락)",
-            role: "양보를 반복하며 상태는 계속 변하지만 아무 작업도 진척되지 않고 CPU만 소모",
-          },
-          {
-            name: "Starvation (기아)",
-            role: "우선순위/정책 불균형으로 특정 스레드가 영구히 자원을 할당받지 못함(Fair Lock으로 완화)",
-          },
-        ],
-        mentalModel:
-          "좁은 외나무다리 양쪽에서 마주 온 두 사람이 비켜주지 않는 상태가 데드락, 서로 같은 방향으로 동시에 비켜주며 계속 막히는 상태가 라이브락입니다.",
+        contrast: {
+          problemTitle: "역순 잠금에 의한 데드락 및 고정 재시도 Livelock",
+          problemDetail:
+            "스레드 1은 `Lock(A) → Lock(B)`, 스레드 2는 `Lock(B) → Lock(A)`를 시도해 서로 대기하다 멈추거나, 동시에 타임아웃 후 10ms 뒤에 나란히 재시도해 계속 충돌합니다.",
+          solutionTitle: "PK 오름차순 Lock Ordering + `tryLock` Jitter",
+          solutionDetail:
+            "`min(id), max(id)` 순으로 항상 정렬해 잠금을 획득하면 순환 대기가 원천 봉쇄되며, `tryLock` 실패 시 무작위 Jitter를 둬 경합 타이밍을 비켜갑니다.",
+        },
+        realWorldBridge:
+          "이 PK 오름차순 잠금 패턴은 OS 스레드 락뿐만 아니라 **DB 다건 업데이트(`WHERE id IN (...)` 사전 정렬)**와 **Redis 다중 분산 락**에서도 데드락을 막는 동일한 설계 원칙으로 쓰입니다(CS-10에서 DB 락으로 다시 다룹니다).",
       },
     ],
-    architectureSteps: [
-      {
-        step: "01",
-        title: "유저 공간 Fast-Path 원자 시도",
-        detail:
-          "스레드가 임계 구역 진입 전 `CAS` 명령으로 락 플래그를 `0 → 1`로 변경 시도하며, 경합이 없으면 커널 호출 없이 즉시 진입합니다.",
-        tag: "Fast-Path",
-      },
-      {
-        step: "02",
-        title: "짧은 스핀 또는 커널 Futex 대기",
-        detail:
-          "이미 락이 점유된 경우 Adaptive Spin 후에도 실패하면 `futex_wait` 시스템 콜로 스레드 상태를 Waiting으로 바꾸고 대기 큐에 등록합니다.",
-        tag: "Contention",
-      },
-      {
-        step: "03",
-        title: "임계 구역 실행 및 Memory Barrier",
-        detail:
-          "락을 획득한 스레드만 공유 상태를 변경하며, Acquire/Release 메모리 배리어가 앞뒤 연산의 하드웨어 재정렬을 방지합니다.",
-        tag: "Critical Section",
-      },
-      {
-        step: "04",
-        title: "락 해제 및 대기 스레드 기상",
-        detail:
-          "상태를 `0`으로 복구한 뒤 대기 큐가 비어 있지 않으면 `futex_wake`로 다음 스레드를 Runnable 상태로 깨웁니다.",
-        tag: "Wakeup",
-      },
-    ],
-    architectureMermaid: `flowchart LR
-  Req["Thread Requests Lock"] --> CAS["User-space CAS (Fast-Path)"]
-  CAS -->|"Success (No Contention)"| CS["Execute Critical Section"]
-  CAS -->|"Fail (Contended)"| Spin["Adaptive Spin / Futex Wait"]
-  Spin -->|"Kernel Sleep Queue"| Wake["Woken by Owner Unlock"]
-  Wake --> CAS
-  CS --> Unlock["Release Barrier + Unlock (futex_wake)"]`,
+    architectureMermaid: `flowchart TB
+  Start["Need Shared State Update"] --> Contention{"High Contention / I/O Inside?"}
+  Contention -->|"Short & Low Contention"| CAS["User-space CAS (Atomic)"]
+  CAS -->|"ABA / Retry Loop"| CAS
+  Contention -->|"Long / Blocking"| Order["Sort Resource Keys (PK Asc)"]
+  Order --> Lock["Acquire Mutex / tryLock(timeout)"]
+  Lock -->|"Timeout"| Jitter["Release & Backoff + Jitter"]
+  Jitter --> Order`,
     diagramCaption:
-      "현대 Futex 기반 Mutex의 유저 공간 Fast-Path CAS 시도와 경합 시 커널 대기/기상 흐름",
+      "짧은 경합은 유저 공간 CAS로 처리하고, 복수 락이 필요하면 키 오름차순 정렬과 타임아웃·Jitter로 데드락·라이브락을 차단합니다.",
     decisionMatrix: [
       {
-        scenario: "단순 카운터, 상태 플래그, 통계 집계 등 단일 변수 원자 업데이트",
-        choice: "CAS 기반 Atomic 타입(고경합 시 `LongAdder` / Sharded Counter)",
-        why: "커널 컨텍스트 스위칭 없이 하드웨어 원자 명령어로 처리되어 저·중경합에서 압도적으로 빠릅니다.",
-        pitfall: "극단적인 쓰기 경합에서 무지성 CAS 루프는 캐시 라인 핑퐁과 CPU 100% 스핀을 유발합니다.",
+        scenario: "단일 카운터 증가·상태 플래그 전환 (초저지연)",
+        choice: "CAS 기반 `Atomic*` 또는 `LongAdder`",
+        why: "커널 모드 진입 없이 CPU 원자 명령으로 즉시 처리합니다.",
+        pitfall: "스레드 간 경합이 극심한 단일 `Atomic` 변수는 스핀 실패로 CPU를 과소비합니다.",
       },
       {
-        scenario: "복수 변수 일관성 유지나 외부 I/O가 포함되지 않은 복합 메모리 조작",
-        choice: "Mutex / ReentrantLock (다수 락 필요 시 ID 오름차순 획득)",
-        why: "여러 필드를 한 번에 일관되게 보호할 수 있고, 경합 시 스레드를 재워 CPU를 양보합니다.",
-        pitfall: "락을 쥔 채로 네트워크 호출이나 중첩 락을 역순으로 잡으면 스레드 고갈 및 데드락이 발생합니다.",
+        scenario: "복합 비즈니스 상태 변경 및 다중 자원 동시 잠금",
+        choice: "`ReentrantLock` + 자원 키(PK) 오름차순 획득 + `tryLock` 타임아웃",
+        why: "순환 대기 조건을 제거해 데드락을 예방하고, 예외 상황에서도 무한 대기를 막습니다.",
+        pitfall: "`finally` 블록에서 `unlock()` 누락 시 락이 영구 미반납됩니다.",
       },
       {
-        scenario: "동시 접속 가능한 외부 API 호출 또는 DB 커넥션 풀 동시 접근 수 제한",
-        choice: "Counting Semaphore(허용량 N) 또는 Token Bucket",
-        why: "최대 동시 실행 수(Concurrency Limit)를 제어해 하류 시스템의 과부하를 막는 구조에 적합합니다.",
-        pitfall: "Semaphore를 획득한 뒤 `finally` 블록에서 `release()`를 누락하면 영구적 허가 누수(Permit Leak)가 생깁니다.",
+        scenario: "외부 결제 API나 DB 연결 동시 실행 수 제한",
+        choice: "Counting `Semaphore`",
+        why: "상호 배제가 아니라 최대 동시 진입 허용치(Permits)를 통제하는 Bulkhead 역할에 맞습니다.",
+        pitfall: "소유권 검사가 없으므로 잘못된 경로에서 `release()`를 호출하면 허용 개수가 부풀어 오릅니다.",
       },
     ],
     interviewQAs: [
       {
-        id: "qa-mutex-vs-semaphore",
+        id: "qa-cs04-mutex-sem",
         question:
-          "Binary Semaphore(permits=1)와 Mutex는 둘 다 한 번에 하나의 스레드만 통과시키는데, 어떤 본질적인 차이가 있나요?",
-        intent:
-          "소유권(Ownership), 우선순위 상속(Priority Inheritance), 신호 전달 용도의 차이를 구분해 설명하는지 평가합니다.",
+          "Binary Semaphore(Permits=1)와 Mutex는 둘 다 1개 스레드만 들여보내는데 어떤 실질적 차이가 있나요?",
+        intent: "소유권(Ownership)과 Priority Inversion 등 OS 동기화 개념 구별 확인",
         modelAnswer:
-          "가장 큰 차이는 **소유권(Ownership)**입니다. Mutex는 락을 획득한 스레드만이 해당 락을 해제할 수 있는 '상호 배제' 도구이며, 이를 바탕으로 OS가 우선순위 역전 방지를 위한 Priority Inheritance나 재귀 락(Reentrant) 등을 구현할 수 있습니다. 반면 Binary Semaphore는 소유권이 없는 신호 메커니즘이므로 스레드 A가 `wait()`로 잠근 것을 스레드 B가 `signal()`로 깨워줄 수 있어 생산자-소비자 간 실행 순서 동기화에 주로 사용됩니다.",
+          "가장 큰 차이는 **소유권(Ownership)**입니다. Mutex는 락을 획득한 소유자 스레드만 해제할 수 있으며, 커널이 소유자를 알기 때문에 우선순위 역전(Priority Inversion)을 막기 위한 Priority Inheritance 같은 보정을 할 수 있습니다. 반면 Semaphore는 소유권 개념이 없는 시그널 카운터여서 스레드 A가 `acquire()`하고 스레드 B가 `release()`해 주는 생산자-소비자 신호 전달에도 쓰입니다.",
         followUp:
-          "Spinlock을 단일 CPU 코어 환경에서 사용하면 왜 절대 안 되나요?",
+          "Mutex에서 **재진입 가능(Reentrant)** 락은 왜 필요한가요? (같은 스레드가 이미 락을 쥔 상태에서 내부 재귀 함수나 다른 메서드를 통해 동일 락을 다시 요청할 때 자기 자신과 데드락에 빠지는 것을 막아줍니다.)",
       },
       {
-        id: "qa-cas-pros-cons",
+        id: "qa-cs04-cas-aba",
         question:
-          "CAS 기반 Lock-Free 알고리즘은 Mutex보다 항상 빠른가요? 단점과 ABA 문제 해결 방법을 설명해 주세요.",
-        intent:
-          "Lock-Free의 경합 특성(Busy Retry, 캐시 핑퐁)과 메모리 모델상의 ABA 문제에 대한 깊은 이해를 확인합니다.",
+          "Lock-Free CAS가 항상 Mutex보다 빠르지 않은 이유와 ABA 문제를 어떻게 해결하는지 설명하세요.",
+        intent: "고경합 시 CAS 스핀 비용과 ABA 해결 기법(버전 스탬프) 검증",
         modelAnswer:
-          "경합이 낮거나 중간 수준일 때는 커널 슬립과 웨이크업이 없는 CAS가 훨씬 빠릅니다. 반면 수십 개 스레드가 동시에 한 변수를 수정하는 고경합 상황에서는 대다수 스레드가 실패 후 재시도 루프를 돌며 CPU와 캐시 인터커넥트(MESI RFO)를 포화시켜 Mutex보다 느려질 수 있습니다. 또한 값이 `A → B → A`로 바뀐 뒤 되돌아왔을 때 변경이 없었다고 착각하는 **ABA 문제**도 주의해야 합니다. 이를 막으려면 값과 단조 증가 버전(Stamp)을 함께 비교하는 `AtomicStampedReference`나 Hazard Pointer를 사용합니다.",
+          "CAS는 성공할 때까지 재시도 루프를 도는 낙관적 방식입니다. 경합이 아주 높으면 여러 코어가 동시에 값을 읽고 쓰다 대부분 실패해 `LOCK CMPXCHG` 캐시 라인 무효화와 CPU 스핀만 반복하므로, 차라리 스레드를 재우는 Mutex보다 처리량이 떨어집니다. 또한 값이 `A → B → A`로 바뀌었어도 CAS는 현재 값만 보고 변경이 없던 것으로 오판하는 **ABA 문제**가 있어, 값과 함께 단조 증가 버전 번호를 묶어 비교(`AtomicStampedReference` 등)해 해결합니다.",
         followUp:
-          "실제 장애에서 애플리케이션 스레드들이 데드락에 빠졌는지 어떻게 탐지하고 복구하나요?",
+          "자바의 `volatile` 키워드만으로 `count++`의 동시성 문제가 해결되나요? (아니요. `volatile`은 메인 메모리 가시성과 명령어 재정렬 방지만 보장하며 `Load-Add-Store`의 원자성은 보장하지 못합니다.)",
       },
     ],
     examTraps: [
       {
-        trap: "`volatile` 키워드만 붙이면 `count++` 연산도 스레드 안전(Thread-Safe)해진다고 착각함",
-        reason:
-          "`volatile`은 메모리 가시성(Visibility)과 재배치 방지만 보장할 뿐, `읽기 → +1 → 쓰기` 세 단계로 나뉘는 복합 연산의 원자성(Atomicity)은 보장하지 못합니다.",
-        fix:
-          "복합 연산에는 반드시 `Atomic*`(CAS) 또는 `Mutex/synchronized`를 사용해야 합니다.",
+        trap: "Lock-Free / CAS는 기다림(Wait)이 없으니 CPU를 전혀 쓰지 않는다고 여기는 경우",
+        reason: "CAS는 스레드를 재우지 않고 재시도 루프를 도므로 경합이 높으면 CPU 코어를 100% 태웁니다.",
+        fix: "고경합 구간은 백오프(Backoff)를 주거나 Blocking Mutex, 또는 아예 경합 없는 파티셔닝/큐 직렬화로 바꿉니다.",
       },
       {
-        trap: "데드락 4조건 중 하나만 깨면 되므로 상호 배제(Mutual Exclusion)를 제거하면 된다고 대답함",
-        reason:
-          "쓰기 락이나 프린터·계좌 잔액 같은 비공유 자원은 본질적으로 상호 배제가 필수이므로 상호 배제를 없애는 것은 비현실적입니다.",
-        fix:
-          "실무에서 가장 현실적으로 깨는 조건은 **순환 대기(락 획득 순서 고정)**와 **점유 대기(`tryLock`으로 실패 시 기존 락 반납)**입니다.",
+        trap: "데드락 회피를 위해 타임아웃만 걸고 고정 간격으로 재시도하는 경우",
+        reason: "두 스레드가 동시에 포기하고 같은 시간 뒤에 재시도하면 계속 부딪혀 아무 작업도 못 끝내는 **Livelock**에 빠집니다.",
+        fix: "재시도 대기 시간에 무작위 **Jitter**를 섞거나 자원 키 오름차순으로 순환 대기 자체를 없앱니다.",
       },
-    ],
-    studyChecklist: [
-      "Mutex, Semaphore, Spinlock, Read-Write Lock의 대기 방식과 소유권 차이를 설명할 수 있다.",
-      "CAS의 동작 원리, 고경합 시 한계, ABA 문제와 Stamp 기반 해결책을 말할 수 있다.",
-      "코프만 데드락 4조건을 나열하고 실무 코드에서 순환 대기를 끊는 패턴을 적용할 수 있다.",
     ],
     officialDocs: [
       {

@@ -1,190 +1,156 @@
-import type { StudyTopicDetail } from "@/content/study-hub/types";
+import type { CsTopicDetail } from "@/content/cs-architecture/types";
 
-export const STAGE3_CS_TOPICS: StudyTopicDetail[] = [
+export const STAGE3_CS_TOPICS: CsTopicDetail[] = [
   {
     slug: "db-btree-index-execution-plan",
     stageId: "stage3-database",
+    code: "CS-08",
     title: "B+Tree 인덱스의 물리 구조, 커버링 인덱스와 실행 계획(EXPLAIN)",
     subtitle:
-      "디스크 페이지(16KB)·클러스터드 vs 세컨더리 인덱스·인덱스 컨디션 푸시다운(ICP)과 쿼리 옵티마이저 해석",
+      "16KB 페이지 기반 B+Tree와 클러스터드·세컨더리 인덱스, Covering Index 패스트트랙, EXPLAIN type과 복합 인덱스 카디널리티 설계",
     updatedAt: "2026-12-28",
-    estimatedMinutes: 45,
-    summaryPoints: [
+    estimatedMinutes: 20,
+    keyTerms: [
       {
-        label: "B+Tree의 높은 팬아웃과 범위 스캔",
-        text: "InnoDB의 B+Tree는 루트/브랜치 노드에 키와 포인터만 저장해 **높이를 3~4단계로 낮게(수천만 건 수용)** 유지하고, 실제 데이터(또는 PK)를 **이중 연결 리스트로 이어진 리프 페이지(16KB)**에 정렬 보관해 동등·범위 조회를 모두 가속합니다.",
+        term: "B+Tree & Clustered Index",
+        shortDef:
+          "내부 노드에는 키와 페이지 포인터만 두어 높이를 3~4단계로 낮추고, 리프 페이지(16KB)에 PK 순 실제 행 데이터를 정렬 저장(InnoDB Clustered)하는 구조입니다.",
       },
       {
-        label: "클러스터드 인덱스 vs 세컨더리 인덱스",
-        text: "InnoDB 테이블 자체가 PK 순 정렬 B+Tree인 **클러스터드 인덱스**이며, 세컨더리 인덱스는 리프에 물리 주소 대신 **PK 값**을 저장하므로 커버링 인덱스가 아니면 추가 PK B+Tree 탐색(**Double Lookup**)이 발생합니다.",
+        term: "Double Lookup (Book Lookup)",
+        shortDef:
+          "세컨더리 인덱스 리프에는 물리 주소 대신 PK가 들어있어, 인덱스에 없는 컬럼을 `SELECT`할 때 PK B+Tree를 한 번 더 탐색하는 랜덤 I/O입니다.",
       },
       {
-        label: "커버링 인덱스와 `EXPLAIN` 최적화",
-        text: "쿼리에 필요한 컬럼을 모두 인덱스에 포함해 데이터 페이지 접근을 생략하는 **커버링 인덱스(`Using index`)**와, `EXPLAIN`의 `type`(`const`→`ref`→`range`→`ALL`)·`rows`·`Extra` 해석이 튜닝의 핵심입니다.",
+        term: "Covering Index (`Using index`)",
+        shortDef:
+          "쿼리의 `SELECT`·`WHERE`·`ORDER BY` 컬럼을 모두 인덱스에 포함시켜 클러스터드 테이블 페이지 접근을 생략하는 패스트트랙 기법입니다.",
+      },
+      {
+        term: "EXPLAIN `type` & Cardinality",
+        shortDef:
+          "옵티마이저 접근 효율(`const`·`ref`·`range` vs `index`·`ALL`)과 인덱스 값의 고유도(**카디널리티**)를 뜻하며 복합 인덱스 순서 설계의 기준입니다.",
       },
     ],
-    deepDiveConcepts: [
+    storyBridge: {
+      fromPrev:
+        "CS-07까지 논블로킹 I/O로 수만 개 요청을 애플리케이션에 실어 나르는 구조를 살펴봤습니다. 이제 요청이 DB에 닿아 수천만 건 테이블에서 원하는 행을 찾아야 합니다. CS-01에서 다룬 RAM과 디스크(SSD) 사이의 수만 배 격차를 DB가 B+Tree 페이지 구조와 커버링 인덱스로 어떻게 극복하는지 봅니다.",
+      toNext:
+        "B+Tree와 커버링 인덱스로 디스크 읽기 경로를 최적화했습니다. 하지만 운영 DB에는 수많은 트랜잭션이 동시에 읽기와 쓰기를 섞어 실행하므로, 빠른 조회만큼이나 데이터 정합성과 스냅샷 격리가 중요합니다. 다음 편(CS-09)에서는 ACID 격리 수준과 Undo Log 기반 MVCC 비잠금 읽기를 살펴봅니다.",
+    },
+    coreAxiom:
+      "DB 인덱싱의 본질은 트리 높이를 3~4단계(Buffer Pool 상주)로 눌러 디스크 랜덤 I/O를 줄이고, 가능한 한 세컨더리 인덱스 리프 안에서 쿼리를 완결(Covering)짓는 것입니다.",
+    metaphor:
+      "클러스터드 인덱스는 가나다순으로 책 자체를 꽂아둔 서가이고, 세컨더리 인덱스는 저자명 색인 카드(책 위치 대신 'ISBN=PK'만 적힘)입니다. 카드에 적힌 제목·출판사만 보고 바로 돌아오는 것이 **Covering Index**이고, 매번 본문 내용을 보려고 서가로 걸어가는 것이 **Double Lookup**입니다.",
+    sections: [
       {
-        id: "bplustree-clustered-secondary",
-        term: "B+Tree 물리 구조와 Clustered vs Secondary Index",
-        englishTerm: "B+Tree Page Layout & Clustered Index",
-        oneLineDef:
-          "디스크 블록(Page) 단위 I/O를 최소화하기 위해 분기 계수를 극대화하고 리프 노드에만 데이터(또는 PK)를 순차 연결한 균형 탐색 트리입니다.",
-        whyItExists:
-          "이진 탐색 트리(BST)나 AVL/Red-Black 트리는 노드당 분기가 2개뿐이라 수천만 건만 쌓여도 트리 높이가 25를 넘어 수십 번의 랜덤 디스크 I/O를 일으킵니다.",
-        howItWorks: [
-          "**B-Tree vs B+Tree**: B-Tree는 내부 노드에도 데이터를 담아 페이지당 키 수가 줄고 트리가 깊어집니다. B+Tree는 내부 노드에 `(Key, Child Page Pointer)`만 두고 리프 노드끼리 `Prev/Next` 포인터로 연결해 **범위(`BETWEEN`, `>`, `ORDER BY`) 스캔** 시 상단 노드를 다시 타지 않습니다.",
-          "**InnoDB 16KB 페이지와 높이**: 16KB 페이지에 `BIGINT` 키(8B)+포인터(6B) 기준으로 약 1,000개 이상 분기가 가능합니다. 덕분에 높이 3~4레벨만으로 수억 건을 3~4번 페이지 접근(루트·브랜치는 Buffer Pool 상주)으로 찾습니다.",
-          "**클러스터드 인덱스(PK)**: 실제 행 데이터 전체가 PK 순서대로 리프 페이지에 저장됩니다. 순차 PK(`AUTO_INCREMENT`)는 마지막 페이지에 추가되지만, 무작위 UUIDv4는 리프 중간 삽입과 **Page Split**·버퍼 풀 단편화를 일으킵니다.",
-          "**세컨더리 인덱스의 Double Lookup**: 보조 인덱스 리프에는 물리 오프셋 대신 PK가 저장됩니다(PK 변경이나 페이지 분할 시 모든 보조 인덱스를 고치지 않기 위한 구조). 따라서 `SELECT *`를 실행하면 보조 인덱스 탐색 후 PK 트리를 한 번 더 타는 랜덤 I/O가 발생합니다.",
+        id: "btree-clustered-covering",
+        title: "B+Tree 물리 구조와 Covering Index 패스트트랙",
+        takeaway:
+          "세컨더리 인덱스는 리프에 PK를 저장하므로 크기가 작은 순차 PK(`AUTO_INCREMENT`·UUIDv7)를 쓰고, 핫 쿼리는 커버링 인덱스로 Double Lookup을 생략합니다.",
+        steps: [
+          "InnoDB는 **16KB 페이지** 단위로 B+Tree를 구성합니다. 내부 노드에는 키와 자식 페이지 포인터만 담아 분기 수(Fan-out)가 수백~천 개에 달하므로 수천만 건도 트리 높이 3~4번(루트·브랜치는 Buffer Pool 상주) 만에 리프에 닿습니다.",
+          "리프 페이지들은 양방향 연결 리스트(`Prev/Next`)로 이어져 있어 범위 조건(`BETWEEN`, `>`, `ORDER BY`) 시 상위 노드를 다시 타지 않고 리프만 순차 스캔합니다.",
+          "InnoDB 테이블 자체는 PK 순으로 정렬된 **클러스터드 인덱스**이며, 세컨더리 인덱스 리프에는 물리 주소 대신 **PK 값**이 들어갑니다. 무작위 UUIDv4를 PK로 쓰면 리프 중간 삽입으로 **Page Split**과 단편화가 생기고, 모든 세컨더리 인덱스 크기도 커집니다.",
+          "반대로 쿼리에 필요한 모든 컬럼이 세컨더리 인덱스에 들어 있으면 PK B+Tree 탐색(Double Lookup)을 아예 건너뛰는 **Covering Index(`Using index`)** 패스트트랙을 탑니다. 대용량 `OFFSET` 페이징도 커버링 인덱스로 PK만 먼저 뽑은 뒤 `JOIN`하는 Deferred Join으로 수십 배 빨라집니다.",
+        ],
+        contrast: {
+          problemTitle: "Double Lookup + 무작위 UUIDv4 PK + Deep Offset",
+          problemDetail:
+            "`SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 20 OFFSET 100000`은 10만 건 이상 세컨더리 인덱스를 읽고 매번 PK 룩업 랜덤 I/O를 일으킵니다.",
+          solutionTitle: "Deferred Join + Covering Index + 순차 PK(UUIDv7/TSID)",
+          solutionDetail:
+            "서브쿼리에서 `(user_id, created_at, id)` 커버링 인덱스로 대상 PK 20개만 `Using index`로 추린 뒤 본 테이블과 `JOIN`해 랜덤 I/O를 10만 회에서 20회로 줄입니다.",
+        },
+        realWorldBridge:
+          "실무에서 `SELECT *`를 지양하고 목록 API에 필요한 3~4개 컬럼만 조회하거나, `(tenant_id, status, created_at)` 복합 인덱스에 커버링이 되도록 설계하면 Buffer Pool 오염과 디스크 IOPS가 급감합니다.",
+      },
+      {
+        id: "explain-composite-cardinality",
+        title: "`EXPLAIN` 실행 계획 진단과 복합 인덱스 카디널리티 순서",
+        takeaway:
+          "복합 인덱스는 선두(Leftmost Prefix) 규칙과 동등(`=`) 선행·범위(`>`, `BETWEEN`) 후행 원칙을 따르며, `EXPLAIN`에서 `const/ref`와 `index/ALL`을 구분해 튜닝합니다.",
+        steps: [
+          "복합 인덱스 `(A, B, C)`는 `A`로 먼저 정렬되고, 같은 `A` 안에서 `B`로, 그 안에서 `C`로 정렬됩니다. 따라서 선두 컬럼 `A` 조건이 빠지거나 `LIKE '%keyword'`, 컬럼 가공(`DATE(created_at) = ...`)이 들어가면 B+Tree 탐색을 타지 못합니다.",
+          "일반적으로 **동등(`=`) 비교 컬럼이 범위(`>`, `<`, `BETWEEN`) 컬럼보다 앞에** 와야 뒤 컬럼의 정렬까지 필터링에 활용할 수 있습니다. 같은 동등 조건끼리는 보통 선택도(카디널리티)가 높은 컬럼을 앞에 두지만, 비즈니스 쿼리 패턴(`WHERE status = 'PENDING' AND user_id = ?` 중 `user_id` 단독 조회 빈도 등)을 우선 고려합니다.",
+          "`EXPLAIN` 출력에서 **`type`**은 스캔 방식을 보여줍니다. PK/Unique 단건(`const`), 비고유 동등(`ref`), 범위(`range`)는 정상 인덱스 탐색이지만, **`index`**(인덱스 전체 풀스캔)와 **`ALL`**(테이블 풀스캔)은 데이터 증가 시 장애 직결 신호입니다.",
+          "`Extra`에 `Using index condition`(ICP: 스토리지 엔진 단 인덱스 선필터링)이 뜨면 양호하지만, `Using filesort`나 `Using temporary`가 대용량 결과에 붙으면 인덱스 정렬 순서가 쿼리의 `ORDER BY`·`GROUP BY`와 어긋났다는 뜻입니다.",
         ],
         comparison: {
-          title: "클러스터드 인덱스 vs 세컨더리 인덱스 vs 해시 인덱스",
-          headers: ["인덱스 유형", "리프 저장 내용 및 구조", "강점 및 주의사항"],
+          title: "`EXPLAIN type` 주요 접근 방식과 튜닝 판단",
+          headers: ["`EXPLAIN type`", "내부 동작 의미", "운영 허용 여부 및 조치"],
           rows: [
-            ["클러스터드 (InnoDB PK)", "PK 정렬 B+Tree 리프에 전체 Row 데이터 저장", "PK 범위/단건 조회 최강; 무작위 PK 시 Page Split 발생"],
-            ["세컨더리 (보조 인덱스)", "인덱스 컬럼 + PK 값 저장 (테이블당 복수 가능)", "Double Lookup 발생; PK 크기가 작을수록 유리"],
-            ["해시 인덱스 (Adaptive/Hash)", "해시 버킷 매핑 O(1)", "동등(`=`) 비교만 가능; 범위/정렬(`ORDER BY`) 불가"],
+            ["`const` / `eq_ref`", "PK 또는 Unique 키로 1건 즉시 도달 (조인 시 `eq_ref`)", "최상 성능; 변경 불필요"],
+            ["`ref` / `range`", "보조 인덱스 동등 매칭(`ref`) 또는 리프 범위 순회(`range`)", "양호; `rows` 예측치가 전체의 20% 이상이면 커버링·파티셔닝 검토"],
+            ["`index` / `ALL`", "인덱스 트리 전체 스캔(`index`) 또는 테이블 풀스캔(`ALL`)", "소규모 코드 테이블 외 운영 장애 원인; 복합 인덱스 재설계 필수"],
           ],
         },
-        mentalModel:
-          "클러스터드 인덱스는 가나다순으로 책 자체를 꽂아둔 서가이고, 세컨더리 인덱스는 저자명 색인표(책 위치 대신 'ISBN=PK'만 적혀 있어 다시 서가를 찾아야 함)입니다.",
-      },
-      {
-        id: "covering-icp-explain",
-        term: "커버링 인덱스, ICP와 `EXPLAIN` 실행 계획",
-        englishTerm: "Covering Index, Index Condition Pushdown & Execution Plan",
-        oneLineDef:
-          "인덱스만으로 쿼리를 완결하거나 스토리지 엔진 단에서 선필터링해 랜덤 I/O를 줄이고, 옵티마이저가 고른 접근 경로(`EXPLAIN`)를 검증하는 기법입니다.",
-        whyItExists:
-          "인덱스를 탔더라도 결과 건수가 테이블의 20~25%를 넘거나 랜덤 테이블 룩업(Double Lookup)이 과도하면 오히려 순차 디스크 스캔(Full Table Scan)보다 느려집니다.",
-        howItWorks: [
-          "**복합 인덱스 선두 컬럼 원칙(Leftmost Prefix)**: `(a, b, c)` 인덱스는 `a`, `(a, b)`, `(a, b, c)` 조건은 탈 수 있지만 선두 `a` 없이 `b=?`만 주면 정렬이 깨져 인덱스 레인지 스캔이 불가합니다. 선두가 범위 조건(`a > 10`)이면 뒤의 `b = 5`도 스캔 범위를 좁히는 데 쓰이지 못합니다.",
-          "**Index Condition Pushdown (ICP)**: `(a, b)` 인덱스에서 `WHERE a = 1 AND b LIKE '%foo%'`일 때, 예전엔 `a=1`인 행을 모두 테이블에서 꺼내 서버 엔진이 `b`를 걸렀습니다. ICP는 스토리지 엔진이 인덱스 리프에 있는 `b` 값으로 먼저 걸러낸 뒤 통과한 행만 PK 룩업합니다.",
-          "**커버링 인덱스 (`Using index`)**: `SELECT`·`WHERE`·`ORDER BY`에 쓰인 모든 컬럼이 인덱스에 포함되면 클러스터드 인덱스(테이블)를 아예 읽지 않습니다. 대용량 페이징(`OFFSET` 우회)에서 성능이 수십 배 좋아집니다.",
-          "**`EXPLAIN` 핵심 해석**: `type`(접근 방식), `key`(실제 선택 인덱스), `rows`(예상 검사 행 수), `filtered`, `Extra`(`Using filesort`, `Using temporary`, `Using index`)를 보고 옵티마이저 오판을 잡습니다.",
-        ],
-        keyFieldsOrFlags: [
-          {
-            name: "type: const / ref / range / index / ALL",
-            role: "PK 단건(`const`) → 비고유 동등(`ref`) → 범위(`range`) → 인덱스 풀스캔(`index`) → 테이블 풀스캔(`ALL`)",
-          },
-          {
-            name: "Extra: Using index",
-            role: "커버링 인덱스가 작동해 데이터 페이지(클러스터드) 접근을 생략했음을 의미",
-          },
-          {
-            name: "Extra: Using filesort / Using temporary",
-            role: "인덱스 정렬을 못 타 메모리/디스크에서 추가 정렬하거나 임시 테이블을 생성함 (튜닝 신호)",
-          },
-        ],
-        mentalModel:
-          "도서관 색인 카드(인덱스)만 보고 책 제목·출판연도(커버링 인덱스)를 다 적어서 나오는 것과, 매번 서가까지 걸어가 두꺼운 책 본문을 펼치는 것(Double Lookup)의 차이입니다.",
-      },
-    ],
-    architectureSteps: [
-      {
-        step: "01",
-        title: "SQL 파싱 및 옵티마이저 비용 산정",
-        detail:
-          "쿼리 트리를 정규화한 뒤 테이블 통계 정보와 히스토그램을 기반으로 인덱스 스캔 vs Full Table Scan 비용을 계산해 실행 계획을 수립합니다.",
-        tag: "Optimizer",
-      },
-      {
-        step: "02",
-        title: "세컨더리 B+Tree 루트→리프 탐색",
-        detail:
-          "버퍼 풀에 적재된 루트/브랜치 페이지를 이진 탐색으로 내려가 조건 시작점이 있는 리프 페이지에 도달합니다.",
-        tag: "B+Tree Seek",
-      },
-      {
-        step: "03",
-        title: "리프 링크 순회 및 ICP / 커버링 판별",
-        detail:
-          "리프 페이지의 `Next` 포인터를 따라 범위 스캔을 수행하며, ICP로 인덱스 내 조건을 거르고 커버링 인덱스가 아니면 PK를 추출합니다.",
-        tag: "Scan / ICP",
-      },
-      {
-        step: "04",
-        title: "클러스터드 인덱스 PK 룩업 및 정렬",
-        detail:
-          "추출된 PK로 클러스터드 B+Tree를 탐색해 나머지 컬럼을 읽으며, 인덱스 순서와 다르면 `filesort` 후 결과를 반환합니다.",
-        tag: "Double Lookup",
+        realWorldBridge:
+          "MySQL 옵티마이저가 통계 정보 왜곡으로 잘못된 인덱스를 타거나 인덱스 스캔 대상이 20~25%를 넘어 스스로 `ALL`을 선택할 때는, `ANALYZE TABLE` 통계 갱신이나 `EXPLAIN ANALYZE`로 실제 실행 시간과 예측 `rows` 차이를 대조합니다.",
       },
     ],
     architectureMermaid: `flowchart LR
-  SQL["SQL Query"] --> Opt["Optimizer (Stats & Cost)"]
-  Opt -->|"Secondary Index"| Sec["B+Tree Root -> Branch -> Leaf"]
-  Sec -->|"Covering Index (Using index)"| Result["Return Rows Directly"]
-  Sec -->|"Need Extra Columns"| ICP["ICP Filter on Index Leaf"]
-  ICP -->|"Extract PK"| Clus["Clustered Index (PK B+Tree)"]
-  Clus --> Result`,
+  Query["SQL Query"] --> Explain{"EXPLAIN Plan"}
+  Explain -->|"const / ref / range"| Sec["Secondary B+Tree (16KB Pages)"]
+  Explain -->|"index / ALL (Slow)"| Full["Full Scan Bottleneck"]
+  Sec --> Cover{"All Columns in Index?"}
+  Cover -->|"Yes (Using index)"| Fast["Covering Index Fast Path"]
+  Cover -->|"No"| Clus["Clustered PK B+Tree (Double Lookup)"]`,
     diagramCaption:
-      "옵티마이저 계획 선택 후 세컨더리 B+Tree에서 커버링 인덱스 직행 vs ICP 및 클러스터드 PK 2차 탐색 경로",
+      "실행 계획이 const/ref/range를 타더라도 커버링 인덱스가 아니면 세컨더리 리프의 PK를 꺼내 클러스터드 B+Tree를 한 번 더 탐색합니다.",
     decisionMatrix: [
       {
-        scenario: "복합 인덱스 `(status, created_at)` vs `(created_at, status)` 컬럼 순서 결정",
-        choice: "동등(`=`) 조건 컬럼(`status`)을 앞에, 범위(`>`/`BETWEEN`)·정렬 컬럼(`created_at`)을 뒤에 배치",
-        why: "동등 조건이 앞설 때 `status='PAID'` 구간 내에서 `created_at`이 완벽히 정렬되어 범위 스캔과 `ORDER BY` 정렬 생략이 가능하기 때문입니다.",
-        pitfall: "카디널리티만 보고 `created_at`을 앞에 두면 `created_at` 범위 조건 뒤의 `status` 조건은 스캔 범위를 좁히는 데 쓰이지 못합니다.",
+        scenario: "복합 인덱스 컬럼 순서 결정 (`WHERE a = ? AND b > ? AND c = ?`)",
+        choice: "`(a, c, b)` — 동등(`=`) 컬럼 선행, 범위(`>`) 컬럼 후행",
+        why: "범위 조건 `b > ?` 뒤에 놓인 컬럼은 정렬이 연속되지 않아 인덱스 필터 범위 축소에 쓰이지 못합니다.",
+        pitfall: "단독으로 `b`만 조회하는 쿼리가 압도적으로 많다면 별도 인덱스를 두거나 쿼리 패턴 비중을 먼저 따져야 합니다.",
       },
       {
-        scenario: "게시판/피드 깊은 페이지 조회 (`OFFSET 500000 LIMIT 20`) 극심한 지연",
-        choice: "No-Offset(커서 기반 Keyset Pagination) 또는 커버링 인덱스로 PK 20건 먼저 추출 후 조인",
-        why: "일반 `OFFSET`은 50만 건의 클러스터드 랜덤 룩업을 모두 수행하고 버리기 때문입니다.",
-        pitfall: "실시간 정렬 키가 중복(예: 동일 `created_at`)될 수 있다면 `(created_at, id)` 복합 커서를 써야 페이지 경계 누락이 없습니다.",
+        scenario: "PK 타입 선택 (분산 환경 다중 서버 INSERT)",
+        choice: "시간 순 정렬 가능한 64비트 TSID/Snowflake 또는 UUIDv7",
+        why: "무작위 UUIDv4 대비 B+Tree 마지막 리프에 순차 추가되어 Page Split과 Buffer Pool 단편화를 막습니다.",
+        pitfall: "`CHAR(36)` 문자열 UUID는 36바이트로 커서 모든 세컨더리 인덱스 크기와 메모리 점유율을 부풀립니다(`BINARY(16)` 권장).",
       },
       {
-        scenario: "분산 환경에서 PK 타입 선택 (`AUTO_INCREMENT` vs `UUIDv4` vs `UUIDv7`/ULID)",
-        choice: "클라이언트/분산 채번 필요 시 시간 순 정렬이 보장되는 `UUIDv7` 또는 ULID",
-        why: "무작위 `UUIDv4`는 B+Tree 랜덤 위치 삽입으로 Page Split·버퍼 풀 스래싱을 유발하고 보조 인덱스 크기(16B vs 8B)도 키우기 때문입니다.",
-        pitfall: "쓰기 부하가 높은 마스터 DB에서 `UUIDv4`를 그대로 PK로 쓰면 데이터 증가에 따라 INSERT TPS가 계단식으로 추락합니다.",
+        scenario: "대용량 목록 조회 (`OFFSET` 페이지네이션 지연)",
+        choice: "No-Offset(커서 기반 `WHERE id < ? LIMIT 20`) 또는 Deferred Join",
+        why: "건너뛸 수만 건의 행을 읽고 버리는 비용을 없애 1페이지와 10,000페이지 응답 속도를 동일하게 유지합니다.",
+        pitfall: "임의의 N페이지 점프가 꼭 필요한 관리자 UI라면 커버링 인덱스 Deferred Join을 씁니다.",
       },
     ],
     interviewQAs: [
       {
-        id: "qa-index-not-used",
+        id: "qa-cs08-covering-double",
         question:
-          "인덱스를 걸어두었는데도 옵티마이저가 인덱스를 타지 않고 `Full Table Scan`을 선택하는 대표적인 경우는 무엇이며 왜 그런 선택을 하나요?",
-        intent:
-          "인덱스 무효화 패턴(좌변 가공, 부정형, 선두 와일드카드, 암묵적 형변환)과 비용 기반 옵티마이저(CBO)의 랜덤 vs 순차 I/O 손익분기점을 아는지 평가합니다.",
+          "InnoDB 세컨더리 인덱스가 리프에 물리 주소 대신 PK를 저장하는 이유와 그로 인한 트레이드오프는 무엇인가요?",
+        intent: "클러스터드 인덱스 구조, Page Split 시 갱신 비용, Double Lookup 이해 검증",
         modelAnswer:
-          "크게 두 가지 경우로 나뉩니다. 먼저 인덱스 키의 정렬 순서를 활용할 수 없는 조건일 때입니다. `WHERE YEAR(created_at) = 2026`처럼 인덱스 컬럼을 함수나 연산으로 가공하거나, `LIKE '%keyword'`, 암묵적 형변환(문자열 컬럼에 숫자 비교), 복합 인덱스 선두 컬럼 누락이 여기에 해당합니다. 다음으로 조건에 맞는 예상 행 수가 테이블 전체의 약 20~25%를 넘는다고 통계가 판단할 때입니다. 세컨더리 인덱스를 경유한 대량 랜덤 I/O(Double Lookup)보다 디스크를 한 번에 순차로 읽는 Full Table Scan 비용이 더 낮다고 CBO가 계산하기 때문입니다.",
+          "InnoDB는 테이블 행 자체가 PK 순 클러스터드 B+Tree에 저장되므로, 행 삽입·갱신으로 **Page Split**이 일어나면 행의 물리적 위치가 바뀝니다. 만약 세컨더리 인덱스가 물리 오프셋을 가리켰다면 페이지 분할 때마다 테이블의 모든 세컨더리 인덱스를 함께 고쳐야 합니다. 대신 논리적 불변 값인 **PK**를 저장해 쓰기 유지보수 비용을 줄인 것입니다. 트레이드오프로, 세컨더리 인덱스에 없는 컬럼을 조회할 때는 PK 트리를 한 번 더 타는 **Double Lookup**이 발생하므로 커버링 인덱스로 우회하거나 PK 크기를 작게 유지해야 합니다.",
         followUp:
-          "MySQL 8.0에서 함수 기반 인덱스(Functional Index)나 Generated Column을 쓰면 좌변 가공 문제를 어떻게 해결할 수 있나요?",
+          "그럼 무조건 모든 조회 컬럼을 인덱스에 넣어 커버링 인덱스로 만들면 좋은가요? (아니요. 인덱스 크기가 커져 Buffer Pool 적재 효율이 떨어지고 `INSERT`/`UPDATE`/`DELETE` 때마다 모든 인덱스 B+Tree를 수정해야 하는 쓰기 증폭(Write Amplification)이 커집니다.)",
       },
       {
-        id: "qa-clustered-pk-uuid",
+        id: "qa-cs08-cardinality-range",
         question:
-          "InnoDB에서 PK 크기가 작고 순차 증가해야 하는 이유를 세컨더리 인덱스 구조 및 B+Tree 동작과 연관 지어 설명해 주세요.",
-        intent:
-          "세컨더리 인덱스가 PK를 포인터로 저장하는 구조와 Page Split/버퍼 풀 효율을 입체적으로 이해하고 있는지 검증합니다.",
+          "`WHERE status = 'DONE' AND created_at >= '2026-01-01' AND user_id = 42` 쿼리에 `(status, created_at, user_id)`와 `(user_id, status, created_at)` 중 어느 인덱스가 유리한가요?",
+        intent: "동등/범위 조건 배치 원칙과 카디널리티 판단력 확인",
         modelAnswer:
-          "InnoDB에서는 모든 세컨더리 인덱스의 리프 노드가 실제 행 위치 대신 **PK 값**을 저장합니다. 따라서 PK 크기가 크면(예: 36바이트 문자열 UUID) 테이블에 보조 인덱스가 5개 있을 때 모든 보조 인덱스의 리프 페이지가 비대해져 16KB 페이지당 저장 건수가 줄고 트리가 깊어지며 버퍼 풀 적중률이 떨어집니다. 또한 B+Tree는 PK 순으로 물리 정렬되므로 순차 증가하지 않는 무작위 PK를 삽입하면 꽉 찬 중간 리프 페이지를 쪼개는 **Page Split**과 디스크 단편화가 빈번해져 쓰기 성능이 크게 저하됩니다.",
+          "`(user_id, status, created_at)` 또는 `(status, user_id, created_at)`이 훨씬 유리합니다. 동등(`=`) 조건인 `user_id`와 `status`가 먼저 오면 두 컬럼을 모두 인덱스 레인지 스캔 시작점 좁히기에 쓴 뒤 `created_at` 범위까지 연속 스캔할 수 있습니다. 반면 `created_at` 범위 조건이 가운데 들어가면 뒤의 `user_id = 42`는 스캔 범위를 좁히는 데 쓰이지 못하고(ICP 필터링만 가능) 지정된 날짜 구간의 모든 유저 레코드를 훑게 됩니다. 또한 `user_id`가 선두면 `WHERE user_id = 42` 단독 조회에서도 재사용할 수 있습니다.",
         followUp:
-          "그럼에도 글로벌 분산 환경에서 애플리케이션 단의 고유 ID 채번이 필요하다면 어떤 대안을 쓰시겠습니까?",
+          "만약 `status`의 종류가 `PENDING`, `DONE` 2개뿐인데도 `status`에 단독 인덱스를 걸면 어떻게 되나요? (카디널리티가 너무 낮아 절반 가까이 읽어야 하므로 옵티마이저가 인덱스를 무시하고 Full Table Scan(`ALL`)을 선택할 가능성이 큽니다.)",
       },
     ],
     examTraps: [
       {
-        trap: "카디널리티(선택도)가 낮아도 무조건 인덱스를 많이 걸수록 조회 성능이 좋아진다고 생각함",
-        reason:
-          "성별 같은 저카디널리티 컬럼 인덱스는 필터링 효과가 거의 없고, `INSERT/UPDATE/DELETE` 시 모든 인덱스의 B+Tree를 동기 갱신해야 하므로 쓰기 부하와 Redo/Undo 로그, Change Buffer 부담이 급증합니다.",
-        fix:
-          "인덱스는 카디널리티와 쿼리 패턴을 보고 최소한으로 유지하되, 저카디널리티 컬럼은 단독이 아니라 복합 인덱스의 후위나 조건부 인덱스 활용을 검토하세요.",
+        trap: "인덱스를 걸었는데도 `WHERE YEAR(created_at) = 2026` 또는 암묵적 형변환(`varchar_col = 123`)을 쓰는 경우",
+        reason: "인덱스 컬럼을 함수나 연산으로 감싸면 정렬된 B+Tree 원본 키와 달라져 인덱스를 아예 못 타고 `ALL`·`index` 풀스캔이 납니다.",
+        fix: "`created_at >= '2026-01-01' AND created_at < '2027-01-01'`처럼 우변 상수 쪽을 가공하고 컬럼 타입을 정확히 맞춥니다.",
       },
       {
-        trap: "`EXPLAIN`에서 `type: index`가 나오면 인덱스 스캔으로 매우 빠른 쿼리라고 안심함",
-        reason:
-          "`type: index`는 `Index Range Scan`이 아니라 **인덱스 전체를 처음부터 끝까지 훑는 Index Full Scan**입니다(테이블 전체보다는 크기가 작아 빠를 수 있으나 여전히 O(N)).",
-        fix:
-          "`const`, `eq_ref`, `ref`, `range` 수준인지 반드시 확인하고, `Extra`에 `Using index` 없이 `index` 타입이 뜨면 인덱스 순서나 조건을 재설계해야 합니다.",
+        trap: "`EXPLAIN`에서 `type: index`가 나왔으니 인덱스를 잘 탔다고 안심하는 경우",
+        reason: "`type: index`는 레인지 스캔(`range`)이 아니라 **인덱스 B+Tree 리프 전체를 처음부터 끝까지 다 읽는 Index Full Scan**입니다.",
+        fix: "커버링 인덱스로 테이블 풀스캔(`ALL`)보다는 낫지만 대용량 테이블에서는 여전히 느리므로 `ref`/`range`가 되도록 선두 조건을 맞춰야 합니다.",
       },
-    ],
-    studyChecklist: [
-      "B-Tree와 B+Tree의 구조적 차이와 리프 연결 리스트가 범위 검색에 유리한 이유를 설명할 수 있다.",
-      "클러스터드 인덱스와 세컨더리 인덱스의 Double Lookup, 커버링 인덱스, ICP 동작을 말할 수 있다.",
-      "복합 인덱스 선두 컬럼 규칙과 `EXPLAIN`의 주요 필드(`type`, `rows`, `Extra`)를 해석할 수 있다.",
     ],
     officialDocs: [
       {
@@ -200,188 +166,155 @@ export const STAGE3_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "db-acid-transaction-isolation-mvcc",
     stageId: "stage3-database",
+    code: "CS-09",
     title: "ACID 트랜잭션, 격리 수준 4단계와 MVCC(Undo Log) 내부 동작",
     subtitle:
-      "WAL(Redo/Undo)·fsync 영속성, Dirty/Non-Repeatable/Phantom Read와 Snapshot Isolation(Read View)",
+      "WAL 기반 Redo/Undo Log, Dirty·Non-Repeatable·Phantom Read 이상 현상, 그리고 Undo Log 버전 체인으로 잠금 없이 읽는 MVCC",
     updatedAt: "2026-12-28",
-    estimatedMinutes: 45,
-    summaryPoints: [
+    estimatedMinutes: 20,
+    keyTerms: [
       {
-        label: "WAL 기반 원자성(Undo)과 영속성(Redo)",
-        text: "수정된 데이터 페이지를 매 커밋마다 디스크 랜덤 위치에 쓰지 않고, 순차 쓰기인 **Redo Log**로 Durability(Crash Recovery)를, 이전 버전 기록인 **Undo Log**로 Atomicity(롤백)와 MVCC를 보장합니다.",
+        term: "Redo Log (WAL) vs Undo Log",
+        shortDef:
+          "장애 복구 시 커밋된 변경을 재실행해 영속성(D)을 보장하는 **Redo Log**와, 롤백 및 MVCC 과거 스냅샷 복원을 위한 **Undo Log**입니다.",
       },
       {
-        label: "격리 수준 4단계와 이상 현상",
-        text: "**Read Uncommitted → Read Committed → Repeatable Read → Serializable**로 갈수록 Dirty Read, Non-Repeatable Read, Phantom Read를 차례로 막지만 동시성은 낮아집니다(InnoDB RR은 Next-Key Lock·MVCC로 Phantom도 대부분 차단).",
+        term: "Isolation Anomalies",
+        shortDef:
+          "미커밋 읽기(**Dirty Read**), 같은 트랜잭션 내 재조회 불일치(**Non-Repeatable Read**), 조건 내 새 행 출현(**Phantom Read**) 3가지 이상 현상입니다.",
       },
       {
-        label: "MVCC: 락 없는 일관된 읽기(Consistent Read)",
-        text: "트랜잭션이 시작/질의 시점에 생성한 **Read View**(`m_ids`, `min_trx_id`, `max_trx_id`)를 각 행의 `DB_TRX_ID`·`DB_ROLL_PTR`과 대조해 Undo Log 체인을 거슬러 올라가므로 **읽기가 쓰기를 막지 않고 쓰기가 읽기를 막지 않습니다.**",
+        term: "MVCC (Multi-Version Concurrency Control)",
+        shortDef:
+          "행의 변경 이력을 Undo Log(또는 PostgreSQL 튜플 버전)로 유지해, 읽기 트랜잭션이 락을 걸거나 기다리지 않고 일관된 과거 시점 스냅샷을 읽게 하는 기법입니다.",
+      },
+      {
+        term: "Read View (Snapshot)",
+        shortDef:
+          "트랜잭션이 시작되거나 쿼리가 실행될 때 활성 트랜잭션 ID 목록을 찍어두어 각 행 버전의 가시성(보여줄지 여부)을 판별하는 기준표입니다.",
       },
     ],
-    deepDiveConcepts: [
+    storyBridge: {
+      fromPrev:
+        "CS-08에서 인덱스 탐색으로 원하는 데이터 페이지에 빠르게 접근하는 원리를 확인했습니다. 이제 여러 트랜잭션이 같은 행을 동시에 읽고 고칠 때, 서로의 락 대기 없이 일관된 스냅샷을 보여주는 MVCC와 격리 수준 4단계를 해부합니다.",
+      toNext:
+        "MVCC 덕분에 일반 `SELECT`는 잠금 없이 과거 스냅샷을 읽습니다. 하지만 재고 차감이나 좌석 예약처럼 '지금 최신 값을 읽고 바로 수정'해야 하는 쓰기 경합 구간에서는 결국 락을 잡아야 합니다. 다음 편(CS-10)에서는 InnoDB의 Record/Gap/Next-Key Lock과 낙관적·비관적 락, 데드락 대응을 다룹니다.",
+    },
+    coreAxiom:
+      "MVCC는 쓰기 작업이 만든 변경 이력을 Undo Log에 남겨둠으로써 '읽기는 쓰기를 막지 않고, 쓰기도 단순 읽기를 막지 않는' 비잠금 일관성 읽기를 구현합니다.",
+    metaphor:
+      "MVCC는 Git 브랜치 체크아웃과 같습니다. 내가 작업을 시작할 때 커밋 시점 태그(Read View)를 찍어두면, 다른 동료가 문서를 계속 수정해 새 커밋을 올려도 내 창에서는 내가 시작한 시점의 깨끗한 스냅샷을 락 없이 그대로 읽을 수 있습니다.",
+    sections: [
       {
-        id: "acid-wal-redo-undo",
-        term: "ACID 구현 원리: WAL, Redo Log & Undo Log",
-        englishTerm: "Write-Ahead Logging, Redo & Undo",
-        oneLineDef:
-          "버퍼 풀의 인메모리 데이터 페이지를 디스크에 반영하기 전에 로그를 먼저 순차 기록(WAL)해 장애 복구와 트랜잭션 롤백을 달성하는 스토리지 엔진 핵심입니다.",
-        whyItExists:
-          "랜덤 위치의 데이터 페이지(16KB)를 커밋마다 디스크에 플러시하면 성능이 붕괴합니다. 빠른 순차 I/O 로그에 먼저 영속화한 뒤 실제 페이지는 백그라운드로 비동기 반영해야 합니다.",
-        howItWorks: [
-          "**WAL (Write-Ahead Logging)**: 데이터 페이지가 디스크에 내려가기 전에 해당 변경의 **Redo Log**가 디스크(`fsync`)에 먼저 기록되어야 합니다.",
-          "**Redo Log (Durability)**: 물리 페이지의 변경 사항('페이지 X 오프셋 Y를 Z로 변경')을 순차 기록합니다. 전원 장애로 버퍼 풀의 Dirty Page가 날아가도 재기동 시 마지막 체크포인트부터 재실행(Roll-Forward)합니다.",
-          "**Undo Log (Atomicity & MVCC)**: 변경 전의 논리적 이전 값을 기록해 `ROLLBACK` 시 원상 복구하며, 다른 트랜잭션의 과거 스냅샷 읽기에도 쓰입니다.",
-          "**Doublewrite Buffer (InnoDB)**: OS(4KB)와 InnoDB(16KB) 페이지 크기 차이로 전원 차단 시 페이지 절반만 쓰이는 Torn Page를 막아야 합니다. 실제 테이블스페이스 기록 전 순차 버퍼에 한 번 더 복사해 복구 안전성을 확보합니다.",
-        ],
-        keyFieldsOrFlags: [
-          {
-            name: "innodb_flush_log_at_trx_commit = 1",
-            role: "매 `COMMIT`마다 Redo Log를 OS 버퍼 경유 디스크 `fsync`해 완전한 Durability 보장 (`2`는 OS 캐시만, `0`은 1초 주기)",
-          },
-          {
-            name: "sync_binlog = 1",
-            role: "복제와 시점 복구(PITR)를 위해 Binary Log도 커밋 시점에 디스크 동기화 (Two-Phase Commit과 연계)",
-          },
-          {
-            name: "Purge Thread",
-            role: "어떤 활성 트랜잭션의 Read View도 더 이상 참조하지 않는 오래된 Undo Log를 백그라운드에서 회수",
-          },
-        ],
-        mentalModel:
-          "노트(데이터 페이지)를 매번 찾아 고쳐 쓰지 않고, 작업 일지(Redo Log)에 순서대로 적어 금고(`fsync`)에 넣은 뒤 퇴근 전(Checkpoint)에 노트를 일괄 정리하고, 지우개 찌꺼기(Undo Log)는 되돌릴 때를 위해 모아두는 방식입니다.",
-      },
-      {
-        id: "isolation-levels-mvcc",
-        term: "격리 수준 4단계와 MVCC (Read View & Undo Chain)",
-        englishTerm: "Transaction Isolation Levels & MVCC",
-        oneLineDef:
-          "동시 실행되는 트랜잭션 간 간섭 허용 수준을 정의한 4단계 규격과, 행의 다중 버전을 Undo Log로 관리해 락 없이 일관된 스냅샷을 읽는 MVCC 내부 구조입니다.",
-        whyItExists:
-          "모든 트랜잭션을 `Serializable`로 직렬화하면 정합성은 완벽하지만 읽기/쓰기 경합으로 시스템이 멈춥니다. 동시성과 일관성 사이의 정교한 균형점이 필요합니다.",
-        howItWorks: [
-          "**3가지 읽기 이상 현상**: 커밋 안 된 데이터를 읽는 **Dirty Read**, 같은 행을 두 번 읽을 때 값이 바뀌는 **Non-Repeatable Read**, 같은 범위 조건에서 새 행이 생기거나 사라지는 **Phantom Read**로 구분합니다.",
-          "**행 숨김 컬럼과 Undo 체인**: InnoDB의 모든 행에는 마지막 수정 트랜잭션 ID(`DB_TRX_ID`)와 직전 Undo 레코드를 가리키는 롤백 포인터(`DB_ROLL_PTR`)가 숨겨져 있습니다.",
-          "**Read View 가시성 판정**: 조회 시점의 활성 트랜잭션 목록 `m_ids`, 최소 ID `up_limit_id`, 다음 할당 ID `low_limit_id`를 담은 Read View를 기준으로 삼습니다. 행의 `DB_TRX_ID`가 내 ID이거나 `up_limit_id` 미만이면 즉시 보이고, `m_ids`에 속하거나 `low_limit_id` 이상이면 `DB_ROLL_PTR`을 타고 이전 버전을 찾아 내려갑니다.",
-          "**RC vs RR의 Read View 생성 시점**: **Read Committed**는 매 `SELECT` 문장마다 새 Read View를 만들어 방금 커밋된 타인의 변경을 봅니다. **Repeatable Read**는 트랜잭션 내 첫 `SELECT` 시점의 Read View를 끝까지 재사용해 스냅샷 일관성을 지킵니다.",
+        id: "isolation-levels-anomalies",
+        title: "ANSI 격리 수준 4단계와 3대 읽기 이상 현상",
+        takeaway:
+          "격리 수준이 높아질수록 이상 현상은 줄지만 스냅샷·잠금 유지 비용이 커지며, InnoDB 기본값 `REPEATABLE READ`는 MVCC와 Next-Key Lock으로 Phantom Read까지 사실상 차단합니다.",
+        steps: [
+          "트랜잭션 **ACID** 중 원자성(A)은 **Undo Log** 롤백이, 지속성(D)은 커밋 시 순차 I/O로 먼저 기록하는 **WAL(Redo Log)**이, 일관성(C)은 제약조건과 애플리케이션 로직이, 격리성(I)은 격리 수준과 락·MVCC가 책임집니다.",
+          "**READ UNCOMMITTED**는 커밋되지 않은 변경까지 읽어(Dirty Read) 장애 롤백 시 유령 데이터를 쓰는 치명적 문제가 있어 실무에서 쓰지 않습니다.",
+          "**READ COMMITTED**(Oracle·PostgreSQL 기본값)는 **매 `SELECT` 문장마다** 새 Read View를 만들어 커밋된 최신 값만 보므로 Dirty Read는 막지만, 한 트랜잭션 안에서 같은 행을 두 번 읽을 때 값이 바뀌는 **Non-Repeatable Read**가 발생합니다.",
+          "**REPEATABLE READ**(MySQL InnoDB 기본값)는 **트랜잭션 첫 `SELECT` 시점**의 Read View를 트랜잭션 끝까지 유지해 동일 트랜잭션 내 반복 조회 결과를 항상 일치시킵니다. 단, 일반 `SELECT`가 아닌 `SELECT ... FOR UPDATE` 같은 잠금 읽기에서는 최신 커밋을 읽게 되므로 주의해야 합니다.",
+          "**SERIALIZABLE**은 모든 일반 `SELECT`에도 공유 락(`FOR SHARE`)을 걸어 완전 직렬화하지만 동시성이 급락합니다.",
         ],
         comparison: {
-          title: "ANSI/ISO 4단계 격리 수준 및 InnoDB/PostgreSQL 동작 비교",
-          headers: ["격리 수준", "방지되는 이상 현상", "구현 및 실무 특징"],
+          title: "ANSI/ISO 4단계 격리 수준과 이상 현상 발생 매트릭스",
+          headers: ["격리 수준", "Dirty / Non-Repeatable / Phantom", "InnoDB 구현 방식 및 특징"],
           rows: [
-            ["Read Uncommitted", "없음 (Dirty Read 발생)", "커밋 전 버퍼 읽음; 실무에서 거의 사용 안 함"],
-            ["Read Committed", "Dirty Read 방지", "매 쿼리마다 Read View 생성; Oracle/PostgreSQL 기본값"],
-            ["Repeatable Read", "Dirty + Non-Repeatable 방지 (InnoDB는 MVCC로 Phantom도 방지)", "트랜잭션 첫 조회 Read View 유지; MySQL(InnoDB) 기본값; Write Skew 주의"],
-            ["Serializable", "모든 이상 현상 방지 (Write Skew 포함)", "InnoDB는 일반 SELECT도 Shared Lock, PostgreSQL은 SSI(충돌 시 직렬화 에러 재시도)"],
+            ["`READ UNCOMMITTED`", "O / O / O", "스냅샷 미사용, 미커밋 버퍼 풀 페이지 직접 노출 (사용 금지)"],
+            ["`READ COMMITTED`", "X / O / O", "문장별 Read View 갱신; Gap Lock 미사용(복제·유니크 제외)"],
+            ["`REPEATABLE READ`", "X / X / X*(InnoDB)", "트랜잭션별 Read View 유지 + 잠금 읽기 시 Next-Key Lock으로 Phantom 차단"],
+            ["`SERIALIZABLE`", "X / X / X", "모든 일반 `SELECT`를 공유 잠금(`LOCK IN SHARE MODE`)으로 전환"],
           ],
         },
-        mentalModel:
-          "MVCC의 Read View는 도서관에 입장할 때 찍어둔 '기준 시각 스탬프'입니다. 내가 입장한 뒤 사서가 책 내용을 고쳐도(새 `DB_TRX_ID`), 내 스탬프 시각 이전의 사본(Undo Log)을 꺼내 일관된 책을 읽습니다.",
-      },
-    ],
-    architectureSteps: [
-      {
-        step: "01",
-        title: "트랜잭션 시작 및 데이터 변경(Undo/Buffer Pool)",
-        detail:
-          "XID를 발급받은 트랜잭션이 변경 전 원본을 Undo Log에 기록하고 버퍼 풀 내 페이지의 `DB_TRX_ID`·`DB_ROLL_PTR`을 갱신합니다.",
-        tag: "Modify",
+        realWorldBridge:
+          "PostgreSQL은 `REPEATABLE READ`에서 Snapshot Isolation을 쓰기 때문에 두 트랜잭션이 서로 다른 행을 수정해 교차 불일치를 만드는 **Write Skew**가 일어날 수 있고(이를 막으려면 `SERIALIZABLE` SSI 필요), MySQL InnoDB는 트랜잭션을 너무 오래 열어두면 Undo Log가 정리되지 않아 **History List Length**가 폭증합니다.",
       },
       {
-        step: "02",
-        title: "타 트랜잭션의 Snapshot Read (Read View)",
-        detail:
-          "다른 읽기 트랜잭션이 `SELECT` 시 자신의 Read View와 행의 `DB_TRX_ID`를 비교해 미커밋·미래 변경이면 `DB_ROLL_PTR`로 Undo 버전을 복원해 읽습니다.",
-        tag: "MVCC Read",
-      },
-      {
-        step: "03",
-        title: "COMMIT 및 WAL Redo Log 영속화",
-        detail:
-          "트랜잭션이 `COMMIT`하면 Redo Log를 디스크에 `fsync`해 장애 시에도 복구 가능하도록 확정한 뒤 락을 해제합니다.",
-        tag: "WAL Commit",
-      },
-      {
-        step: "04",
-        title: "Checkpointing 및 Undo Purge",
-        detail:
-          "백그라운드 스레드가 버퍼 풀 Dirty Page를 디스크에 플러시하고, 더 이상 어떤 Read View에도 필요 없는 Undo Log를 정리(Purge)합니다.",
-        tag: "Purge",
+        id: "mvcc-undo-log-internals",
+        title: "Undo Log 버전 체인 기반 MVCC 비잠금 읽기",
+        takeaway:
+          "InnoDB는 수정 전 값을 Undo Log에 체인으로 연결해 두고 `DB_TRX_ID`와 Read View를 비교해 잠금 없이 자기 시점의 버전을 복원합니다.",
+        steps: [
+          "InnoDB의 모든 행에는 숨겨진 시스템 컬럼인 마지막 수정 트랜잭션 ID(**`DB_TRX_ID`**)와 이전 Undo 레코드 포인터(**`DB_ROLL_PTR`**)가 붙어 있습니다.",
+          "트랜잭션 T2(ID=105)가 `balance`를 1000에서 500으로 `UPDATE`하고 커밋해도, 이전 값 `1000`은 사라지지 않고 **Undo Log**에 기록되며 행의 `DB_ROLL_PTR`이 이 Undo 레코드를 가리킵니다.",
+          "그사이 먼저 시작했던 트랜잭션 T1(ID=100)이 `SELECT`를 실행하면, InnoDB는 현재 행의 `DB_TRX_ID=105`를 T1의 **Read View**와 비교합니다. `105`는 T1이 스냅샷을 찍을 당시 아직 커밋되지 않았거나 이후에 시작된 트랜잭션이므로 T1에게 보이면 안 됩니다.",
+          "따라서 T1은 `DB_ROLL_PTR`을 따라 **Undo Log 체인을 거슬러 올라가** 자기 Read View에서 가시적인(ID < 100이며 활성 목록에 없는) 이전 버전 `1000`을 락 대기 없이 읽습니다(Consistent Nonlocking Read).",
+          "반대로 PostgreSQL은 Undo Log 대신 기존 튜플을 `dead tuple`로 남기고 새 튜플을 테이블 힙에 추가하는 방식이라, 장기 트랜잭션이 있거나 업데이트가 잦으면 `VACUUM` 지연 시 테이블 자체가 비대해지는(Bloat) 특징이 있습니다.",
+        ],
+        contrast: {
+          problemTitle: "MVCC 시대에 장기 미커밋 트랜잭션(Long Transaction) 방치",
+          problemDetail:
+            "개발자가 디버깅 중 `BEGIN` 후 커밋을 안 하거나 트랜잭션 안에서 외부 HTTP 호출이 30초씩 걸리면, 그 트랜잭션의 Read View보다 최신인 Undo Log를 Purge 스레드가 지우지 못해 디스크·버퍼 풀이 급팽창하고 전 테이블 조회가 느려집니다.",
+          solutionTitle: "트랜잭션 경계 최소화 + 외부 I/O 분리",
+          solutionDetail:
+            "`@Transactional` 안에서 외부 API 호출·파일 업로드를 빼고 DB 쓰기 직전에만 짧게 트랜잭션을 열어 Undo History List Length를 낮게 유지합니다.",
+        },
+        realWorldBridge:
+          "결제·알림 로직을 하나의 `@Transactional`에 묶어 PG사 API 응답(2~5초)을 기다리면 DB 커넥션 점유와 Undo Log 누적, 락 유지 시간이 동시에 늘어 장애의 방아쇠가 됩니다.",
       },
     ],
     architectureMermaid: `flowchart LR
-  T1["Tx B (UPDATE Row)"] -->|"Write Old Version"| Undo["Undo Log Chain (DB_ROLL_PTR)"]
-  T1 -->|"Update Page + DB_TRX_ID"| BP["Buffer Pool (Dirty Page)"]
-  T1 -->|"COMMIT (fsync)"| Redo["Redo Log (WAL Disk)"]
-  T2["Tx A (Consistent SELECT)"] -->|"Check Read View"| BP
-  BP -->|"DB_TRX_ID Not Visible"| Undo
-  Undo -->|"Return Snapshot Row"| T2`,
+  Row["Current Row (val=500, TRX_ID=105)"] -->|"DB_ROLL_PTR"| Undo1["Undo Log v2 (val=800, TRX_ID=102)"]
+  Undo1 -->|"prev ptr"| Undo2["Undo Log v1 (val=1000, TRX_ID=95)"]
+  T1["T1 Read View (max_id=100)"] -->|"105 >= 100 (Invisible)"| Row
+  T1 -->|"Traverse Undo Chain"| Undo2
+  Undo2 -->|"95 < 100 (Visible!)"| Out["Return 1000 (Lock-Free)"]`,
     diagramCaption:
-      "쓰기 트랜잭션의 Undo/Buffer Pool/Redo 갱신과 읽기 트랜잭션의 Read View·Undo 체인 스냅샷 조회 흐름",
+      "T1은 현재 행의 TRX_ID가 자신의 Read View에서 보이지 않으면 DB_ROLL_PTR을 타고 Undo Log 버전 체인을 거슬러 올라가 과거 스냅샷을 잠금 없이 읽습니다.",
     decisionMatrix: [
       {
-        scenario: "MySQL InnoDB 기본값(Repeatable Read)에서 장기 미종료 읽기 트랜잭션 다수 발생",
-        choice: "트랜잭션 범위 최소화 (외부 API 호출 분리) 및 장기 배치 쿼리 타임아웃 설정",
-        why: "장기 트랜잭션이 열어둔 Read View 때문에 Undo Log를 Purge하지 못하면 **History List Length**가 수백만 건으로 불어나 모든 `SELECT`가 느려집니다.",
-        pitfall: "Spring `@Transactional` 안에 외부 결제/HTTP API 호출이나 슬립을 넣으면 DB 커넥션 점유와 Undo 팽창 장애가 동시에 터집니다.",
+        scenario: "일반 웹 서비스의 MySQL InnoDB 기본 격리 수준",
+        choice: "`REPEATABLE READ` 유지 (또는 락 경합 극심한 통계성 배치만 `READ COMMITTED` 검토)",
+        why: "트랜잭션 내 스냅샷 일관성을 보장하고 MySQL 기본 레플리케이션(Mixed/Row)과 가장 안정적으로 맞물립니다.",
+        pitfall: "단, 같은 트랜잭션 안에서 일반 `SELECT` 후 `UPDATE`를 할 때는 최신 커밋과 충돌할 수 있음을 인지해야 합니다.",
       },
       {
-        scenario: "정산/재고 검증에서 서로 다른 두 행을 읽고 각자 조건을 만족해 동시에 INSERT/UPDATE하는 Write Skew 위험",
-        choice: "Snapshot Read 대신 `SELECT ... FOR UPDATE`(현재 읽기) 또는 `Serializable` 사용",
-        why: "MVCC 스냅샷 격리(RR)는 서로 다른 행을 수정할 때 충돌을 감지하지 못해 Write Skew 이상 현상을 허용합니다.",
-        pitfall: "PostgreSQL `Serializable`(SSI)을 도입했다면 애플리케이션 단에 직렬화 실패(`40001`) 재시도 루프를 반드시 구현해야 합니다.",
+        scenario: "장시간 리포트 추출 / 대용량 덤프 조회",
+        choice: "Read Replica 분리 실행 또는 `READ COMMITTED` 단건 쿼리 분할",
+        why: "Primary에서 10분짜리 `REPEATABLE READ` 트랜잭션을 열어두면 그동안의 모든 Undo Log가 Purge되지 못해 장애가 납니다.",
+        pitfall: "Replica라도 `max_standby_archive_delay`나 복제 지연과 충돌할 수 있으므로 조회 전용 노드에서 수행합니다.",
       },
       {
-        scenario: "단기 대량 마이그레이션이나 복제본 지연 허용 로그 적재 시 쓰기 성능 극대화 필요",
-        choice: "일반 서비스는 `flush_log=1` 유지, 일시적 벌크 적재 시만 리플리카·배치 분리 (또는 그룹 커밋 활용)",
-        why: "실서비스 원장/결제 DB에서 `flush_log_at_trx_commit`을 `0`이나 `2`로 낮추면 OS/전원 장애 시 커밋 성공 응답을 받은 최근 1초 치 데이터가 유실될 수 있기 때문입니다.",
-        pitfall: "테스트 벤치마크 숫자를 높이려고 프로덕션 설정에서 `fsync`를 끄면 ACID의 D가 무너집니다.",
+        scenario: "외부 PG 결제·이메일 발송이 포함된 비즈니스 흐름",
+        choice: "외부 HTTP 호출을 `@Transactional` 밖으로 분리 + 상태 머신/Outbox 패턴",
+        why: "네트워크 지연 동안 DB 커넥션·트랜잭션·Undo 체인이 붙잡히는 것을 막습니다.",
+        pitfall: "분리 후 외부 호출 실패 시 보상 트랜잭션이나 상태 재조정 배치가 반드시 짝을 이뤄야 합니다.",
       },
     ],
     interviewQAs: [
       {
-        id: "qa-mvcc-how",
+        id: "qa-cs09-mvcc-snapshot",
         question:
-          "InnoDB의 MVCC에서 어떻게 일반 `SELECT`가 `UPDATE` 중인 행에 의해 블로킹되지 않고 일관된 값을 읽을 수 있는지 내부 구조를 설명해 주세요.",
-        intent:
-          "`DB_TRX_ID`, `DB_ROLL_PTR`, Undo Log 체인, Read View의 판별 메커니즘을 구체적으로 설명할 수 있는지 평가합니다.",
+          "MySQL InnoDB의 `REPEATABLE READ`에서 한 트랜잭션 안에 `SELECT`를 하고, 중간에 다른 트랜잭션이 그 행을 `UPDATE`+`COMMIT`한 뒤, 다시 `SELECT`하면 어떤 값이 보이나요? 그리고 `UPDATE`를 실행하면 어떻게 되나요?",
+        intent: "Snapshot Read(MVCC)와 Current Read(잠금 읽기/쓰기)의 결정적 차이 확인",
         modelAnswer:
-          "InnoDB의 각 레코드에는 마지막으로 수정한 트랜잭션 ID(`DB_TRX_ID`)와 이전 버전 Undo Log를 가리키는 롤백 포인터(`DB_ROLL_PTR`)가 들어 있습니다. 읽기 트랜잭션이 실행되면 해당 시점의 미커밋 트랜잭션 목록을 담은 **Read View**를 만듭니다. 버퍼 풀 레코드의 `DB_TRX_ID`가 내 Read View 기준으로 미커밋 상태이거나 내 시작 이후의 트랜잭션이면 현재 값을 읽지 않습니다. 대신 `DB_ROLL_PTR`을 따라 **Undo Log 체인**을 거슬러 올라가 내 Read View에서 볼 수 있는 최신 버전을 복원하므로 락 대기 없이 일관된 읽기가 가능합니다.",
+          "두 번째 일반 `SELECT`는 여전히 **이전 스냅샷 값(Snapshot Read)**이 보입니다. 첫 번째 `SELECT` 시점에 만든 Read View를 유지하며 Undo Log에서 자기 시점 버전을 읽기 때문입니다. 하지만 그 직후 `UPDATE`나 `SELECT ... FOR UPDATE`를 실행하면 **현재 커밋된 최신 값(Current Read)**을 기준으로 동작하고 변경을 적용합니다. 이로 인해 아까 `SELECT`로 본 값과 `UPDATE`가 건드린 값이 달라지는 **Lost Update / Phantom 현상**이 생길 수 있으므로, 읽고 수정해야 한다면 처음부터 `FOR UPDATE`나 원자적 조건(`WHERE balance >= ?`)을 써야 합니다.",
         followUp:
-          "만약 같은 트랜잭션 안에서 `SELECT`한 뒤 곧바로 `UPDATE`나 `SELECT ... FOR UPDATE`를 실행하면 Undo Log 값을 기준으로 수정하나요, 아니면 최신 커밋 값을 기준으로 수정하나요?",
+          "MySQL `REPEATABLE READ`에서도 Phantom Read가 예외적으로 나타나는 사례가 있나요? (네. 일반 `SELECT`하다가 중간에 다른 트랜잭션이 새 행을 `INSERT`한 뒤, 내 트랜잭션에서 그 범위를 `UPDATE`하거나 `FOR UPDATE`로 잠그면 Current Read가 발동해 새 행이 내 트랜잭션 몫으로 바뀌어 이후 일반 `SELECT`에 보이는 현상이 생깁니다.)",
       },
       {
-        id: "qa-rr-phantom",
+        id: "qa-cs09-wal-redo-undo",
         question:
-          "ANSI SQL 표준에서는 `Repeatable Read`에서도 Phantom Read가 발생할 수 있다고 하는데, MySQL InnoDB의 `Repeatable Read`에서는 왜 보통 발생하지 않으며 예외 케이스는 무엇인가요?",
-        intent:
-          "Snapshot Read(MVCC)와 Locking Read(Next-Key Lock)의 동작 및 두 방식이 섞일 때 생기는 유명한 InnoDB 예외(Phantom 현상)를 알고 있는지 확인합니다.",
+          "DB가 데이터를 수정할 때 데이터 페이지에 바로 쓰지 않고 WAL(Redo Log)과 Undo Log를 굳이 나눠 기록하는 이유는 무엇인가요?",
+        intent: "순차 I/O 성능(WAL)과 원자성(Undo)·지속성(Redo) 역할 분리 이해",
         modelAnswer:
-          "InnoDB의 `Repeatable Read`에서는 일반 `SELECT`(Snapshot Read)가 첫 조회 시 만든 Read View를 트랜잭션 끝까지 유지합니다. 중간에 다른 트랜잭션이 새 행을 `INSERT`하고 커밋해도 스냅샷에 보이지 않아 Phantom Read가 발생하지 않습니다. 또한 `SELECT ... FOR UPDATE` 같은 잠금 읽기(Current Read)는 **Next-Key Lock(Record Lock + Gap Lock)**을 걸어 범위 내 새 행 삽입을 차단합니다. 다만 일반 `SELECT` 후 다른 트랜잭션이 `INSERT`·커밋한 범위를 내 트랜잭션이 `UPDATE`하거나 `FOR UPDATE`로 읽으면 그 행의 `DB_TRX_ID`가 내 ID로 덮어씌워져 이후 일반 `SELECT`에서도 유령 행이 갑자기 보이는 예외가 생깁니다.",
+          "데이터 페이지는 16KB 단위로 디스크 곳곳에 흩어져 있어 커밋마다 데이터 파일에 직접 `fsync`하면 엄청난 랜덤 디스크 I/O가 발생합니다. 대신 변경 내역만 **WAL(Redo Log)** 끝에 **순차 쓰기(Append-only)**로 빠르게 기록해 **지속성(Durability)**을 확보하고, 실제 데이터 페이지(Buffer Pool Dirty Page)는 백그라운드에서 모아 디스크에 내립니다. 반면 **Undo Log**는 트랜잭션 실패 시 이전 상태로 되돌리는 **원자성(Atomicity)**과, 다른 트랜잭션에게 수정 전 스냅샷을 보여주는 **MVCC**를 위해 존재합니다.",
         followUp:
-          "트랜잭션을 지나치게 길게 유지할 때 DB에 발생하는 `History List Length` 증가 문제가 무엇인가요?",
+          "그럼 장애 복구(Crash Recovery) 시 Redo와 Undo는 어떤 순서로 도나요? (먼저 Redo Log를 재실행(Redo)해 크래시 직전 상태로 버퍼 풀을 복원한 뒤, 미커밋 상태로 남은 트랜잭션들의 변경을 Undo Log로 롤백(Undo)합니다.)",
       },
     ],
     examTraps: [
       {
-        trap: "Repeatable Read에서 `SELECT`한 값과 같은 트랜잭션 내 `UPDATE`가 보는 값이 항상 같다고 가정함",
-        reason:
-          "일반 `SELECT`는 과거 스냅샷(Snapshot Read)을 보고, `UPDATE`/`DELETE`/`SELECT FOR UPDATE`는 **가장 최신 커밋된 현재 데이터(Current Read)**를 읽고 락을 겁니다.",
-        fix:
-          "조회한 값을 기반으로 수정·차감하려면 반드시 처음부터 `SELECT ... FOR UPDATE`로 현재 읽기를 하거나, `UPDATE ... WHERE stock >= ?`처럼 조건부 원자 업데이트를 해야 Lost Update를 막습니다.",
+        trap: "MVCC는 읽기뿐만 아니라 쓰기(UPDATE) 간의 충돌까지 락 없이 해결해 준다고 믿는 경우",
+        reason: "MVCC는 **읽기-쓰기** 간 비잠금 읽기를 제공할 뿐, 두 트랜잭션이 **같은 행을 동시에 수정(쓰기-쓰기)**할 때는 반드시 Row Lock으로 직렬화합니다.",
+        fix: "동시 쓰기 경합 제어는 다음 편(CS-10)의 비관적 락이나 낙관적 락 버전 비교로 풀어야 합니다.",
       },
       {
-        trap: "PostgreSQL과 MySQL의 MVCC 구현이 똑같이 Undo Log를 쓴다고 설명함",
-        reason:
-          "MySQL(InnoDB)은 제자리 덮어쓰기(In-place Update) 후 과거 버전을 **Undo Log**에 두는 반면, PostgreSQL은 행을 수정할 때 테이블(Heap) 페이지 안에 새 튜플 버전을 추가(Append-only tuple)하고 구버전을 남기므로 **VACUUM**으로 Dead Tuple을 청소해야 합니다.",
-        fix:
-          "InnoDB는 Undo Log + Purge, PostgreSQL은 Heap Multi-version Tuple + VACUUM으로 명확히 구분하세요.",
+        trap: "`READ COMMITTED`와 `REPEATABLE READ`의 성능 차이가 항상 같다고 생각하는 경우",
+        reason: "`REPEATABLE READ`에서는 오래된 트랜잭션 하나가 Undo Purge를 막고, 잠금 읽기 시 Gap Lock/Next-Key Lock까지 잡혀 동시 `INSERT` 경합이 커질 수 있습니다.",
+        fix: "락 경합이나 데드락이 심한 환경에서는 `READ COMMITTED` 전환 시 Gap Lock 제거 효과를 비교 검토합니다.",
       },
-    ],
-    studyChecklist: [
-      "WAL 원칙과 Redo Log(Durability) vs Undo Log(Atomicity/MVCC)의 역할을 설명할 수 있다.",
-      "4단계 격리 수준별 허용/차단 이상 현상과 Snapshot Read vs Current Read의 차이를 말할 수 있다.",
-      "Read View와 `DB_TRX_ID`/`DB_ROLL_PTR` 기반 MVCC 동작 및 장기 트랜잭션의 폐해를 설명할 수 있다.",
     ],
     officialDocs: [
       {
@@ -397,190 +330,161 @@ export const STAGE3_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "db-locking-deadlock-optimistic-pessimistic",
     stageId: "stage3-database",
+    code: "CS-10",
     title: "DB 락(Record/Gap/Next-Key), 낙관적 vs 비관적 락과 데드락 대응",
     subtitle:
-      "인덱스 기반 락 범위 결정·Insert Intention Lock과 Optimistic·Pessimistic·분산 락 선택 기준",
+      "InnoDB 인덱스 기반 Record·Gap·Next-Key Lock의 작동 범위, 경합도별 낙관적·비관적 락 선택과 DB 데드락 회피 전략",
     updatedAt: "2026-12-28",
-    estimatedMinutes: 40,
-    summaryPoints: [
+    estimatedMinutes: 18,
+    keyTerms: [
       {
-        label: "InnoDB 락은 행이 아니라 인덱스를 잠근다",
-        text: "InnoDB의 행 수준 락은 물리 레코드가 아닌 **인덱스 레코드**에 걸리며, 적절한 인덱스가 없으면 조건에 맞지 않는 테이블의 **모든 인덱스 레코드와 갭이 잠겨** 테이블 락처럼 동작합니다.",
+        term: "Record Lock vs Gap Lock",
+        shortDef:
+          "실제 존재하는 **인덱스 레코드** 자체를 잠그는 **Record Lock**과, 레코드와 레코드 사이의 빈 간격을 잠가 신규 `INSERT`를 막는 **Gap Lock**입니다.",
       },
       {
-        label: "Record · Gap · Next-Key Lock의 조합",
-        text: "인덱스 레코드 자체를 잠그는 **Record Lock**, 레코드 사이 빈 공간을 잠가 신규 삽입을 막는 **Gap Lock**, 둘을 합친 **Next-Key Lock**을 조합해 Repeatable Read의 Phantom Read를 방지합니다.",
+        term: "Next-Key Lock",
+        shortDef:
+          "Record Lock과 그 앞의 Gap Lock을 결합(`(prev, target]`)한 잠금으로, InnoDB `REPEATABLE READ`에서 Phantom Read를 차단하는 기본 잠금 단위입니다.",
       },
       {
-        label: "낙관적 락 vs 비관적 락 vs 분산 락",
-        text: "충돌 빈도와 롤백 비용에 따라 `version` 컬럼 기반 **낙관적 락**, `SELECT FOR UPDATE` 기반 **비관적 락**, 그리고 다중 DB/외부 자원까지 아우르는 **분산 락(Redis/ZooKeeper)** 중 트레이드오프를 선택합니다.",
+        term: "Pessimistic vs Optimistic Lock",
+        shortDef:
+          "충돌을 가정해 `SELECT ... FOR UPDATE`로 미리 DB 락을 거는 **비관적 락**과, `version` 컬럼 비교로 커밋 시점에만 충돌을 검사하는 **낙관적 락**입니다.",
+      },
+      {
+        term: "Insert Intention Lock",
+        shortDef:
+          "같은 Gap 안이라도 서로 다른 위치에 `INSERT`하는 트랜잭션끼리는 막지 않지만, 이미 잡힌 Gap Lock과는 충돌해 대기하게 만드는 특수 락입니다.",
       },
     ],
-    deepDiveConcepts: [
+    storyBridge: {
+      fromPrev:
+        "CS-09에서 Undo Log 기반 MVCC가 단순 읽기-쓰기 경합을 없애준다는 점을 확인했습니다. 그러나 두 트랜잭션이 같은 행이나 인덱스 범위를 동시에 수정하려 들면 MVCC만으로는 부족하며, CS-04에서 본 데드락 문제가 DB 엔진 안에서 Record/Gap Lock 형태로 재현됩니다.",
+      toNext:
+        "인덱스·MVCC·락 튜닝으로 단일 DB 노드 안에서 낼 수 있는 처리량과 정합성의 한계선까지 왔습니다. 트래픽과 데이터가 단일 머신의 CPU·디스크 용량을 넘어서면 결국 여러 노드로 복제하고 쪼개야 합니다. 다음 편(CS-11)에서는 Replication, Sharding, CAP/PACELC 정리로 DB 확장의 정석을 정리합니다.",
+    },
+    coreAxiom:
+      "InnoDB의 잠금은 테이블의 '행(Row)'이 아니라 '인덱스 레코드와 그 사이의 간격(Gap)'에 걸리므로, 인덱스가 없거나 범위 조건이 넓으면 의도치 않은 전체 잠금과 Gap Lock 데드락이 발생합니다.",
+    metaphor:
+      "Record Lock이 도서관 특정 좌석에 가방을 올려놓는 것이라면, Gap Lock은 '10번~20번 좌석 사이 통로에 새 의자를 들여놓지 못하게' 테이프를 쳐두는 것입니다. 그런데 테이프를 친 두 사람이 서로 옆 구역에 의자를 놓으려 하면 Gap Lock끼리 얽혀 데드락이 됩니다.",
+    sections: [
       {
         id: "innodb-record-gap-nextkey",
-        term: "Record Lock, Gap Lock, Next-Key Lock과 인덱스 스캔 범위",
-        englishTerm: "InnoDB Locking Granularity",
-        oneLineDef:
-          "InnoDB가 인덱스를 탐색하며 기존 행(Record)과 행 사이의 간격(Gap)을 잠가 동시 수정 및 유령 행 삽입을 막는 행 수준 잠금 체계입니다.",
-        whyItExists:
-          "기존 행만 잠가서는 범위 조건(`WHERE id > 10`) 사이에 다른 트랜잭션이 새 행(`id = 11`)을 `INSERT`하는 Phantom Read를 막을 수 없습니다.",
-        howItWorks: [
-          "**Record Lock**: 인덱스 레코드 자체에 거는 S(Shared) 또는 X(Exclusive) 락입니다. PK나 Unique 인덱스로 `=` 동등 검색해 행이 존재하면 Record Lock만 걸립니다.",
-          "**Gap Lock**: 인덱스 레코드 사이의 **열린 구간 `(A, B)`**만 잠급니다(행이 없는 `=` 검색이나 범위 조건). Gap Lock끼리는 충돌하지 않지만 **Insert Intention Lock**을 막아 `INSERT`를 대기시킵니다.",
-          "**Next-Key Lock (`(A, B]`)**: 직전 레코드와의 앞쪽 Gap과 해당 Record를 함께 잠그며 InnoDB `REPEATABLE READ`의 기본 잠금 단위입니다. `READ COMMITTED`에서는 외래키·유니크 중복 체크 외에는 Gap Lock을 대부분 끕니다.",
-          "**인덱스 부재 시 락 폭발**: `WHERE name = 'kim'`에서 `name` 인덱스가 없으면 클러스터드 인덱스 전체를 스캔하며 통과하는 모든 레코드와 갭에 락을 겁니다. 조건에 맞지 않는 행도 RR에서는 락이 풀리지 않아 동시성이 마비될 수 있습니다.",
-        ],
-        keyFieldsOrFlags: [
-          {
-            name: "Intention Lock (IS / IX)",
-            role: "행 락을 걸기 전 테이블 레벨에 '내부 행 잠금 의도'를 표기해 테이블 락(`LOCK TABLES`)과 O(1) 충돌 판정",
-          },
-          {
-            name: "Insert Intention Lock",
-            role: "`INSERT` 전 대상 갭에 획득하는 특수 갭 락; 서로 다른 키 위치라면 동시 삽입 가능하나 기존 Gap Lock에 의해 블록됨",
-          },
-          {
-            name: "innodb_lock_wait_timeout",
-            role: "락 대기 최대 시간(기본 50초); 데드락이 아닌 일반 락 대기가 길어질 때 예외 발생 기준",
-          },
-        ],
-        mentalModel:
-          "Record Lock은 주차된 차(기존 행)의 바퀴를 잠그는 것, Gap Lock은 빈 주차 칸(사이 공간)에 콘을 세워 새 차가 끼어들지 못하게 막는 것, Next-Key Lock은 두 개를 세트로 거는 것입니다.",
-      },
-      {
-        id: "optimistic-vs-pessimistic-locking",
-        term: "낙관적 락 vs 비관적 락 vs 조건부 원자 업데이트",
-        englishTerm: "Optimistic, Pessimistic & Atomic Conditional Update",
-        oneLineDef:
-          "데이터 수정 충돌이 드물다고 보고 커밋 시점 버전 비교로 검증할지(낙관적), 읽기 시점부터 DB 락으로 독점할지(비관적)를 결정하는 동시성 제어 전략입니다.",
-        whyItExists:
-          "트랜잭션 경합률, 사용자 대기(화면 편집 후 저장 등) 포함 여부, 재시도 비용에 따라 DB 락 대기 병목과 애플리케이션 재시도 오버헤드 중 유리한 쪽을 골라야 합니다.",
-        howItWorks: [
-          "**비관적 락 (`SELECT ... FOR UPDATE`)**: 읽는 순간 X-Lock을 걸어 다른 트랜잭션의 수정과 잠금 읽기를 대기시킵니다. `NOWAIT`나 `SKIP LOCKED`(작업 큐 패턴)로 블로킹을 제어합니다.",
-          "**낙관적 락 (`version` 컬럼)**: DB 락을 잡지 않고 `version` 값을 함께 읽은 뒤 수정 시 `UPDATE tbl SET val = ?, version = version + 1 WHERE id = ? AND version = ?`를 실행합니다. 영향받은 행(`affected_rows`)이 0이면 충돌 예외를 던지고 애플리케이션이 재시도합니다.",
-          "**조건부 원자 업데이트**: 재고 차감처럼 단순 수치 변경은 별도 조회 없이 `UPDATE stock SET qty = qty - 1 WHERE id = ? AND qty >= 1` 한 방으로 X-Lock과 정합성 검증을 끝내는 편이 가장 가볍습니다.",
-          "**데드락 자동 탐지와 Gap Lock 데드락**: InnoDB는 Wait-for Graph로 사이클을 즉시 감지해 Undo 변경량이 적은 트랜잭션을 롤백합니다. 두 트랜잭션이 같은 빈 공간에 Gap Lock을 잡은 뒤 서로 `INSERT`를 시도할 때(Insert Intention Lock 대기) 자주 발생합니다.",
+        title: "InnoDB Record / Gap / Next-Key Lock의 실제 잠금 범위",
+        takeaway:
+          "InnoDB는 `WHERE` 조건이 타는 인덱스를 기준으로 잠금을 거므로, 인덱스 미적용 시 테이블 전체가 잠기고 `REPEATABLE READ`에서는 Gap Lock이 동시 `INSERT`를 막습니다.",
+        steps: [
+          "InnoDB의 잠금 단위 3가지는 **Record Lock**(인덱스 레코드 단건), **Gap Lock**(레코드 사이 빈 공간), **Next-Key Lock**(Record + 앞 Gap)입니다.",
+          "Unique 인덱스(또는 PK)에서 **존재하는 단건**을 `=` 조건으로 `FOR UPDATE`하면 Gap 없이 **Record Lock**만 걸립니다. 하지만 **존재하지 않는 ID**를 `FOR UPDATE`하면 다른 트랜잭션이 그 ID를 끼워 넣지 못하게 해당 위치의 **Gap Lock**이 걸립니다.",
+          "비고유(Non-unique) 인덱스나 범위 조건(`id > 10`)으로 잠금 읽기를 하면 조건에 걸린 범위와 양쪽 경계의 **Next-Key Lock**이 잡혀, 무관해 보이는 인접 ID의 `INSERT`까지 대기합니다.",
+          "치명적인 실수는 **인덱스가 없는 컬럼**으로 `UPDATE`나 `FOR UPDATE`를 거는 경우입니다. InnoDB가 클러스터드 인덱스 전체를 스캔하면서 **테이블의 모든 레코드와 Gap에 잠금을 건 뒤** 조건에 안 맞는 행만 풀거나(혹은 락을 쥔 채 유지해) 서비스 전체 쓰기가 마비됩니다.",
         ],
         comparison: {
-          title: "동시성 제어 전략별 트레이드오프 비교",
-          headers: ["방식", "충돌 처리 메커니즘", "최적 시나리오 및 단점"],
+          title: "InnoDB `REPEATABLE READ` 조건별 잠금 범위 요약",
+          headers: ["조건 유형", "획득 잠금 종류", "동시 `INSERT` / `UPDATE` 영향"],
           rows: [
-            ["비관적 락 (FOR UPDATE)", "선점 X-Lock으로 타 트랜잭션 대기", "충돌 빈번한 선착순/결제; 커넥션 점유 증가 및 데드락 위험"],
-            ["낙관적 락 (Version)", "DB 무잠금, 수정 시 Version 비교 후 재시도", "충돌 드문 수정/장시간 화면 편집(Lost Update 방지); 고경합 시 재시도 폭풍"],
-            ["원자적 조건부 UPDATE", "단일 SQL 내 X-Lock + 조건 검증", "재고/포인트 증감 등 단일 행 수치 변경; 복잡한 다중 테이블 검증엔 부적합"],
+            ["PK/Unique `=` (행 존재)", "Record Lock 1건", "해당 행 수정만 차단, 인접 `INSERT` 허용"],
+            ["PK/Unique `=` (행 미존재)", "Gap Lock", "해당 빈 구간(`(prev, next)`) 신규 `INSERT` 차단"],
+            ["Non-Unique / 범위 조건", "Next-Key Lock + 끝 Gap", "매칭 행 수정 + 범위 내/경계 신규 `INSERT` 모두 차단"],
+            ["인덱스 없는 컬럼 조건", "전체 클러스터드 스캔 잠금", "테이블 전체 쓰기·삽입 사실상 마비 (장애 유발)"],
           ],
         },
-        mentalModel:
-          "비관적 락은 회의실 문에 '사용 중' 팻말을 걸고 들어가는 것, 낙관적 락은 문 안 잠그고 각자 문서를 고친 뒤 저장할 때 '누가 먼저 저장했으면 내가 다시 고칠게' 하는 Git Push 방식입니다.",
+        realWorldBridge:
+          "실무에서 흔한 '중복 체크 후 INSERT' 패턴에서 `SELECT ... FOR UPDATE`로 없는 레코드를 조회한 뒤 두 트랜잭션이 동시에 `INSERT`를 시도하면, 둘 다 서로의 Gap Lock(S-Gap)을 쥔 채 상대방의 Insert Intention Lock을 기다리다 즉시 **Gap Lock Deadlock**이 터집니다. 이는 `INSERT ... ON DUPLICATE KEY UPDATE`나 Unique 제약 예외 처리로 푸는 편이 안전합니다.",
+      },
+      {
+        id: "optimistic-pessimistic-deadlock",
+        title: "낙관적 락 vs 비관적 락 선택과 데드락 회피",
+        takeaway:
+          "충돌이 드물면 DB 락을 점유하지 않는 낙관적 락(`version`)이 유리하고, 선착순 재고처럼 충돌이 잦으면 비관적 락(또는 원자적 `UPDATE`)과 PK 오름차순·Jitter 재시도가 필수입니다.",
+        steps: [
+          "**비관적 락(`SELECT ... FOR UPDATE`)**은 읽는 순간부터 DB 락을 잡아 커밋까지 다른 트랜잭션을 줄 세우므로 정합성이 확실하고 재시도 로직이 단순하지만, 동시 경합이 높으면 DB 커넥션 풀이 락 대기로 고갈됩니다(타임아웃 `NOWAIT`·`SKIP LOCKED` 활용 가능).",
+          "**낙관적 락(`WHERE id = ? AND version = ?`)**은 조회 시 락을 잡지 않고 수정 시 `version`이 바뀐 경우(updated rows = 0)에만 예외를 내고 재시도합니다. 충돌률이 낮은 게시글 수정·프로필 갱신에 최적이지만, 선착순 100명 이벤트처럼 충돌률 99% 환경에서는 재시도 폭주로 DB 부하가 배로 뜁니다.",
+          "단일 카운터·재고 차감은 아예 조회 없이 **`UPDATE stock SET qty = qty - 1 WHERE id = ? AND qty >= 1`** 같은 **조건부 원자적 UPDATE**로 쓰기 락 유지 시간을 최소 1문장으로 줄일 수 있습니다.",
+          "CS-04에서 본 데드락 4조건은 DB에서도 그대로 적용됩니다. 여러 행을 한꺼번에 잠가야 할 때는 **PK 오름차순으로 정렬(`ORDER BY id ASC`)**해 순환 대기를 끊고, 낙관적 락·데드락 재시도에는 **Exponential Backoff + Jitter**를 둬 재충돌 회오리를 분산합니다.",
+        ],
+        contrast: {
+          problemTitle: "고경합 재고 차감에 낙관적 락 + 무작위 순서 다건 잠금",
+          problemDetail:
+            "수천 명이 동시에 1개 상품을 사는데 낙관적 락을 쓰면 대부분 `version` 불일치로 실패해 DB에 재조회·재시도 폭탄을 날리고, 장바구니 여러 상품을 장바구니 담긴 순서대로 잠그면 엇갈린 순서 때문에 Deadlock(`Error 1213`)이 속출합니다.",
+          solutionTitle: "원자적 UPDATE / 비관적 락 + PK 오름차순 + Jitter",
+          solutionDetail:
+            "고경합 단건 차감은 조건부 원자적 `UPDATE`나 비관적 락(`NOWAIT`/짧은 `lock_wait_timeout`)을 쓰고, 다건 주문 상품은 반드시 **상품 PK 오름차순으로 정렬해 잠금**을 잡으며, 실패 재시도 시 Jitter를 적용합니다.",
+        },
+        realWorldBridge:
+          "대기열·배치 워커가 DB 테이블에서 중복 없이 작업을 집어 갈 때는 일반 `FOR UPDATE` 대신 **`SELECT ... FOR UPDATE SKIP LOCKED`**를 쓰면 이미 다른 워커가 잡은 행은 건너뛰어 락 대기 없이 병렬 처리량을 끌어올릴 수 있습니다.",
       },
     ],
-    architectureSteps: [
-      {
-        step: "01",
-        title: "인덱스 탐색 및 Intention Lock 획득",
-        detail:
-          "쓰기/잠금 읽기 SQL이 들어오면 테이블에 `IX` 락을 표시한 뒤 실행 계획이 선택한 인덱스를 타고 대상 범위로 이동합니다.",
-        tag: "Table IX",
-      },
-      {
-        step: "02",
-        title: "Record / Gap / Next-Key Lock 부여",
-        detail:
-          "스캔한 인덱스 엔트리와 빈 구간에 락을 걸며, 이미 타 트랜잭션 X-Lock이 있으면 Wait Queue에 진입합니다.",
-        tag: "Index Lock",
-      },
-      {
-        step: "03",
-        title: "Wait-for Graph 데드락 탐지",
-        detail:
-          "백그라운드·대기 진입 시 Lock Manager가 순환 대기(Cycle)를 검사하며, 발견 즉시 Undo 크기가 작은 희생양(Victim) 트랜잭션을 롤백합니다.",
-        tag: "Deadlock Check",
-      },
-      {
-        step: "04",
-        title: "COMMIT/ROLLBACK 일괄 해제",
-        detail:
-          "Strict 2PL 규칙에 따라 트랜잭션이 끝나는 시점에 획득했던 모든 행/갭 락을 한꺼번에 풀어 대기 트랜잭션을 깨웁니다.",
-        tag: "2PL Release",
-      },
-    ],
-    architectureMermaid: `sequenceDiagram
-  participant Tx1 as Tx 1
-  participant LockMgr as InnoDB Lock Manager
-  participant Tx2 as Tx 2
-  Tx1->>LockMgr: SELECT ... WHERE id=10 FOR UPDATE (Gap Lock on Gap)
-  Tx2->>LockMgr: SELECT ... WHERE id=12 FOR UPDATE (Gap Lock on Same Gap)
-  Note over LockMgr: Gap Locks Coexist (No Conflict)
-  Tx1->>LockMgr: INSERT id=11 (Wait Insert Intention vs Tx2 Gap)
-  Tx2->>LockMgr: INSERT id=11 (Wait Insert Intention vs Tx1 Gap)
-  Note over LockMgr: Wait-for Graph Cycle Detected -> Rollback Victim`,
+    architectureMermaid: `flowchart TB
+  Req["Concurrent Write Request"] --> Cont{"Conflict Rate?"}
+  Cont -->|"Low (Profile / CMS)"| Opt["Optimistic Lock (version Check)"]
+  Opt -->|"0 Rows Updated"| Jitter["Retry with Backoff + Jitter"]
+  Cont -->|"High (Inventory / Payment)"| Order["Sort Target PKs Ascending"]
+  Order --> Pess{"Single Counter or Multi-Step?"}
+  Pess -->|"Single Row Decrement"| Atom["Atomic Conditional UPDATE (qty >= N)"]
+  Pess -->|"Multi-Step Logic"| ForUpd["SELECT ... FOR UPDATE (Indexed Only)"]`,
     diagramCaption:
-      "서로 공존 가능한 Gap Lock을 두 트랜잭션이 동시에 잡은 뒤 INSERT를 시도할 때 발생하는 전형적인 Gap Lock 데드락 시퀀스",
+      "경합도에 따라 낙관적 락(저경합)과 조건부 원자적 UPDATE·비관적 락(고경합)을 나누고, 다건 잠금은 PK 오름차순으로 데드락을 차단합니다.",
     decisionMatrix: [
       {
-        scenario: "재고 100개를 두고 초당 수천 명이 동시에 1개씩 주문하는 선착순 핫스팟",
-        choice: "비관적 락(`FOR UPDATE`) 또는 조건부 `UPDATE` + Redis 분산 락/대기열 1차 필터링",
-        why: "고경합에서 낙관적 락을 쓰면 99%가 버전 충돌 예외 후 재시도를 반복해 DB CPU와 커넥션이 빠르게 고갈됩니다.",
-        pitfall: "Redis 분산 락을 걸었을 때 락 만료(TTL) 이후 DB 트랜잭션이 커밋되는 펜싱 토큰(Fencing Token) 이슈가 없도록 DB 조건문 검증을 함께 둬야 합니다.",
+        scenario: "사용자 프로필, 어드민 설정 수정 (동시 충돌 극히 드묾)",
+        choice: "낙관적 락 (`@Version` / `version = version + 1`)",
+        why: "평소 DB 락 대기가 전혀 없고 드문 동시 수정만 정확히 감지해 덮어쓰기를 막습니다.",
+        pitfall: "재시도 횟수 상한이 없거나 Jitter 없이 즉시 재시도하면 충돌 시 스레드 풀을 점유할 수 있습니다.",
       },
       {
-        scenario: "관리자 백오피스에서 여러 담당자가 상품 상세 정보를 조회한 뒤 수십 초 후 수정 저장",
-        choice: "낙관적 락(`@Version`)",
-        why: "사용자의 화면 편집 시간 동안 DB 커넥션과 락을 물고 있을 수 없으며, 먼저 저장한 사람의 변경을 덮어쓰는 Second Lost Update를 막아야 하기 때문입니다.",
-        pitfall: "단순 재시도 루프를 걸어두면 A가 의도적으로 바꾼 내용을 B의 구 화면 데이터가 조용히 덮어쓰므로, UI 충돌 안내를 반환해야 합니다.",
+        scenario: "선착순 쿠폰/재고 차감 (수천 건이 동일 행 경쟁)",
+        choice: "조건부 원자적 `UPDATE` 또는 Redis 선차감(Lua) / 대기열",
+        why: "트랜잭션 내 `SELECT → 로직 → UPDATE` 왕복 동안 Row Lock을 쥐는 시간을 없애거나 DB 앞단에서 흡수합니다.",
+        pitfall: "JPA 영속성 컨텍스트 캐시와 벌크 `UPDATE`가 섞일 때는 1차 캐시 정합성(Clear)에 유의해야 합니다.",
       },
       {
-        scenario: "여러 워커 서버가 DB 테이블을 작업 큐로 사용해 중복 없이 10건씩 가져가 처리",
+        scenario: "계좌 이체, 다중 상품 주문 재고 차감 (복수 행 일괄 잠금)",
+        choice: "비관적 락(`FOR UPDATE`) + 대상 **PK 오름차순 정렬**",
+        why: "원인 행들의 잠금 순서를 전역적으로 고정해 순환 대기 데드락을 원천 차단합니다.",
+        pitfall: "인덱스가 없는 컬럼으로 `FOR UPDATE`를 걸면 테이블 전체가 잠기므로 반드시 인덱스 적중 여부를 확인합니다.",
+      },
+      {
+        scenario: "DB 기반 잡 큐 워커 여러 대의 작업 선점",
         choice: "`SELECT ... FOR UPDATE SKIP LOCKED LIMIT 10`",
-        why: "이미 다른 워커가 잠근 행을 기다리지 않고 건너뛰어 잠금 경합 없는 병렬 소비가 가능하기 때문입니다.",
-        pitfall: "워커가 처리 중 죽어도 커밋 전이면 롤백되어 재처리되지만, 외부 API 호출 포함 시 멱등성 키가 필수입니다.",
+        why: "다른 워커가 잠근 행을 기다리지 않고 건너뛰어 잠금 경합을 제거합니다.",
+        pitfall: "대규모 테이블에서 `WHERE status = 'READY'` 인덱스가 없으면 스캔 비용이 커지므로 복합 인덱스를 짝지어야 합니다.",
       },
     ],
     interviewQAs: [
       {
-        id: "qa-gap-lock-deadlock",
+        id: "qa-cs10-gap-deadlock",
         question:
-          "실무 MySQL(InnoDB)에서 단일 행을 다루는 것처럼 보이는 `SELECT ... FOR UPDATE` 후 `INSERT` 패턴에서 왜 데드락이 자주 발생하며 어떻게 막나요?",
-        intent:
-          "Gap Lock끼리는 충돌하지 않지만 Insert Intention Lock은 Gap Lock에 의해 블록된다는 InnoDB 고유 잠금 매트릭스를 이해하는지 확인합니다.",
+          "실무에서 `SELECT ... FOR UPDATE`로 없는 데이터를 확인한 뒤 `INSERT`하는 코드가 왜 동시 요청 시 데드락을 잘 일으키나요?",
+        intent: "Gap Lock + Insert Intention Lock 충돌 메커니즘 이해 검증",
         modelAnswer:
-          "없는 키(예: `id = 100`)를 `Repeatable Read`에서 `SELECT ... FOR UPDATE`로 조회하면 레코드가 없으므로 해당 위치가 속한 구간에 **Gap Lock**이 걸립니다. Gap Lock끼리는 호환되므로 Tx1과 Tx2가 동시에 같은 구간의 Gap Lock을 잡을 수 있습니다. 이어서 Tx1이 `INSERT`를 시도하면 Insert Intention Lock이 Tx2의 Gap Lock에 막히고, Tx2 역시 Tx1의 Gap Lock에 막혀 순환 대기 데드락이 바로 터집니다. 이를 피하려면 `INSERT ... ON DUPLICATE KEY UPDATE`나 Unique 제약 조건 기반 단일 `INSERT`로 2단계 조회-삽입을 없애거나 격리 수준을 `Read Committed`로 낮춰야 합니다.",
+          "InnoDB `REPEATABLE READ`에서 존재하지 않는 키를 `FOR UPDATE`로 조회하면 해당 키가 들어갈 빈 구간에 **Gap Lock**이 걸립니다. 이때 Gap Lock끼리는 호환되므로 트랜잭션 A와 B가 동시에 없는 키를 조회해 둘 다 Gap Lock을 획득할 수 있습니다. 이어서 A와 B가 각각 `INSERT`를 시도하면 **Insert Intention Lock**을 얻어야 하는데, 이 락은 상대방이 쥐고 있는 Gap Lock과 충돌하므로 A는 B를, B는 A를 기다리는 순환 대기가 성립해 즉시 **Deadlock**이 발생합니다.",
         followUp:
-          "만약 두 개의 다른 테이블 또는 두 행(A→B vs B→A)을 수정해 데드락이 난다면 가장 깔끔한 예방책은 무엇인가요?",
+          "어떻게 고쳐야 하나요? (조회 후 삽입 패턴 대신 Unique 제약 조건을 걸고 바로 `INSERT`한 뒤 `DuplicateKeyException`을 잡거나, `INSERT ... ON DUPLICATE KEY UPDATE` / `INSERT IGNORE`를 쓰고, 필요하다면 부모 엔티티 행에 먼저 락을 겁니다.)",
       },
       {
-        id: "qa-opt-vs-pess",
+        id: "qa-cs10-opt-vs-pess",
         question:
-          "낙관적 락과 비관적 락 중 어떤 상황에서 무엇을 선택해야 하며, 둘 다 성능 문제를 일으킬 수 있는 극단적 케이스를 설명해 주세요.",
-        intent:
-          "충돌 빈도에 따른 비용 모델과 재시도 폭풍 vs 커넥션 풀 고갈 트레이드오프를 명확히 비교하는지 평가합니다.",
+          "초당 1,000건의 선착순 재고 차감 API에 JPA 낙관적 락(`@Version`)을 쓰면 안 되는 이유를 DB 부하 관점에서 설명하세요.",
+        intent: "낙관적 락 실패 재시도 증폭과 비관적 락/원자적 연산의 비용 비교",
         modelAnswer:
-          "충돌이 드문 도메인 수정이나 사용자 편집 시간 동안 상태가 유지되어야 하는 긴 트랜잭션에는 **낙관적 락**이 유리합니다. 반대로 충돌이 잦고 실패 시 재시도 비용이 크거나 순차 처리가 필수인 재고·포인트·결제에는 **비관적 락**이 맞습니다. 다만 경합이 극심한 핫스팟에 낙관적 락을 쓰면 대부분 요청이 실패-재시도 루프를 돌며 DB 부하를 증폭시키는 '재시도 폭풍'이 생깁니다. 반대로 비관적 락을 긴 트랜잭션에 남용하면 락 대기 스레드들이 DB 커넥션 풀을 모두 점유해 서비스 전체가 멈춥니다.",
+          "재고가 100개인 상품에 1,000명이 몰리면, 낙관적 락에서는 수백 개의 트랜잭션이 동시에 같은 `version=1`을 읽어 비즈니스 로직을 탄 뒤 `UPDATE ... WHERE version=1`에서 단 1건만 성공하고 나머지는 모두 실패합니다. 이 실패 요청들이 3~5번씩 재시도를 돌면 실제 DB에 날아가는 쿼리와 커넥션 점유가 3,000~5,000배로 불어나 DB가 뻗습니다. 반면 비관적 락이나 `WHERE qty >= 1` 원자적 UPDATE는 순차 직렬화로 실패 재시도 없이 100건만 깔끔히 처리하고 나머지는 즉시 품절 응답을 낼 수 있으며, 더 큰 트래픽은 앞단 Redis Lua/대기열로 넘겨야 합니다.",
         followUp:
-          "Spring JPA 환경에서 `@Lock(LockModeType.PESSIMISTIC_WRITE)` 사용 시 타임아웃과 데드락 예외 처리는 어떻게 구성하나요?",
+          "비관적 락을 쓸 때도 DB 커넥션 풀 고갈을 막으려면 어떤 옵션을 함께 써야 하나요? (`FOR UPDATE NOWAIT`이나 짧은 `innodb_lock_wait_timeout` / JPA `jakarta.persistence.lock.timeout`을 설정해 무한 대기를 막고, 앞단 대기열이나 Rate Limiter로 동시 진입 수를 제한합니다.)",
       },
     ],
     examTraps: [
       {
-        trap: "PK 인덱스가 없는 조건으로 `UPDATE`를 실행해도 `WHERE` 절에 맞는 1개 행만 잠긴다고 생각함",
-        reason:
-          "InnoDB 락은 **인덱스 엔트리**에 걸리므로, 사용할 인덱스가 없으면 클러스터드 인덱스 전체를 풀 스캔하며 통과하는 모든 레코드와 갭에 잠금을 겁니다.",
-        fix:
-          "`UPDATE`/`DELETE`/`SELECT FOR UPDATE`의 `WHERE` 조건에는 반드시 적절한 인덱스가 걸려 있는지 실행 계획으로 검증하세요.",
+        trap: "낙관적 락은 DB 커넥션이나 트랜잭션이 전혀 필요 없다고 생각하는 경우",
+        reason: "최종 `UPDATE ... WHERE version = ?` 시점에 DB 트랜잭션 안에서 해당 행의 Row Lock을 잠깐 잡고 원자적으로 버전을 올려야 합니다.",
+        fix: "낙관적 락의 이점은 '조회~수정 사이 사용자 생각 시간이나 로직 수행 중'에 DB 락을 쥐고 있지 않는다는 점입니다.",
       },
       {
-        trap: "낙관적 락 충돌 시 DB가 자동으로 대기했다가 재실행해 준다고 오해함",
-        reason:
-          "낙관적 락은 DB 락을 쓰지 않고 `version` 조건 불일치(`0 rows updated`)로 실패만 반환하므로, **재시도 로직(`@Retryable` 등) 또는 에러 응답**은 반드시 애플리케이션이 구현해야 합니다.",
-        fix:
-          "낙관적 락 설계 시 재시도 횟수, 백오프, 멱등성을 함께 설계하세요.",
+        trap: "InnoDB 데드락이 나면 수동으로 락을 풀 때까지 서버가 영원히 멈춰 있을 것이라 여기는 경우",
+        reason: "InnoDB는 Wait-for Graph를 감시하다 데드락이 감지되면 Undo 로그 크기가 작은(롤백 비용이 적은) 트랜잭션을 즉시 피해자(Victim)로 정해 강제 롤백(`Error 1213`)합니다.",
+        fix: "롤백된 피해자 트랜잭션을 애플리케이션이 어떻게 처리할지(오류 반환 vs Jitter 기반 멱등 재시도)를 설계해야 합니다.",
       },
-    ],
-    studyChecklist: [
-      "Record Lock, Gap Lock, Next-Key Lock, Insert Intention Lock의 호환성과 동작 조건을 설명할 수 있다.",
-      "Gap Lock으로 인해 데드락이 발생하는 대표 시나리오와 예방 패턴을 말할 수 있다.",
-      "낙관적 락, 비관적 락, 조건부 원자 업데이트, `SKIP LOCKED`의 선택 기준을 제시할 수 있다.",
     ],
     officialDocs: [
       {
@@ -596,217 +500,167 @@ export const STAGE3_CS_TOPICS: StudyTopicDetail[] = [
   {
     slug: "db-replication-sharding-nosql-cap",
     stageId: "stage3-database",
+    code: "CS-11",
     title: "대용량 DB 확장: Replication, Partitioning, Sharding과 CAP/PACELC",
     subtitle:
-      "Replication Lag·Read-Your-Own-Writes, Range/Consistent Hash 샤딩, LSM-Tree(NoSQL)와 분산 트레이드오프",
+      "Master-Replica 비동기 복제 지연과 Outbox, Partitioning vs Sharding·Consistent Hashing, CAP·PACELC와 Polyglot Persistence 5단계 스케일링",
     updatedAt: "2026-12-28",
-    estimatedMinutes: 45,
-    summaryPoints: [
+    estimatedMinutes: 20,
+    keyTerms: [
       {
-        label: "Replication과 비동기 복제 지연 대응",
-        text: "Primary-Replica 구조는 읽기 부하를 수평 분산하지만 **비동기 복제 지연(Replication Lag)**으로 인해 방금 쓴 데이터를 못 읽는 문제가 생기며, **Read-Your-Own-Writes**나 Semi-Sync 복제로 보완합니다.",
+        term: "Replication Lag",
+        shortDef:
+          "Primary(Master)의 Binlog/WAL 변경 사항이 네트워크를 타고 Replica(Read)에 비동기로 적용되는 시차 동안 구버전 데이터가 조회되는 현상입니다.",
       },
       {
-        label: "Partitioning(단일 DB) vs Sharding(다중 DB)",
-        text: "단일 인스턴스 내 테이블 물리 분할(**Partitioning**)로 인덱스/정리 비용을 줄이고, 쓰기 한계 돌파 시 데이터를 여러 노드에 나누는 **Sharding**을 적용하되 **Consistent Hashing**과 샤드 키 설계로 핫스팟·재분배를 제어합니다.",
+        term: "Partitioning vs Sharding",
+        shortDef:
+          "단일 DB 인스턴스 안에서 테이블을 논리/물리 분할하는 **Partitioning**과, 데이터를 여러 독립 DB 서버로 분산 저장하는 **Sharding**입니다.",
       },
       {
-        label: "CAP에서 PACELC, 그리고 B+Tree vs LSM-Tree",
-        text: "분산 시스템은 네트워크 단절(P)에서의 일관성(C)·가용성(A) 선택과 함께 평상시 지연(L)과 일관성(C)을 저울질하는 **PACELC**로 판단해야 합니다. 대용량 쓰기 지향 NoSQL은 순차 Append 중심의 **LSM-Tree**를 주로 채택합니다.",
+        term: "Consistent Hashing",
+        shortDef:
+          "해시 링 위에 노드와 키를 배치해 샤드 노드가 추가·제거돼도 전체 데이터의 `1/N`만 이동시켜 리밸런싱 충격을 줄이는 라우팅 기법입니다.",
+      },
+      {
+        term: "CAP vs PACELC",
+        shortDef:
+          "네트워크 단절(**P**) 시 일관성(**C**)·가용성(**A**) 중 택일하는 **CAP**에 더해, 정상 상태(**E**)에서도 지연(**L**)과 일관성(**C**)의 거래를 명시한 **PACELC**입니다.",
       },
     ],
-    deepDiveConcepts: [
+    storyBridge: {
+      fromPrev:
+        "CS-10까지 단일 DB 인스턴스의 인덱스, MVCC, 잠금 제어를 완성했습니다. 이제 단일 노드의 IOPS·저장 용량·쓰기 처리량 한계에 부딪혔을 때, 복제와 샤딩으로 수평 확장하면서 발생하는 복제 지연과 분산 일관성 트레이드오프를 다룹니다.",
+      toNext:
+        "DB를 복제·샤딩해도 DB 앞단의 읽기 트래픽을 흡수하지 못하면 디스크와 커넥션 풀이 먼저 고갈됩니다. Stage 4의 첫 편인 CS-12(`arch-caching-cdn-consistency`)로 넘어가 CDN·로컬·Redis 다계층 캐싱과 DB-캐시 정합성·스탬피드 방어 전략을 설계합니다.",
+    },
+    coreAxiom:
+      "데이터베이스 확장은 단일 튜닝에서 시작해 복제·샤딩으로 나아가며, 분산 노드가 늘어나는 순간 모든 설계는 '복제 지연과 네트워크 단절 속에서 일관성(C)과 지연/가용성(L/A) 중 무엇을 우선할 것인가'라는 PACELC 선택으로 귀결됩니다.",
+    metaphor:
+      "단일 식당 주방(Single DB)이 붐비면 먼저 메뉴판을 정리하고(인덱스), 서빙만 맡는 분점(Read Replica)을 냅니다. 주문(쓰기) 자체가 주방 한 곳에서 감당 안 되면 강남점·강북점(Sharding)으로 손님을 쪼개야 하지만, 손님이 두 지점의 장부를 합쳐서 보려 하면(Cross-Shard Join) 계산이 느려지고 어렵습니다.",
+    sections: [
       {
-        id: "replication-lag-consistency",
-        term: "DB Replication 방식과 Replication Lag 해결",
-        englishTerm: "Primary-Replica Replication & Lag Mitigation",
-        oneLineDef:
-          "Primary의 변경 로그(Binlog/WAL)를 Replica로 전파해 고가용성(Failover)과 읽기 확장을 달성하는 복제 아키텍처와 지연 대응 패턴입니다.",
-        whyItExists:
-          "단일 DB 서버 장애 시 서비스 중단을 막고, 전체 트래픽의 80~90%를 차지하는 읽기 쿼리를 여러 Replica로 분산해야 합니다.",
-        howItWorks: [
-          "**Async vs Semi-Sync vs Sync**: Async는 Primary 커밋 후 즉시 응답해 빠르지만 장애 시 미전파 트랜잭션이 유실될 수 있습니다. Semi-Sync는 최소 1대 Replica의 Relay Log 수신 ACK를 받아 내구성을 높입니다.",
-          "**Statement vs Row-based Replication**: Statement 복제는 비결정적 함수(`NOW()`, `UUID()`)나 부하 유발 쿼리 재실행 문제가 있어 실무에서는 변경된 행 데이터를 기록하는 **Row-based(RBR)**가 표준입니다.",
-          "**Replication Lag 원인**: 대량 배치 쓰기, Replica의 제한된 Apply 스레드 병목, Replica에서 도는 장기 분석 쿼리와의 락 경합 때문에 수백 ms~수십 초 지연이 생깁니다.",
-          "**정합성 보장 패턴**: 사용자가 방금 수정한 글을 바로 조회할 때 어긋나지 않도록 **사용자 본인 쓰기 직후 일정 시간은 Primary로 라우팅(Read-Your-Own-Writes)**하거나 복제 오프셋(GTID/LSN) 도달까지 대기합니다.",
+        id: "replication-lag-outbox",
+        title: "Master-Replica 복제 지연(Lag)과 Read-Your-Own-Writes",
+        takeaway:
+          "비동기 복제는 쓰기 지연을 낮추는 대신 복제 시차 동안 구버전을 읽는 문제를 낳으므로, 쓰기 직후 읽기는 Primary로 붙이고 외부 전파는 Transactional Outbox로 안전하게 이어갑니다.",
+        steps: [
+          "읽기 트래픽이 80~90% 이상인 서비스는 **Primary(Write) + Read Replica(Read)** 구조로 읽기 부하를 수평 분산합니다.",
+          "대부분의 운영 DB는 쓰기 성능 저하와 Replica 장애 전파를 피하기 위해 **비동기 복제**(또는 1대만 확인하는 Semi-Sync)를 씁니다. 이때 Primary가 커밋한 뒤 Replica가 Binlog/WAL을 재생하기 전 수십 ms~수 초 동안 **Replication Lag**이 발생합니다.",
+          "사용자가 게시글을 작성(`POST`)하고 곧바로 리다이렉트(`GET`)됐는데 Replica에서 아직 반영 전이라 자기 글이 안 보이는 **Read-Your-Own-Writes** 깨짐 현상이 실무 단골 버그입니다.",
+          "이를 막으려면 ① 방금 쓴 사용자 세션에 한해 일정 시간 동안 Primary로 라우팅(Sticky Primary)하거나 ② 결제·권한 변경 등 중요 읽기는 Primary 지정(`@Transactional(readOnly = false)` 또는 라우팅 어노테이션)을 씁니다. 또한 복제/메시지 브로커로의 상태 전파 유실은 **Transactional Outbox**(같은 DB 트랜잭션 내 Outbox 테이블 기록 후 CDC/릴레이 발행)로 보장합니다.",
         ],
-        keyFieldsOrFlags: [
-          {
-            name: "GTID (Global Transaction ID)",
-            role: "복제 토폴로지 변경 및 Failover 시 Replica가 이어받을 정확한 지점을 식별하는 전역 트랜잭션 번호",
-          },
-          {
-            name: "Split-Brain",
-            role: "네트워크 단절로 구 Primary와 승격된 새 Primary가 동시에 쓰기를 받아 데이터가 갈라지는 치명적 장애(Fencing/Quorum 필수)",
-          },
-          {
-            name: "Read-Your-Own-Writes",
-            role: "쓰기 후 세션/토큰 타임스탬프나 키 기준으로 일정 TTL 동안 Primary 읽기를 강제하는 일관성 기법",
-          },
-        ],
-        mentalModel:
-          "본점(Primary)이 장부를 적자마자 바로 손님에게 영수증을 주면서(Async) 뒤편에서 지점(Replica)들에 팩스를 보내는 구조라, 손님이 길 건너 지점에 너무 빨리 가면 방금 기록이 아직 안 도착했을 수 있습니다.",
+        contrast: {
+          problemTitle: "무조건적 Read/Write 분리 + 대량 배치로 인한 Lag 폭증",
+          problemDetail:
+            "Primary에서 100만 건 `UPDATE` 배치를 돌리면 Replica의 단일/소수 복제 스레드가 밀려 Lag가 수십 초로 벌어지고, 방금 회원가입·주문한 유저가 Replica에서 '존재하지 않는 주문' 404 에러를 겪습니다.",
+          solutionTitle: "Critical Read Primary 고정 + LSN 기반 대기 / Outbox",
+          solutionDetail:
+            "쓰기 직후 본인 조회나 정산 검증 읽기는 Primary(또는 유저별 `lastWriteTimestamp` 창 안의 Primary Sticky)로 보내고, 대량 배치는 청크 분할(Chunking)로 복제 지연을 통제하며, 타 시스템 연동은 **Outbox + CDC**로 분리합니다.",
+        },
+        realWorldBridge:
+          "MySQL InnoDB Cluster(Group Replication)나 Aurora처럼 스토리지·쿼럼 복제를 쓰더라도 지연과 비용의 트레이드오프는 남아 있으므로, Spring `AbstractRoutingDataSource` 설계 시 '읽기 전용 = 무조건 Replica'가 아니라 '지연 허용 가능한 읽기 = Replica'로 기준을 세워야 합니다.",
       },
       {
-        id: "sharding-consistent-hashing",
-        term: "Partitioning vs Sharding과 Consistent Hashing",
-        englishTerm: "Horizontal Sharding & Consistent Hashing",
-        oneLineDef:
-          "쓰기 처리량과 단일 노드 저장 한계를 넘기 위해 데이터를 샤드 키 기준으로 다수 독립 DB 노드에 분산 배치하는 수평 분할 아키텍처입니다.",
-        whyItExists:
-          "Replication은 읽기만 확장할 뿐 모든 쓰기는 단일 Primary로 모입니다. 초당 수만 건 이상의 쓰기와 수십 TB 데이터를 감당하려면 쓰기 자체를 여러 노드로 쪼개야 합니다.",
-        howItWorks: [
-          "**Partitioning vs Sharding**: Partitioning은 단일 DB 인스턴스 안에서 월별(`created_at`) 등으로 물리 테이블만 쪼개 인덱스 축소와 `DROP PARTITION` 고속 삭제에 씁니다. Sharding은 물리적으로 다른 DB 서버들로 데이터를 나눕니다.",
-          "**Modulo(`hash(k) % N`)의 재앙**: 노드 수 `N`이 4에서 5로 늘면 거의 모든 키의 나머지 값이 바뀌어 전체 데이터의 80% 이상을 네트워크로 이관(Resharding)해야 합니다.",
-          "**Consistent Hashing & Virtual Nodes**: 해시 공간을 원형 링(`0 ~ 2^32-1`)으로 구성하고 노드마다 수백 개의 **가상 노드(VNode)**를 흩뿌려 둡니다. 노드 추가나 제거 시 인접한 `1/N` 비율의 데이터만 이동하고 쏠림도 줄어듭니다.",
-          "**샤딩의 대가**: 크로스 샤드 `JOIN`·집계가 불가능해지고 단일 RDB ACID를 넘는 **분산 트랜잭션(2PC/Saga)**이 필요합니다. 특정 셀럽이나 테넌트에 몰리는 **Hot Shard** 재분할도 까다롭습니다.",
+        id: "partitioning-sharding-hashing",
+        title: "Partitioning vs Sharding, 샤드 키 설계와 Consistent Hashing",
+        takeaway:
+          "Partitioning은 단일 DB의 관리·인덱스 효율을 높여주지만 쓰기 용량 한계는 못 넘으며, Sharding 시에는 Cross-Shard 조인을 피하는 샤드 키와 리밸런싱 충격이 적은 Consistent Hashing이 핵심입니다.",
+        steps: [
+          "**Partitioning**은 단일 DB 인스턴스 내부에서 거대 테이블을 날짜(Range)나 해시 기준으로 물리 파일만 쪼개 **Partition Pruning**으로 스캔 범위를 줄이고 오래된 파티션을 `DROP`하기 쉽게 만듭니다. 단, 단일 장비의 CPU·IOPS 한계는 공유합니다.",
+          "**Sharding**은 데이터를 여러 독립 DB 노드에 쪼개 **쓰기 처리량과 저장 용량까지 수평 확장**합니다. 하지만 샤드가 나뉘면 샤드 간 `JOIN`, 전역 `ORDER BY`, 분산 트랜잭션(2PC) 비용이 급증하므로 모든 핵심 쿼리가 단일 샤드(`user_id` 또는 `tenant_id` 기준) 안에서 끝나도록 **Shard Key**를 잡아야 합니다.",
+          "단순 모듈러 해시(`hash(key) % N`)로 샤드를 나누면 서버가 `N`대에서 `N+1`대로 늘어날 때 거의 모든 키의 위치가 바뀌어 대규모 데이터 이동이 발생합니다.",
+          "**Consistent Hashing**은 0~2^32 해시 링 위에 가상 노드(Virtual Nodes, 부하 균등화)와 함께 DB 샤드를 배치해 노드 추가·제거 시 인접 구간의 **`1/N` 데이터만 이동**시킵니다. 실무 RDBMS 샤딩에서는 링에 더해 논리 샤드(예: 1,024개 버킷)를 미리 쪼개 물리 노드에 매핑하는 Lookup/Directory 방식도 널리 씁니다.",
         ],
         comparison: {
-          title: "샤딩 전략별 데이터 분포 및 재분할 특성",
-          headers: ["샤딩 전략", "분산 방식", "장점 vs 치명적 한계"],
+          title: "Table Partitioning vs Horizontal Sharding",
+          headers: ["구분", "인프라 범위 및 확장 대상", "장점 및 제약"],
           rows: [
-            ["Range Sharding", "ID/날짜 범위별 노드 매핑", "범위 조회 우수; 최신 구간에 쓰기 집중(Hotspot)"],
-            ["Hash / Consistent Hash", "샤드 키 해시 기반 링/슬롯 매핑", "쓰기 균등 분산 및 재분할 최소화; 범위/크로스 조인 불가"],
-            ["Directory(Lookup) Sharding", "별도 매핑 테이블로 키-샤드 관리", "유연한 데이터 이동 가능; Lookup DB가 SPOF·병목 위험"],
+            ["`Partitioning`", "단일 DB 노드 내부 분할", "SQL 변경 불필요, Partition Pruning 및 빠른 데이터 아카이빙(`DROP`); 단일 노드 IOPS 한계"],
+            ["`Sharding`", "복수 독립 DB 노드로 분산", "쓰기·용량 무한 수평 확장; Cross-Shard 조인·집계·분산 트랜잭션 불가/고비용"],
           ],
         },
-        mentalModel:
-          "매장 1곳(단일 Primary)에 계산대(Replica)만 늘려도 주방(쓰기)이 하나면 결국 막히므로, 메뉴나 지역별로 매장을 여러 개로 쪼개 독립 운영하는(Sharding) 대신 통합 영수증(크로스 조인)은 포기해야 합니다.",
+        realWorldBridge:
+          "대용량 멀티테넌트 B2B SaaS나 메신저 서비스는 `tenant_id`나 `channel_id`를 샤드 키로 잡아 대부분 API가 1개 샤드 안에서 완결되게 설계합니다.",
       },
       {
-        id: "cap-pacelc-lsm",
-        term: "CAP / PACELC 정리와 RDB(B+Tree) vs NoSQL(LSM-Tree)",
-        englishTerm: "CAP/PACELC Theorem & LSM-Tree Storage",
-        oneLineDef:
-          "분산 데이터 저장소가 네트워크 분단(P)과 평상시(E)에 일관성·가용성·지연 시간 중 무엇을 희생하는지 설명하는 이론과 쓰기 특화 스토리지 구조입니다.",
-        whyItExists:
-          "막연하게 'NoSQL이 빠르다'고 선택하기보다 일관성 모델과 디스크 쓰기 엔진(B+Tree vs LSM-Tree) 차이에 근거해 저장소를 결정해야 합니다.",
-        howItWorks: [
-          "**CAP 정리의 현실**: 분산 환경에서 네트워크 분단(`P`)은 피할 수 없습니다. 실제 선택지는 **CP**(분단 시 오류를 반환하더라도 구데이터 차단: ZooKeeper, HBase) 또는 **AP**(분단 시에도 응답하되 사후 충돌 해소: Cassandra, DynamoDB 기본)입니다.",
-          "**PACELC 확장**: 네트워크가 정상인 평상시(`Else`)에도 복제 동기화 때문에 **지연(`L`)**과 **일관성(`C`)** 중 우선순위를 정해야 합니다. 예를 들어 DynamoDB는 PA/EL, Spanner는 PC/EC 성향을 띱니다.",
-          "**LSM-Tree (Log-Structured Merge-Tree)**: Cassandra·RocksDB·ScyllaDB 등은 쓰기 요청을 메모리 **MemTable**과 순차 **WAL**에 Append합니다. 가득 차면 불변 **SSTable**로 디스크에 순차 플러시해 쓰기 속도가 매우 빠릅니다.",
-          "**Compaction 비용**: LSM-Tree는 읽기 시 MemTable과 여러 SSTable(Bloom Filter로 불필요 파일 생략)을 함께 조회해야 합니다. 백그라운드 **Compaction**이 도는 구간에서는 I/O 스파이크가 생길 수 있습니다.",
+        id: "cap-pacelc-polyglot-scaling",
+        title: "CAP vs PACELC, Polyglot Persistence와 5단계 데이터 스케일링",
+        takeaway:
+          "실무 분산 시스템은 장애 시(P)뿐 아니라 평상시(E)에도 지연(L)과 일관성(C) 사이를 조율하며, 워크로드 성격에 따라 B+Tree RDB와 LSM-Tree NoSQL을 조합합니다.",
+        steps: [
+          "**CAP 정리**는 네트워크 단절(**P**) 상황에서 **일관성(C)**과 **가용성(A)**을 동시에 만족할 수 없다는 원칙입니다. 그러나 네트워크 분단(P)이 없는 평상시에도 모든 노드가 동기 합의를 기다리면 응답 지연이 커지므로, 이를 보완한 **PACELC**(`If P -> A or C; Else -> L or C`)로 시스템을 분류합니다.",
+          "금융 원장이나 분산 코디네이터(ZooKeeper/etcd)는 `PC/EC`(장애 시에도, 평시에도 일관성 우선), 실시간 피드·장바구니(Cassandra/DynamoDB)는 보통 `PA/EL`(가용성과 저지연 우선, 최종 일관성) 성격을 띱니다.",
+          "저장 엔진 구조에서도 트랜잭션·범위 조회에 강한 **B+Tree RDBMS**와, 모든 쓰기를 메모리(MemTable)·WAL에 순차 추가한 뒤 SSTable로 병합(Compaction)해 초고속 쓰기를 내는 **LSM-Tree NoSQL(Cassandra, RocksDB)**을 용도별로 섞어 쓰는 **Polyglot Persistence**가 표준입니다.",
+          "실무 DB 스케일링은 무턱대고 샤딩부터 하지 않고 **① 인덱스·쿼리 튜닝 → ② 수직 확장(Scale-Up) → ③ Read Replica + 캐시(Redis) → ④ 파티셔닝·아카이빙(Hot/Cold 분리) → ⑤ 수평 샤딩 · CQRS/NoSQL 분리**의 5단계를 밟는 것이 운영 복잡도를 최소화합니다.",
         ],
-        keyFieldsOrFlags: [
-          {
-            name: "Quorum (`R + W > N`)",
-            role: "복제본 N개 중 읽기(R)와 쓰기(W) 노드 합이 N을 넘겨 최소 1개 겹치는 노드에서 최신 값을 보장하는 기법",
-          },
-          {
-            name: "Bloom Filter",
-            role: "LSM-Tree 읽기 시 특정 키가 SSTable 파일에 '절대 없음'을 메모리 비트 배열로 O(1) 판별해 디스크 I/O 차단",
-          },
-          {
-            name: "Tombstone",
-            role: "LSM-Tree는 수정/삭제도 Append로 처리하므로 삭제 마커를 추가했다가 Compaction 시 물리 제거",
-          },
-        ],
-        mentalModel:
-          "B+Tree는 서류철을 열어 해당 페이지를 직접 지우개로 고쳐 쓰는 방식(읽기 빠름, 랜덤 쓰기 비용), LSM-Tree는 무조건 메모장에 줄줄이 새로 적어둔 뒤 밤에 합본·정리(Compaction)하는 방식(쓰기 초고속)입니다.",
-      },
-    ],
-    architectureSteps: [
-      {
-        step: "01",
-        title: "읽기/쓰기 라우팅 및 샤드 키 해싱",
-        detail:
-          "애플리케이션/프록시가 쓰기와 Read-Your-Own-Writes 대상 읽기는 Primary로, 일반 읽기는 Replica로 보내며 샤딩 환경에서는 샤드 키로 대상 샤드를 결정합니다.",
-        tag: "Routing",
-      },
-      {
-        step: "02",
-        title: "스토리지 엔진 쓰기 (B+Tree WAL vs LSM MemTable)",
-        detail:
-          "RDB는 WAL+버퍼 풀 갱신을, LSM 기반 NoSQL은 순차 WAL+MemTable Append 및 Quorum(`W`) 복제 응답을 수행합니다.",
-        tag: "Write Path",
-      },
-      {
-        step: "03",
-        title: "복제 로그 스트리밍 및 Replica 반영",
-        detail:
-          "Primary의 변경 로그가 비동기/반동기 채널을 통해 Replica로 전달되어 읽기 전용 노드의 상태를 따라잡습니다.",
-        tag: "Replication",
-      },
-      {
-        step: "04",
-        title: "Compaction / Failover 및 재균형",
-        detail:
-          "LSM 엔진은 SSTable 병합(Compaction)으로 읽기 성능을 회복하며, 노드 장애 시 Raft/Quorum 기반 선출 또는 Consistent Hash 링 재분배가 동작합니다.",
-        tag: "Maintain",
+        realWorldBridge:
+          "주문·결제 코어는 ACID가 보장되는 PostgreSQL/MySQL(CP 성향)에 두고, 초당 수십만 건 쌓이는 클릭 로그·IoT 시계열은 LSM-Tree 기반 Cassandra/ClickHouse(PA/EL 성향)로 분리하는 구조가 대표적입니다.",
       },
     ],
     architectureMermaid: `flowchart LR
-  App["App / Router (Shard Key)"] -->|"Write / Strong Read"| P1["Shard 1 Primary"]
-  App -->|"Eventual Read"| R1["Shard 1 Replica"]
-  App -->|"Hash Range 2"| P2["Shard 2 Primary"]
-  P1 -->|"Async / Semi-Sync Log"| R1
-  P1 -->|"Storage"| Engine["B+Tree (In-Place) or LSM-Tree (MemTable -> SSTable)"]`,
+  App["App Service"] -->|"1. Critical Write / Sticky Read"| Primary["Primary DB (B+Tree + Outbox)"]
+  Primary -->|"Async Binlog / WAL"| Rep["Read Replicas (Eventual Read)"]
+  Primary -->|"CDC / Outbox Relay"| MQ["Event Bus (Kafka)"]
+  App -->|"2. High-Throughput Logs"| LSM["NoSQL (LSM-Tree, PA/EL)"]
+  App -->|"3. Scale Out Beyond 1 Node"| Router["Shard Router (Consistent Hash)"]
+  Router --> S1["Shard 1 (User 0..N)"]
+  Router --> S2["Shard 2 (User N+1..M)"]`,
     diagramCaption:
-      "샤드 키 라우팅, Primary-Replica 복제 경로 및 내부 스토리지 엔진(B+Tree/LSM)의 확장 아키텍처",
+      "단일 노드 한계를 넘을 때 Primary-Replica 복제와 Outbox 비동기 전파, Consistent Hashing 기반 샤딩, 워크로드별 NoSQL 분리를 조합합니다.",
     decisionMatrix: [
       {
-        scenario: "사용자 프로필/게시글 등록 직후 상세 페이지로 리다이렉트했는데 방금 쓴 글이 안 보임",
-        choice: "Read-Your-Own-Writes (쓰기 직후 1~5초간 사용자 세션/캐시 플래그로 Primary 읽기 강제)",
-        why: "전체 시스템을 동기 복제(`Sync`)로 바꾸면 쓰기 지연이 치명적이지만, 자기 자신의 최근 쓰기만 Primary로 돌리면 비용 없이 체감 정합성을 지키기 때문입니다.",
-        pitfall: "Spring `@Transactional(readOnly = true)` 분기에서 쓰기 서비스가 끝난 뒤 곧바로 별도 읽기 트랜잭션이 Replica로 라우팅되는 구조를 놓치기 쉽습니다.",
+        scenario: "로그·이력 테이블이 수억 건으로 커져 인덱스 성능과 삭제가 느림",
+        choice: "월/일 단위 Range **Partitioning** + 오래된 파티션 `DROP` & 콜드 스토리지(S3) 이관",
+        why: "아직 쓰기 QPS는 단일 노드에서 감당 가능하므로 샤딩 복잡도 없이 조회 범위와 삭제 비용(`DELETE` 대신 `DROP`)만 즉시 줄입니다.",
+        pitfall: "파티션 키(`created_at`)가 `WHERE` 조건에 빠지면 모든 파티션을 다 뒤져 오히려 느려집니다.",
       },
       {
-        scenario: "단일 RDB가 디스크 용량 10TB, 쓰기 TPS 3만 건에 근접해 스케일업 한계 도달",
-        choice: "1단계: 아카이빙·Partitioning·CQRS 분리 → 2단계: 최후의 수단으로 Application Sharding 또는 NewSQL(Vitess/TiDB) 검토",
-        why: "샤딩을 도입하는 순간 크로스 조인, 외래키, 분산 트랜잭션(2PC/Saga), 리샤딩 운영 복잡도가 폭발하기 때문입니다.",
-        pitfall: "읽기 부하만 높은 상황에서 성급히 샤딩부터 도입하면 Replica 증설이나 Redis 캐시로 풀 수 있는 문제에 과도한 운영 비용을 치르게 됩니다.",
+        scenario: "단일 Primary의 쓰기 IOPS·디스크 용량 자체가 포화",
+        choice: "**Sharding** 도입 (조회 패턴 기준 단일 샤드 키 선정 + Consistent Hashing/버킷 매핑)",
+        why: "쓰기 부하와 버퍼 풀 작업셋을 여러 물리 노드로 분산해야만 확장할 수 있습니다.",
+        pitfall: "샤딩 전에 인덱스 튜닝·캐싱·읽기 복제·불필요한 쓰기 제거가 선행되지 않으면 운영 난이도만 폭증합니다.",
       },
       {
-        scenario: "IoT 센서 시계열 로그, 채팅 메시지, 클릭스트림 등 초고속 대량 쓰기·수평 확장 필요",
-        choice: "LSM-Tree 기반 분산 NoSQL (Cassandra / DynamoDB / ScyllaDB, AP/EL 성향)",
-        why: "순차 Append 기반 MemTable 쓰기로 랜덤 디스크 I/O 없이 쓰기 처리량이 선형 확장되며 Quorum 튜닝이 가능하기 때문입니다.",
-        pitfall: "고빈도 `UPDATE`/`DELETE` 워크로드에 LSM-Tree를 쓰면 Tombstone 누적으로 읽기 지연이 폭증할 수 있습니다.",
+        scenario: "결제 원장 vs 소셜 좋아요·실시간 조회수 저장소 선택",
+        choice: "결제 원장은 RDBMS(`PC/EC`), 대규모 쓰기 로그는 LSM-Tree NoSQL(`PA/EL`)",
+        why: "PACELC 트레이드오프에 맞춰 금전 정합성은 동기 일관성을, 대량 쓰기·가용성은 최종 일관성과 순차 쓰기 엔진을 택합니다.",
+        pitfall: "NoSQL에 임의 다중 조건 `JOIN`과 강한 트랜잭션을 기대하면 애플리케이션 코드가 괴물이 됩니다.",
       },
     ],
     interviewQAs: [
       {
-        id: "qa-replication-lag",
+        id: "qa-cs11-repl-lag",
         question:
-          "Primary-Replica 구조에서 읽기 분산을 적용했는데, 유저가 게시글을 작성하고 리다이렉트되자마자 '존재하지 않는 게시글'이 뜹니다. 원인과 해결 전략을 설명해 주세요.",
-        intent:
-          "비동기 복제 지연(Replication Lag)의 실무 증상과 다양한 일관성 완화 전략(Read-Your-Own-Writes, 응답 직결 데이터 반환 등)을 제시하는지 평가합니다.",
+          "Read/Write 분리 아키텍처에서 사용자가 게시글을 수정한 직후 새로고침했을 때 옛날 내용이 보이는 현상(Replication Lag)을 실무적으로 어떻게 해결하나요?",
+        intent: "Read-Your-Own-Writes 보장과 복제 지연 대응 패턴 3가지 이상 제시 여부",
         modelAnswer:
-          "비동기 복제 방식에서는 Primary 커밋 응답이 클라이언트에 돌아온 뒤, Binlog나 WAL이 Replica에 반영되기 전에 후속 `GET` 요청이 Replica로 가면 방금 쓴 글이 보이지 않습니다(Replication Lag). 이를 막으려면 쓰기 직후 3초 정도는 해당 유저의 요청을 Redis나 쿠키 마커로 감지해 Primary로 보내는 **Read-Your-Own-Writes** 패턴을 씁니다. 작성 API 응답 본문에 생성된 리소스를 실어 보내 프론트엔드가 재조회 없이 화면을 그리게 하거나, 정합성이 핵심인 조회만 명시적으로 Primary 데이터소스로 바인딩하는 방법도 효과적입니다.",
+          "크게 3가지 전략을 상황에 맞게 조합합니다. 첫째, 쓰기 작업 직후 1~3초(예상 최대 Lag) 동안 해당 사용자의 세션/토큰에 플래그를 두어 모든 읽기를 Primary로 보내는 **Sticky Primary 라우팅**입니다. 둘째, 결제 내역이나 마이페이지 수정 직후처럼 즉시 일관성이 필수인 API는 명시적으로 Primary DataSource를 타도록 지정합니다. 셋째, 클라이언트가 쓰기 응답 시 받은 DB의 **LSN/GTID 위치**를 다음 읽기 요청에 실어 보내면 Replica가 해당 위치까지 복제를 따라잡은 뒤 응답하게 하거나, 쓰기 응답 자체에 최신 데이터(또는 캐시 갱신)를 실어 내려주는 방식을 씁니다.",
         followUp:
-          "Replica 장애 시 새 Primary를 자동 승격(Failover)할 때 발생할 수 있는 Split-Brain을 어떻게 예방하나요?",
+          "복제 방식을 아예 Synchronous Replication으로 바꾸면 해결되지 않나요? (모든 Replica의 응답을 기다리면 Replica 1대만 느려지거나 죽어도 전체 서비스의 쓰기가 멈추고(가용성 저하) 지연이 급증하므로, 보통 핵심 금융 원장이 아닌 이상 비동기·Semi-Sync를 쓰고 읽기 라우팅으로 보완합니다.)",
       },
       {
-        id: "qa-cap-pacelc-lsm",
+        id: "qa-cs11-sharding-key",
         question:
-          "CAP 정리의 한계를 보완한 PACELC 정리가 무엇인지 설명하고, 쓰기 위주 NoSQL(Cassandra 등)이 B+Tree 대신 LSM-Tree를 채택한 이유를 말씀해 주세요.",
-        intent:
-          "'C·A·P 중 2개 선택' 공식에서 나아가 평상시 Latency vs Consistency 선택과 스토리지 엔진의 I/O 패턴 차이를 연결해 설명하는지 확인합니다.",
+          "대규모 커머스 주문 테이블을 샤딩할 때 `order_id`, `user_id`, `created_at` 중 무엇을 샤드 키로 잡는 게 좋으며, 왜 단순 `hash % N` 대신 Consistent Hashing을 쓰나요?",
+        intent: "Hotspot 방지, Cross-Shard 쿼리 최소화, 리밸런싱 비용(Consistent Hashing) 이해 검증",
         modelAnswer:
-          "CAP 정리는 네트워크 분단(P)이라는 예외 상황에 초점을 맞춥니다. 반면 **PACELC**는 분단 시(P) A와 C 선택에 더해, **정상 상태(E)에서도 복제 대기에 따른 지연(L)과 일관성(C) 사이의 트레이드오프**가 있음을 짚어줍니다. 한편 Cassandra나 DynamoDB가 B+Tree 대신 **LSM-Tree**를 채택한 이유는 디스크 I/O 패턴 때문입니다. B+Tree는 갱신마다 디스크의 임의 페이지를 덮어쓰는 랜덤 I/O와 Page Split이 생기지만, LSM-Tree는 메모리(MemTable)와 디스크 WAL에 순차 Append만 한 뒤 비동기 순차 쓰기로 SSTable을 내려 쓰기 처리량을 크게 높일 수 있습니다.",
+          "`created_at`은 모든 신규 주문이 최신 날짜 샤드 한 대에만 몰리는 **Write Hotspot**을 만듭니다. `order_id`는 쓰기는 고르게 퍼지지만 '내 주문 목록 조회' 때마다 모든 샤드를 다 찔러야 하는 **Scatter-Gather** 문제가 생깁니다. 따라서 사용자별 주문 목록 조회가 핵심이라면 `user_id`를 샤드 키로 잡고(단, `order_id` 내부에 샤드 번호 비트를 인코딩해 단건 주문 조회도 라우팅 가능하게 설계) 셀러 정산 등 반대 축 조회는 비동기 CDC 기반 별도 검색/분석 저장소(Elasticsearch 등)로 분리합니다. 또한 단순 `hash % N`은 노드 추가 시 거의 모든 키(`(N-1)/N`)가 재배치되지만, **Consistent Hashing**(가상 노드 포함)은 인접 구간 **`1/N`만 이관**하면 되므로 증설 충격이 훨씬 작습니다.",
         followUp:
-          "LSM-Tree에서 데이터가 여러 SSTable 파일에 흩어져 있을 때 읽기 성능 저하를 막기 위해 사용하는 두 가지 핵심 장치는 무엇인가요? (Bloom Filter, Compaction)",
+          "만약 `user_id` 기준 샤딩인데 특정 대형 법인 계정(B2B) 한 곳에 주문이 50% 몰리는 Celebrity Hotspot이 생기면 어떻게 하나요? (`user_id` 뒤에 버킷 접미사를 붙이는 Salting이나 해당 대형 테넌트만 전용 샤드로 격리하는 매핑 테이블(Directory Sharding)을 결합합니다.)",
       },
     ],
     examTraps: [
       {
-        trap: "CAP 정리에 따라 네트워크 분단이 일어나지 않는 시스템(CA)을 선택하면 일관성과 가용성을 둘 다 100% 얻는다고 답함",
-        reason:
-          "여러 노드가 네트워크로 통신하는 분산 시스템에서 네트워크 단절(Partition)은 선택 사항이 아니라 물리적으로 반드시 발생하는 사건이므로 `CA` 시스템은 실존할 수 없습니다(단일 노드 RDB만 CA로 간주).",
-        fix:
-          "분산 DB는 반드시 `P`를 전제로 `CP` vs `AP`를 고르며, 정상 시점까지 고려한 **PACELC** 프레임워크로 설명하세요.",
+        trap: "CAP 정리에서 네트워크 장애가 없는 평상시에도 C와 A 중 하나를 포기해야 한다고 설명하는 경우",
+        reason: "CAP은 **Partition(P) 장애 상황**에서의 선택을 말하며, 정상 상태의 지연(L)과 일관성(C) 트레이드오프를 다루는 개념은 **PACELC**입니다.",
+        fix: "면접에서는 CAP과 함께 PACELC를 언급해 '평상시 동기 복제로 인한 지연(L) vs 강한 일관성(C)'까지 짚어주면 훨씬 정확합니다.",
       },
       {
-        trap: "Partitioning만 적용하면 여러 서버로 분산되어 쓰기 성능이 N배로 선형 확장된다고 오해함",
-        reason:
-          "단일 DB 내부의 테이블 Partitioning은 인덱스 트리 깊이와 오래된 데이터 삭제 비용을 줄여줄 뿐, 여전히 같은 CPU·디스크·메모리 자원을 공유하므로 다중 서버 확장인 **Sharding**과 다릅니다.",
-        fix:
-          "단일 인스턴스 내 물리 분할(Partitioning)과 다중 인스턴스 수평 분산(Sharding)을 명확히 구분해 사용하세요.",
+        trap: "데이터가 조금 느려졌다고 바로 샤딩부터 도입하려는 경우",
+        reason: "샤딩을 도입하는 순간 외래키, 다중 테이블 조인, 전역 유니크 제약, 분산 트랜잭션, 스키마 마이그레이션 난이도가 기하급수적으로 올라갑니다.",
+        fix: "인덱스·쿼리 튜닝 → 캐시(Redis) → Read Replica → 파티셔닝·아카이빙 순서로 충분히 뽑아낸 뒤 마지막 수단으로 샤딩을 택합니다.",
       },
-    ],
-    studyChecklist: [
-      "Primary-Replica 비동기 복제 지연 원인과 Read-Your-Own-Writes·Failover Split-Brain 대응을 설명할 수 있다.",
-      "Partitioning vs Sharding의 차이와 Consistent Hashing(가상 노드)이 리샤딩 비용을 줄이는 원리를 말할 수 있다.",
-      "CAP/PACELC 정리와 B+Tree(읽기/트랜잭션 중심) vs LSM-Tree(순차 쓰기/Bloom Filter/Compaction)의 트레이드오프를 설명할 수 있다.",
     ],
     officialDocs: [
       {

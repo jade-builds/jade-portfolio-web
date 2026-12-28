@@ -4,18 +4,19 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="SQL" value="SQL Query" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="Opt" value="Optimizer (Stats &amp; Cost)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="Sec" value="B+Tree Root -&gt; Branch -&gt; Le…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="Result" value="Return Rows Directly" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="326" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="ICP" value="ICP Filter on Index Leaf" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="326" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="Clus" value="Clustered Index (PK B+Tree)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SQL" target="Opt"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e2" value="Secondary Index" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Opt" target="Sec"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e3" value="Covering Index (U…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Sec" target="Result"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e4" value="Need Extra Columns" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Sec" target="ICP"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e5" value="Extract PK" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="ICP" target="Clus"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Clus" target="Result"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="Query" value="SQL Query" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Explain" value="EXPLAIN Plan" style="rhombus;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Sec" value="Secondary B+Tree (16KB Page…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Full" value="Full Scan Bottleneck" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Cover" value="All Columns in Index?" style="rhombus;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Fast" value="Covering Index Fast Path" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Clus" value="Clustered PK B+Tree (Double…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Query" target="Explain"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="const / ref / ran…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Explain" target="Sec"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="index / ALL (Slow)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Explain" target="Full"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Sec" target="Cover"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Yes (Using index)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Cover" target="Fast"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="No" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Cover" target="Clus"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

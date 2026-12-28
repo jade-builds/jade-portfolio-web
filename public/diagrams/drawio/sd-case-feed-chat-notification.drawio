@@ -1,24 +1,26 @@
 <mxfile host="app.diagrams.net">
   <diagram id="sd-case-feed-chat-notification" name="대용량 뉴스 피드와 실시간 채팅 · 알림 시스템 설계">
-    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="542">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="450">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="UA" value="User A (WebSocket)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="GW1" value="Gateway Node 1" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="CHAT" value="Chat / Feed Service" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="MSGDB" value="Message DB (Cassandra)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="326" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="REDIS" value="Redis (Session Map + Feed Z…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="PUB" value="Redis Pub/Sub / Kafka" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="326" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="GW2" value="Gateway Node 2] --&gt; UB[User…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="428" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="PUSH" value="Push Worker (APNs / FCM)] -…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="428" width="176" height="56" as="geometry" /></mxCell>
-        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="UA" target="GW1"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="GW1" target="CHAT"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CHAT" target="MSGDB"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CHAT" target="REDIS"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CHAT" target="PUB"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PUB" target="GW2"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PUB" target="PUSH"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="P" value="Post / Msg Author" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="197" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="SVC" value="Feed / Chat Service" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="197" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="FW" value="Fan-out Worker (Kafka)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="41" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="MSGDB" value="Chat DB (Shard by channel…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="119" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="REG" value="Redis Session Registry" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="197" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="PS" value="Redis Pub/Sub" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="275" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="PUSH" value="APNs / FCM Workers" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="353" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="FDB" value="Redis Feed ZSet" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="590" y="158" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="WS" value="WebSocket Gateway Cluster" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="590" y="236" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="P" target="SVC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Normal User" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SVC" target="FW"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Push postId" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="FW" target="FDB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="Persist Msg" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SVC" target="MSGDB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Lookup Online Node" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SVC" target="REG"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="Route Message" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SVC" target="PS"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PS" target="WS"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e8" value="Offline User" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SVC" target="PUSH"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

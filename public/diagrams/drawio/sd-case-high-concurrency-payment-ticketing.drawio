@@ -1,24 +1,24 @@
 <mxfile host="app.diagrams.net">
   <diagram id="sd-case-high-concurrency-payment-ticketing" name="선착순 티켓팅과 대규모 결제 정산 시스템 설계">
-    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1642" pageHeight="220">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="644">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="U" value="User" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="20" y="34" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="Q" value="Waiting Queue (Redis ZS…" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="198" y="118" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="T" value="Ticket API" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="376" y="34" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="R" value="Redis Seat Lock" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="554" y="118" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="DB" value="Order/Ledger DB" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="732" y="34" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="PG" value="External PG" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="910" y="118" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="Q-" value="Q-" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="1088" y="34" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="R-" value="R-" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="1266" y="118" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="PG-" value="PG-" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="1444" y="34" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="e1" value="Enter Queue &amp; Poll …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="U" target="Q"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e2" value="Issue Admission Tok…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Q-" target="U"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e3" value="Hold Seat (Token)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="U" target="T"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e4" value="SET seat:A12 userId…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="T" target="R"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e5" value="OK (Hold 5m)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="R-" target="T"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e6" value="Request Pay (Idempo…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="U" target="T"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="U" value="100k Users" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Q" value="Redis ZSet Waiting Queue" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="API" value="Ticketing API" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="LUA" value="Redis Lua (Stock &amp; Seat NX)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="PG" value="External PG API" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="LEDGER" value="Ledger DB + Outbox" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="K" value="Kafka" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="ISS" value="Ticket Issue &amp; Reconciliati…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="530" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="U" target="Q"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Throttle Token" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Q" target="API"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Atomic Check &amp; De…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="LUA"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="Idempotency-Key" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="PG"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Single Local TX" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="LEDGER"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="Debezium CDC" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="LEDGER" target="K"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="K" target="ISS"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

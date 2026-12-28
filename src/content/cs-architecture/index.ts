@@ -5,14 +5,14 @@ import { STAGE3_CS_TOPICS } from "@/content/cs-architecture/topics/stage3-databa
 import { STAGE4_CS_TOPICS } from "@/content/cs-architecture/topics/stage4-distributed-arch";
 import { STAGE5_CS_TOPICS } from "@/content/cs-architecture/topics/stage5-system-design";
 import type {
-  StudyStageMeta,
-  StudyStageProgress,
-  StudyTopicCatalogItem,
-  StudyTopicDetail,
-  StudyTrackStats,
-} from "@/content/study-hub/types";
+  CsStageMeta,
+  CsStageProgress,
+  CsTopicCatalogItem,
+  CsTopicDetail,
+  CsTrackStats,
+} from "@/content/cs-architecture/types";
 
-const TOPIC_DETAIL_LIST: readonly StudyTopicDetail[] = [
+const TOPIC_DETAIL_LIST: readonly CsTopicDetail[] = [
   ...STAGE1_CS_TOPICS,
   ...STAGE2_CS_TOPICS,
   ...STAGE3_CS_TOPICS,
@@ -20,28 +20,28 @@ const TOPIC_DETAIL_LIST: readonly StudyTopicDetail[] = [
   ...STAGE5_CS_TOPICS,
 ];
 
-const TOPIC_DETAIL_MAP: ReadonlyMap<string, StudyTopicDetail> = new Map(
+const TOPIC_DETAIL_MAP: ReadonlyMap<string, CsTopicDetail> = new Map(
   TOPIC_DETAIL_LIST.map((topic) => [topic.slug, topic]),
 );
 
-const STAGE_MAP: ReadonlyMap<string, StudyStageMeta> = new Map(
+const STAGE_MAP: ReadonlyMap<string, CsStageMeta> = new Map(
   CS_STAGES.map((stage) => [stage.id, stage]),
 );
 
-export function getCsStages(): readonly StudyStageMeta[] {
+export function getCsStages(): readonly CsStageMeta[] {
   return CS_STAGES;
 }
 
-export function getCsStageById(stageId: string): StudyStageMeta | undefined {
+export function getCsStageById(stageId: string): CsStageMeta | undefined {
   return STAGE_MAP.get(stageId);
 }
 
-export function getCsCatalog(): readonly StudyTopicCatalogItem[] {
+export function getCsCatalog(): readonly CsTopicCatalogItem[] {
   return CS_CATALOG;
 }
 
-export function getCsStats(): StudyTrackStats {
-  const stageProgress: Record<string, StudyStageProgress> = {};
+export function getCsStats(): CsTrackStats {
+  const stageProgress: Record<string, CsStageProgress> = {};
   for (const stage of CS_STAGES) {
     stageProgress[stage.id] = { published: 0, total: 0 };
   }
@@ -67,21 +67,21 @@ export function getCsStats(): StudyTrackStats {
   };
 }
 
-export function getPublishedCsTopics(): readonly StudyTopicDetail[] {
+export function getPublishedCsTopics(): readonly CsTopicDetail[] {
   return CS_CATALOG.filter((item) => item.status === "published")
     .map((item) => TOPIC_DETAIL_MAP.get(item.slug))
-    .filter((detail): detail is StudyTopicDetail => Boolean(detail));
+    .filter((detail): detail is CsTopicDetail => Boolean(detail));
 }
 
 export function getCsTopicDetailBySlug(
   slug: string,
-): StudyTopicDetail | undefined {
+): CsTopicDetail | undefined {
   return TOPIC_DETAIL_MAP.get(slug);
 }
 
 export function getAdjacentPublishedCsTopics(slug: string): {
-  prev: StudyTopicCatalogItem | null;
-  next: StudyTopicCatalogItem | null;
+  prev: CsTopicCatalogItem | null;
+  next: CsTopicCatalogItem | null;
 } {
   const publishedCatalog = CS_CATALOG.filter(
     (item) => item.status === "published" && TOPIC_DETAIL_MAP.has(item.slug),

@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net">
   <diagram id="arch-async-messaging-eda-outbox" name="비동기 메시징, EDA와 Transactional Outbox · Saga 패턴">
-    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1108" pageHeight="220">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1286" pageHeight="220">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -8,13 +8,15 @@
         <mxCell id="DB" value="Order DB (Outbox)" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="198" y="118" width="148" height="56" as="geometry" /></mxCell>
         <mxCell id="CDC" value="Debezium CDC" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="376" y="34" width="148" height="56" as="geometry" /></mxCell>
         <mxCell id="K" value="Kafka Broker" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="554" y="118" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="P" value="Payment Service" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="732" y="34" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="DB-" value="DB-" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="910" y="118" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="S" value="Stock Service" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="732" y="34" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="P" value="Payment Service" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="910" y="118" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="DB-" value="DB-" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="1088" y="34" width="148" height="56" as="geometry" /></mxCell>
         <mxCell id="e1" value="BEGIN TX: INSERT or…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="O" target="DB"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="e2" value="COMMIT" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="DB-" target="O"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e3" value="Tail WAL / Binlog" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CDC" target="DB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Tail Binlog / WAL" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CDC" target="DB"><mxGeometry relative="1" as="geometry" /></mxCell>
         <mxCell id="e4" value="Publish OrderCreate…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CDC" target="K"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e5" value="Deliver OrderCreated" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="K" target="P"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Reserve Stock (Chec…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="K" target="S"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="Publish StockReserv…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S" target="K"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>

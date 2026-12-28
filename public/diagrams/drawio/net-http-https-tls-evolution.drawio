@@ -5,11 +5,14 @@
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="C" value="Client" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="20" y="34" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="S" value="Server (TLS 1.3 + HTTP/…" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="198" y="118" width="148" height="56" as="geometry" /></mxCell>
-        <mxCell id="e1" value="ClientHello (SNI, A…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="S"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e2" value="ServerHello (key_sh…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S" target="C"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e3" value="Finished + HTTP/2 S…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="S"><mxGeometry relative="1" as="geometry" /></mxCell>
-        <mxCell id="e4" value="HTTP/2 Interleaved …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S" target="C"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="S" value="Server (Edge/LB)" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="198" y="118" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="S-" value="S-" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="376" y="34" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="TCP SYN" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="S"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="TCP SYN+ACK" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S-" target="C"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="TCP ACK + TLS Clien…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="S"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="ServerHello (key_sh…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S-" target="C"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="QUIC Initial + Clie…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="S"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="Handshake + Encrypt…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S-" target="C"><mxGeometry relative="1" as="geometry" /></mxCell>
       </root>
     </mxGraphModel>
   </diagram>
