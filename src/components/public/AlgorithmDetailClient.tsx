@@ -432,6 +432,19 @@ export function AlgorithmDetailClient({
                             {problem.spec.summary}
                           </p>
                         ) : null}
+                        {problem.programmersUrl ? (
+                          <div className="border-t border-rule pt-3">
+                            <a
+                              href={problem.programmersUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="b-card b-card-interactive inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-[12px] font-medium text-ink no-underline hover:text-accent"
+                            >
+                              <span>원문 링크 가기</span>
+                              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </a>
+                          </div>
+                        ) : null}
                       </div>
                     </details>
                   ) : null}
@@ -451,6 +464,19 @@ export function AlgorithmDetailClient({
                           <p key={idx}>{paragraph}</p>
                         ))}
                       </div>
+                      {problem.programmersUrl ? (
+                        <div className="mt-3 border-t border-rule pt-3">
+                          <a
+                            href={problem.programmersUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="b-card b-card-interactive inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-[12px] font-medium text-ink no-underline hover:text-accent"
+                          >
+                            <span>원문 링크 가기</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </a>
+                        </div>
+                      ) : null}
                     </div>
                   ) : null}
                 </>
