@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getPublishedProblems, getProblemDetailBySlug } from "../src/content/algorithm";
-import type { AlgorithmCategoryId, AlgorithmProblemDetail } from "../src/content/algorithm/types";
+import type { AlgorithmApproach, AlgorithmCategoryId, AlgorithmProblemDetail } from "../src/content/algorithm/types";
 import { getPublishedCsTopics } from "../src/content/cs-architecture";
 import { DRAWIO_SAMPLES } from "../src/content/diagrams/drawio-samples";
 import { getPublishedKafkaTopics } from "../src/content/kafka";
@@ -499,6 +499,154 @@ const ALGO_ENGINE_LABEL: Record<AlgorithmCategoryId, string> = {
   graph: "최단 경로 / 연결 요소 탐색",
 };
 
+function inferApproachArch(
+  p: AlgorithmProblemDetail,
+  approach: AlgorithmApproach,
+): {
+  modeLabel: string;
+  dsTitle: string;
+  condLabel: string;
+  stepAction: string;
+} {
+  const hay = `${approach.title} ${approach.summary} ${approach.snippetCode}`.toLowerCase();
+  if (hay.includes("sort") || hay.includes("정렬")) {
+    return {
+      modeLabel: "사전/값 정렬 후 인접 비교",
+      dsTitle: `정렬 버퍼 (O(N log N))\n${trunc(approach.spaceComplexity, 16)}`,
+      condLabel: "인접 쌍 / 경계 조건 충족?",
+      stepAction: "정렬 커서 이동",
+    };
+  }
+  if (hay.includes("hashset") || hay.includes("집합") || hay.includes("set")) {
+    return {
+      modeLabel: "고유 집합 (HashSet O(1))",
+      dsTitle: `고유 집합 (HashSet)\n${trunc(approach.timeComplexity, 16)}`,
+      condLabel: "포함 여부 / 크기 조건?",
+      stepAction: "집합 삽입 · 조회",
+    };
+  }
+  if (hay.includes("hashmap") || hay.includes("해시") || hay.includes("dict")) {
+    return {
+      modeLabel: "키-값 매핑 (HashMap O(1))",
+      dsTitle: `카운트 / 매핑 테이블\n${trunc(approach.timeComplexity, 16)}`,
+      condLabel: "키 카운트 / 목표값 도달?",
+      stepAction: "빈도 · 인덱스 갱신",
+    };
+  }
+  if (hay.includes("priorityqueue") || hay.includes("heapq") || hay.includes("힙")) {
+    return {
+      modeLabel: "우선순위 큐 (Heap)",
+      dsTitle: `최소/최대 힙 유지\n${trunc(approach.timeComplexity, 16)}`,
+      condLabel: "Top(Peek) 기준 충족?",
+      stepAction: "Push / Pop 재정렬",
+    };
+  }
+  if (hay.includes("stack") || hay.includes("queue") || hay.includes("deque") || hay.includes("스택") || hay.includes("큐")) {
+    return {
+      modeLabel: "스택 / 큐 버퍼 제어",
+      dsTitle: `스택 · 큐 상태 버퍼\n${trunc(approach.timeComplexity, 16)}`,
+      condLabel: "Top / Front 조건 판별?",
+      stepAction: "Push / Pop 전이",
+    };
+  }
+  if (hay.includes("bfs") || hay.includes("dfs") || hay.includes("탐색")) {
+    return {
+      modeLabel: "그래프 / 상태 공간 탐색",
+      dsTitle: `방문 체크 + Frontier\n${trunc(approach.timeComplexity, 16)}`,
+      condLabel: "목표 상태 / 정점 도달?",
+      stepAction: "인접 노드 확장",
+    };
+  }
+  if (hay.includes("dp") || hay.includes("메모") || hay.includes("점화식")) {
+    return {
+      modeLabel: "DP 상태 테이블 전이",
+      dsTitle: `DP 테이블 점화식\n${trunc(approach.timeComplexity, 16)}`,
+      condLabel: "목표 상태 계산 완료?",
+      stepAction: "부분 문제 전이",
+    };
+  }
+  if (hay.includes("이분") || hay.includes("binary") || hay.includes("mid")) {
+    return {
+      modeLabel: "파라메트릭 이분 탐색",
+      dsTitle: `탐색 구간 [left, right]\n${trunc(approach.timeComplexity, 16)}`,
+      condLabel: "mid 판별식 통과?",
+      stepAction: "구간 절반 축소",
+    };
+  }
+  return {
+    modeLabel: ALGO_ENGINE_LABEL[p.categoryId],
+    dsTitle: `${ALGO_ENGINE_LABEL[p.categoryId]}\n${trunc(approach.timeComplexity, 16)}`,
+    condLabel: "종료 / 정답 조건 충족?",
+    stepAction: "다음 상태 갱신",
+  };
+}
+
+function buildDrawioForApproach(
+  p: AlgorithmProblemDetail,
+  approach: AlgorithmApproach,
+): GeneratedDiagramEntry {
+  const keySlug = `${p.slug}--${approach.id}`;
+  const traces = p.spec.visualTrace ?? [];
+  const arch = inferApproachArch(p, approach);
+  const firstTrace = traces[0];
+  const itemsPreview = firstTrace
+    ? firstTrace.items.slice(0, 4).map((i) => trunc(i.value, 6)).join(", ")
+    : trunc(p.dryRun.inputDescription, 22);
+
+  const cells = `        <mxCell id="lane-in" value="${escapeXmlAttr(`${approach.stepLabel} · 입력 (${trunc(itemsPreview, 20)})`)}" style="swimlane;" vertex="1" parent="1"><mxGeometry x="150" y="14" width="420" height="82" as="geometry" /></mxCell>
+        <mxCell id="input-cur" value="${escapeXmlAttr(trunc(arch.stepAction, 20))}" style="rounded=1;" vertex="1" parent="lane-in"><mxGeometry x="18" y="34" width="180" height="36" as="geometry" /></mxCell>
+        <mxCell id="input-rest" value="${escapeXmlAttr(`추가 공간: ${trunc(approach.spaceComplexity, 14)}`)}" style="rounded=1;dashed=1;" vertex="1" parent="lane-in"><mxGeometry x="220" y="34" width="180" height="36" as="geometry" /></mxCell>
+        <mxCell id="engine" value="${escapeXmlAttr(arch.dsTitle)}" style="shape=cylinder3;" vertex="1" parent="1"><mxGeometry x="240" y="132" width="240" height="68" as="geometry" /></mxCell>
+        <mxCell id="cond" value="${escapeXmlAttr(trunc(arch.condLabel, 22))}" style="rhombus;" vertex="1" parent="1"><mxGeometry x="270" y="240" width="180" height="80" as="geometry" /></mxCell>
+        <mxCell id="next" value="다음 원소/상태&#xa;(루프 계속)" style="rounded=1;dashed=1;" vertex="1" parent="1"><mxGeometry x="24" y="252" width="144" height="56" as="geometry" /></mxCell>
+        <mxCell id="done" value="${escapeXmlAttr(`결과 반환\n${trunc(p.dryRun.expectedOutput, 18)}`)}" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="540" y="252" width="166" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="연산 반영" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="input-cur" target="engine"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="조건 판별" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="engine" target="cond"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="계속" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="cond" target="next"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="루프백" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="next" target="input-cur"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="96" y="128" /><mxPoint x="200" y="128" /></Array></mxGeometry></mxCell>
+        <mxCell id="e5" value="완료" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="cond" target="done"><mxGeometry relative="1" as="geometry" /></mxCell>`;
+
+  const flowSteps: FlowStepOut[] = [
+    {
+      label: "입력 & 구조 초기화",
+      caption: `${approach.title}: ${approach.summary}`,
+      activeNodeIds: ["input-cur", "engine"],
+      activeEdgeIds: ["e1"],
+      stateChips: [`Time: ${approach.timeComplexity}`, `Space: ${approach.spaceComplexity}`],
+    },
+    {
+      label: "핵심 루프 전이",
+      caption: approach.spokenCues?.[1]?.text ?? approach.summary,
+      activeNodeIds: ["input-cur", "engine", "cond", "next"],
+      activeEdgeIds: ["e1", "e2", "e3", "e4"],
+      stateChips: [arch.modeLabel, arch.stepAction],
+    },
+    {
+      label: "결과 도출",
+      caption: `복잡도 ${approach.timeComplexity}로 최종 출력(${p.dryRun.expectedOutput})을 반환합니다.`,
+      activeNodeIds: ["cond", "done"],
+      activeEdgeIds: ["e2", "e5"],
+      stateChips: [`Expected: ${trunc(p.dryRun.expectedOutput, 18)}`, approach.verdict],
+    },
+    {
+      label: "트레이드오프 주의",
+      caption: approach.cons[0] ?? "경계 조건과 공간 복잡도를 함께 점검합니다.",
+      activeNodeIds: ["engine", "input-rest"],
+      activeEdgeIds: ["e1"],
+      warnNodeIds: ["engine"],
+      stateChips: [trunc(approach.cons[0] ?? "트레이드오프 확인", 28)],
+    },
+  ];
+
+  return {
+    title: `${approach.stepLabel} · ${approach.title}`,
+    subtitle: `${arch.modeLabel} (${approach.timeComplexity} / ${approach.spaceComplexity})`,
+    downloadHref: `/diagrams/drawio/${keySlug}.drawio`,
+    xml: wrapXml(keySlug, approach.title, 740, 350, cells),
+    flowSteps,
+  };
+}
+
 function buildDrawioForAlgorithm(p: AlgorithmProblemDetail): GeneratedDiagramEntry {
   const traces = p.spec.visualTrace ?? [];
   const optimal = p.approaches[p.approaches.length - 1];
@@ -583,7 +731,16 @@ export const ${exportName}: Record<string, GeneratedDrawioEntry> = ${JSON.string
   console.log(`Wrote ${Object.keys(entries).length} entries -> ${outFile}`);
 }
 
-function mapStudyHub(topics: readonly StudyTopicDetail[]): Record<string, GeneratedDiagramEntry> {
+function mapStudyHub(
+  topics: readonly {
+    slug: string;
+    title: string;
+    subtitle: string;
+    architectureMermaid: string;
+    diagramCaption: string;
+    examTraps: readonly { trap: string; fix: string }[];
+  }[],
+): Record<string, GeneratedDiagramEntry> {
   const out: Record<string, GeneratedDiagramEntry> = {};
   for (const t of topics) {
     const sample = DRAWIO_SAMPLES[t.slug];
@@ -650,6 +807,7 @@ function mapK8s(topics: readonly K8sTopicDetail[]): Record<string, GeneratedDiag
 function mapAlgo(): Record<string, GeneratedDiagramEntry> {
   const out: Record<string, GeneratedDiagramEntry> = {};
   for (const item of getPublishedProblems()) {
+    const detail = getProblemDetailBySlug(item.slug);
     const sample = DRAWIO_SAMPLES[item.slug];
     if (sample) {
       out[item.slug] = {
@@ -666,11 +824,17 @@ function mapAlgo(): Record<string, GeneratedDiagramEntry> {
           stateChips: s.stateChips ? [...s.stateChips] : undefined,
         })),
       };
-      continue;
-    }
-    const detail = getProblemDetailBySlug(item.slug);
-    if (detail) {
+    } else if (detail) {
       out[item.slug] = buildDrawioForAlgorithm(detail);
+    }
+
+    if (detail) {
+      detail.approaches.slice(1).forEach((approach, idx) => {
+        const isFinalSample =
+          Boolean(sample) && idx === detail.approaches.slice(1).length - 1;
+        const key = `${item.slug}--${approach.id}`;
+        out[key] = isFinalSample ? out[item.slug] : buildDrawioForApproach(detail, approach);
+      });
     }
   }
   return out;

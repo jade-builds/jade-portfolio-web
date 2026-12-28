@@ -1,0 +1,22 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="bs-stepping-stone--approach-3-explicit-early-break" name="정렬 후 Parametric Search + 명시적 말단 체크 &amp; 조기 탈출">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="350">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="lane-in" value="Approach 3 · 최적 풀이 · 입력 (2, 11, 14, 17)" style="swimlane;" vertex="1" parent="1"><mxGeometry x="150" y="14" width="420" height="82" as="geometry" /></mxCell>
+        <mxCell id="input-cur" value="정렬 커서 이동" style="rounded=1;" vertex="1" parent="lane-in"><mxGeometry x="18" y="34" width="180" height="36" as="geometry" /></mxCell>
+        <mxCell id="input-rest" value="추가 공간: O(R) (원본 보존 복…" style="rounded=1;dashed=1;" vertex="1" parent="lane-in"><mxGeometry x="220" y="34" width="180" height="36" as="geometry" /></mxCell>
+        <mxCell id="engine" value="정렬 버퍼 (O(N log N))&lt;br/&gt;O(R) (원본 보존 복사 …" style="shape=cylinder3;" vertex="1" parent="1"><mxGeometry x="240" y="132" width="240" height="68" as="geometry" /></mxCell>
+        <mxCell id="cond" value="인접 쌍 / 경계 조건 충족?" style="rhombus;" vertex="1" parent="1"><mxGeometry x="270" y="240" width="180" height="80" as="geometry" /></mxCell>
+        <mxCell id="next" value="다음 원소/상태&#xa;(루프 계속)" style="rounded=1;dashed=1;" vertex="1" parent="1"><mxGeometry x="24" y="252" width="144" height="56" as="geometry" /></mxCell>
+        <mxCell id="done" value="결과 반환&lt;br/&gt;4" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="540" y="252" width="166" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="연산 반영" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="input-cur" target="engine"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="조건 판별" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="engine" target="cond"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="계속" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="cond" target="next"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="루프백" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="next" target="input-cur"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="96" y="128" /><mxPoint x="200" y="128" /></Array></mxGeometry></mxCell>
+        <mxCell id="e5" value="완료" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="cond" target="done"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

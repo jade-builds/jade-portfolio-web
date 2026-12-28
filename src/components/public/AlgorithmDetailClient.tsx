@@ -876,7 +876,7 @@ export function AlgorithmDetailClient({
                   </button>
                 </div>
 
-                {problem.approaches.map((approach) => {
+                {problem.approaches.map((approach, approachIdx) => {
                   const isOpen = openApproaches.has(approach.id);
                   const badge = verdictMeta(approach.verdict);
                   const snippetHtml = approachSnippetHtml[approach.id] ?? "";
@@ -989,6 +989,13 @@ export function AlgorithmDetailClient({
                               </ul>
                             </div>
                           </div>
+
+                          {approachIdx >= 1 ? (
+                            <AlgorithmAnimatedDiagram
+                              problem={problem}
+                              approachId={approach.id}
+                            />
+                          ) : null}
 
                           {snippetHtml ? (
                             <div
@@ -1197,7 +1204,10 @@ export function AlgorithmDetailClient({
                 </div>
 
                 <div className="mt-4">
-                  <AlgorithmAnimatedDiagram problem={problem} />
+                  <AlgorithmAnimatedDiagram
+                    problem={problem}
+                    approachId={activeImpl?.approachId}
+                  />
                 </div>
 
                 {hasVisualTrace && activeTrace && traceViewMode === "player" ? (

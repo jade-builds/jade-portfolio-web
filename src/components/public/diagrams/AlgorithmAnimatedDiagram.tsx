@@ -6,10 +6,16 @@ import { ALGO_DRAWIO_DIAGRAMS } from "@/content/diagrams/generated/algorithm";
 
 export function AlgorithmAnimatedDiagram({
   problem,
+  approachId,
 }: {
   problem: AlgorithmProblemDetail;
+  approachId?: string;
 }) {
-  const entry = ALGO_DRAWIO_DIAGRAMS[problem.slug];
+  const entry =
+    (approachId
+      ? ALGO_DRAWIO_DIAGRAMS[`${problem.slug}--${approachId}`]
+      : undefined) ?? ALGO_DRAWIO_DIAGRAMS[problem.slug];
+
   if (!entry) {
     return null;
   }
