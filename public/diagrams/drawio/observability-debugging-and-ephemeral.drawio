@@ -1,0 +1,27 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="observability-debugging-and-ephemeral" name="CrashLoopBackOff · Pending · kubectl debug 장애 진단 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="440">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Status" value="Pod 이상 상태 감지 · kubectl get …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Pending" value="Pending · 스케줄링 실패" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="ImageCfg" value="ImagePullBackOff / · Create…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Crash" value="CrashLoopBackOff · 실행 후 종료" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="FixPending" value="자원 · Taint · PVC 확인" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="FixCfg" value="이미지 · Secret · ConfigMap 확인" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Branch" value="접속 가능 여부" style="rhombus;" vertex="1" parent="1"><mxGeometry x="472" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Ephemeral" value="kubectl debug --target · Ep…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CopyTo" value="kubectl debug --copy-to · 사…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Status" target="Pending"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Status" target="ImageCfg"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Status" target="Crash"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="describe Events" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Pending" target="FixPending"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="describe Events" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="ImageCfg" target="FixCfg"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="logs -p 및 Exit Co…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Crash" target="Branch"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="셸 없음 Distroless" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Branch" target="Ephemeral"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e8" value="기동 즉시 종료" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Branch" target="CopyTo"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,24 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="exam-strategy-context-and-shell-speed" name="컨텍스트 전환(use-context)과 Shell Alias · Vim 최적화 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="338">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Bash" value="~/.bashrc 설정 · alias k · co…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Vim" value="~/.vimrc 설정 · ts=2 sw=2 sts…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Ctx" value="컨텍스트 전환 · use-context · cur…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Edit" value="Vim 편집 · 복붙 시 :set paste 사용" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Gen" value="스켈레톤 생성 · k create 또는 run .…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Apply" value="적용 및 상태 확인 · apply -f · get…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Warn" value="컨텍스트 미전환 · SSH 미복귀 · 큰따옴표 감…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Bash" target="Ctx"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Vim" target="Edit"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Ctx" target="Gen"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Gen" target="Edit"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Edit" target="Apply"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="확인 누락 시" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Ctx" target="Warn"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="따옴표 · 이스케이프 실수 시" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Gen" target="Warn"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

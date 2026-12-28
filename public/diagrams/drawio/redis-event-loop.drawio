@@ -1,0 +1,46 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="redis-event-loop" name="Redis Event Loop">
+    <mxGraphModel dx="900" dy="500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="760" pageHeight="260">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="clients" value="Client Sockets" style="swimlane;" vertex="1" parent="1">
+          <mxGeometry x="16" y="24" width="144" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" value="GET / INCR" style="rounded=1;" vertex="1" parent="clients">
+          <mxGeometry x="14" y="38" width="116" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="KEYS * (Slow)" style="rounded=1;dashed=1;" vertex="1" parent="clients">
+          <mxGeometry x="14" y="108" width="116" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="mux" value="epoll / kqueue&lt;br/&gt;I/O Threads (6.0+)" style="rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="196" y="78" width="138" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="loop" value="Single-Thread&lt;br/&gt;Event Loop" style="rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="372" y="78" width="138" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="ram" value="In-Memory RAM&lt;br/&gt;redisObject" style="shape=cylinder3;" vertex="1" parent="1">
+          <mxGeometry x="556" y="26" width="148" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="bg" value="Background Thread&lt;br/&gt;UNLINK / AOF" style="rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="556" y="138" width="148" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="Ready" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="c1" target="mux">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="Blocking" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="c2" target="mux">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="Queue" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="mux" target="loop">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="Atomic us" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="loop" target="ram">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="Async" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="loop" target="bg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

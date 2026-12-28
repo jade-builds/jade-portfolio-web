@@ -1,0 +1,40 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="kafka-commit-log" name="Kafka Distributed Commit Log">
+    <mxGraphModel dx="900" dy="500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="760" pageHeight="260">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="prod" value="Producer&lt;br/&gt;key=order-7" style="rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="16" y="92" width="114" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="part" value="Topic: orders · Partition 0 (Append-only Log)" style="swimlane;" vertex="1" parent="1">
+          <mxGeometry x="168" y="34" width="332" height="172" as="geometry" />
+        </mxCell>
+        <mxCell id="off0" value="#0..#2&lt;br/&gt;Retained" style="rounded=0;" vertex="1" parent="part">
+          <mxGeometry x="16" y="48" width="90" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="off3" value="#3..#4&lt;br/&gt;Latest" style="rounded=0;" vertex="1" parent="part">
+          <mxGeometry x="120" y="48" width="90" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="off5" value="#5 (+) &lt;br/&gt;Next" style="rounded=0;dashed=1;" vertex="1" parent="part">
+          <mxGeometry x="224" y="48" width="90" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="cga" value="Consumer Group A&lt;br/&gt;주문 처리 (Offset=4)" style="rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="542" y="34" width="174" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="cgb" value="Consumer Group B&lt;br/&gt;실시간 분석 (Offset=1)" style="rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="542" y="138" width="174" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="Append" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="prod" target="off3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="Pull" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="off3" target="cga">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="Pull / Replay" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="off0" target="cgb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

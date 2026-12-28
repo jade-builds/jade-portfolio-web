@@ -1,0 +1,19 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="kafka-delivery-semantics-idempotence-eos" name="전송 보장(At-most/At-least/EOS): Idempotent Producer와 Kafka Transactions">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="338">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="P" value="Transactional Producer · (t…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="TP" value="Output Partitions · (Msg + …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="OFF" value="__consumer_offsets · (Offse…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="TC" value="TransactionCoordinator · (_…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="C" value="Consumer · (isolation.level…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="1. begin &amp; send" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="P" target="TP"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="2. sendOffsetsToT…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="P" target="OFF"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="3. 2PC Prepare / …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="P" target="TC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="4. offset &lt; LSO &amp;…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="TP" target="C"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

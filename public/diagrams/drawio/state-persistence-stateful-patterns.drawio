@@ -1,0 +1,19 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="state-persistence-stateful-patterns" name="subPath 마운트 · ReadOnly · StatefulSet 볼륨 개요 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="286">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="CM" value="ConfigMap · app.conf 보유" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="37" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="WarnReload" value="subPath 마운트는 · ConfigMap …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="HL" value="Headless Service · cluste…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="193" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Dir" value="Pod /etc/nginx/conf.d/ · …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="37" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="W0" value="Pod: web-0 · PVC: www-web…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="W1" value="Pod: web-1 · PVC: www-web…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="193" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="subPath: app.conf…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CM" target="Dir"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="web-0.web-headless" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="HL" target="W0"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="web-1.web-headless" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="HL" target="W1"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

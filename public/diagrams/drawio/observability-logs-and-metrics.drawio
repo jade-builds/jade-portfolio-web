@@ -1,0 +1,27 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="observability-logs-and-metrics" name="kubectl logs · events · top 기반 모니터링 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="542">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="App" value="컨테이너 · stdout · stderr · cg…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Kubelet" value="kubelet · 로그 프록시 · cAdvisor" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Metrics" value="metrics-server · 15~60초 주기 …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="API" value="kube-apiserver · 관측 API 허브" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CmdLogs" value="kubectl logs · -c · -p 조회" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CmdEvents" value="kubectl get events · --sort…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CmdTop" value="kubectl top · 실시간 사용량" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="WarnNote" value="주의: Event TTL 1시간 · 재시작 로그는…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="로그 · 지표 전달" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="App" target="Kubelet"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="metrics.k8s.io" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Metrics" target="API"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="CmdLogs"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="CmdEvents"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="CmdTop"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="CmdEvents" target="WarnNote"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="CmdLogs" target="WarnNote"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e8" value="스크랩" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Kubelet" target="Metrics"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e9" value="로그 스트림" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Kubelet" target="API"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

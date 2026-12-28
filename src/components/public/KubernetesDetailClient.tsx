@@ -15,6 +15,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { CodeCopyEnhancer } from "@/components/public/CodeCopyEnhancer";
 import { StudyProgressToggle } from "@/components/public/StudyProgressToggle";
+import { KubernetesAnimatedDiagram } from "@/components/public/diagrams/KubernetesAnimatedDiagram";
 import type {
   K8sTopicCatalogItem,
   K8sTopicDetail,
@@ -875,7 +876,16 @@ export function KubernetesDetailClient({
           아키텍처 구조도 &amp; 핵심 요약
         </h2>
 
-        <figure className="mt-5 overflow-hidden rounded-[2px] border border-rule bg-surface">
+        <div className="mt-5">
+          <KubernetesAnimatedDiagram topic={topic} />
+        </div>
+
+        <details className="group mt-4 rounded-[2px] border border-rule bg-surface">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 font-mono text-[11.5px] font-medium text-muted hover:bg-cover hover:text-ink">
+            <span>정적 고해상도 PNG 다이어그램 보기 (클릭 시 확대 가능)</span>
+            <ChevronDown className="h-4 w-4 transition-transform duration-150 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <figure className="overflow-hidden border-t border-rule bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-cover/70 px-4 py-2 font-mono text-[11px] text-muted">
             <span className="tracking-[0.08em] uppercase">
               ARCHITECTURE DIAGRAM · CLICK TO ENLARGE
@@ -914,7 +924,8 @@ export function KubernetesDetailClient({
           <figcaption className="border-t border-rule bg-cover/35 px-4 py-3 text-[13.5px] leading-[1.7] text-body sm:px-5">
             {renderRichInline(topic.diagramCaption)}
           </figcaption>
-        </figure>
+          </figure>
+        </details>
 
         {topic.triageTable && topic.triageTable.length > 0 ? (
           <div className="mt-7">

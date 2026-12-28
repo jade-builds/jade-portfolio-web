@@ -1,0 +1,18 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="net-osi-tcp-ip-handshake" name="OSI 7계층과 TCP 3-Way Handshake, 흐름 제어·혼잡 제어">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="220">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Client" value="Client Socket" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="20" y="34" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="Server" value="Server Kernel (SYN/Acce…" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="198" y="118" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="SYN (seq=x, MSS, WS…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Client" target="Server"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="SYN + ACK (seq=y, a…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Server" target="Client"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="ACK (ack=y+1)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Client" target="Server"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="Data Segments &lt;= mi…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Client" target="Server"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="FIN (Active Close)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Client" target="Server"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="ACK" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Server" target="Client"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

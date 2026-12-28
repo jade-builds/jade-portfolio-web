@@ -1,0 +1,24 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="arch-caching-cdn-consistency" name="다계층 캐싱 전략과 정합성 · 스탬피드 대응">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="746">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="C" value="Client" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CDN" value="CDN Edge Cache" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="APP" value="App Server" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="L1" value="L1 Local Cache (Caffeine)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="L2" value="L2 Redis Cluster" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="DB" value="Primary / Replica DB" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="530" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="KAFKA" value="Kafka" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="632" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="CDN"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Cache Miss" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CDN" target="APP"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="APP" target="L1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="Miss + Singleflig…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="L1" target="L2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Miss" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="L2" target="DB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="Binlog CDC" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="DB" target="KAFKA"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="Invalidate L1 &amp; L2" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="KAFKA" target="APP"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

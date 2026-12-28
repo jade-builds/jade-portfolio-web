@@ -1,0 +1,15 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="kafka-retention-and-log-compaction" name="Retention 정책과 Key 기반 Log Compaction 동작 원리">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="286">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="B1" value="Offset 0: K1=v1 · Offset …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="37" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="BEFORE" value="BEFORE" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="20" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="A1" value="Offset 1: K2=v1 · Offset …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="193" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="AFTER" value="AFTER" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="210" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="LogCleaner 스레드 · …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="BEFORE" target="AFTER"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

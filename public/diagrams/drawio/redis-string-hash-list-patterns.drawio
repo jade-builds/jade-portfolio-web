@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="redis-string-hash-list-patterns" name="String, Hash, List 내부 구조와 캐싱·세션·경량 큐 활용">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="286">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="APP" value="애플리케이션 / 워커" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="STR" value="String · INCR · SET NX EX…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="37" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="HSH" value="Hash (listpack) · HSET · …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="LST" value="List (quicklist) · LPUSH …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="193" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="PROC" value="jobs:doing 백업 리스트" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="DONE" value="완료 (유실 방지)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="590" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="카운터 · 락" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="APP" target="STR"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="세션 · 장바구니" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="APP" target="HSH"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="작업 큐 Push" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="APP" target="LST"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="BLMOVE 원자 이동" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="LST" target="PROC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="처리 성공 시 LREM" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PROC" target="DONE"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,25 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="sd-case-distributed-file-video-streaming" name="대용량 파일 업로드와 동영상 스트리밍(HLS · CDN) 설계">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="542">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="C" value="Client" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="VIEWER" value="Viewer Player (ABR)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="API" value="Media API + Metadata DB" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="S3IN" value="S3 Quarantine Bucket" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CDN" value="CDN Edge Cache" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Q" value="Kafka / SQS" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="DAG" value="Transcoding DAG Workers (Sp…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="S3OUT" value="S3 Delivery Bucket (.m3u8 +…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="1. Init &amp; Get Pre…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="API"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="2. Direct Paralle…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="S3IN"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="3. ObjectCreated …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S3IN" target="Q"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Q" target="DAG"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="DAG" target="S3OUT"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S3OUT" target="CDN"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="4. Fetch Manifest…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="VIEWER" target="CDN"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

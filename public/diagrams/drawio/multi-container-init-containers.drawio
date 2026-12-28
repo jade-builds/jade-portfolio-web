@@ -1,0 +1,23 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="multi-container-init-containers" name="Init Container 실행 순서와 의존성 대기 패턴 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="542">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Start" value="Pod 스케줄 완료 · 네트워크 · 볼륨 준비" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Init1" value="initContainers 0 · 의존성 대기" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Init2" value="initContainers 1 · 초기 파일 생성" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Retry" value="Init:CrashLoopBackOff · res…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Ready" value="Initialized: True" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="App1" value="메인 앱 컨테이너" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="App2" value="보조 컨테이너" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Start" target="Init1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="exit 0" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Init1" target="Init2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="0이 아닌 종료" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Init1" target="Retry"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="exit 0" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Init2" target="Ready"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Ready" target="App1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Ready" target="App2"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,19 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="redis-replication-and-sentinel-ha" name="Master-Replica 복제(`PSYNC`, `WAIT`)와 Sentinel 자동 Failover">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="338">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="CLI" value="클라이언트 (Lettuce / Jedis)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="S1" value="Sentinel 1] &amp; S2[Sentinel 2…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="M" value="Master (고립 시 min-replicas로 …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="R1" value="Replica 1 (최신 offset)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="R2" value="Replica 2" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="쓰기 요청" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CLI" target="M"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="비동기 복제 (offset / …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="M" target="R1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="비동기 복제" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="M" target="R2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="PING 감시 · Quorum …" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="S1" target="M"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

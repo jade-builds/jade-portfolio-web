@@ -1,0 +1,26 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="configuration-docker-images-and-build" name="컨테이너 이미지 빌드 · 태그 · imagePullPolicy 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="644">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="DF" value="Multi-Stage Dockerfile · bu…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Choose" value="전달 경로" style="rhombus;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Reg" value="Private Registry · imagePul…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Tar" value="save -o app.tar · ctr impor…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Policy" value="imagePullPolicy 확인" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Always" value="Always · 매번 레지스트리 확인" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="IfNot" value="IfNotPresent · 로컬 캐시 우선 사용" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="PullErr" value="ErrImagePull 실패" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="530" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="build -t app:1.0" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="DF" target="Choose"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="원격 레지스트리" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Choose" target="Reg"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="오프라인 tar 전달" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Choose" target="Tar"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Reg" target="Policy"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Tar" target="Policy"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value=":latest 또는 태그 생략" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Policy" target="Always"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value=":1.0 또는 sha256" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Policy" target="IfNot"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e8" value="로컬 전용 이미지일 때" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Always" target="PullErr"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,19 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="kafka-topic-partition-offset-segment" name="Topic, Partition, Offset과 디스크 Segment 물리 구조">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="338">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="T" value="Topic: orders" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="S1" value="00000000000000000000.log · …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="S2" value="00000000000001048576.log · …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="P0" value="Partition 0 · (Broker 1)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="P1" value="Partition 1 · (Broker 2)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="DIR" value="DIR" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="T" target="P0"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="T" target="P1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="P0" target="DIR"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

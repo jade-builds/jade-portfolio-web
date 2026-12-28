@@ -1,0 +1,24 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="crd-helm-kustomize-helm-lifecycle" name="Helm Chart 설치 · values.yaml 오버라이드 · 업그레이드/롤백 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="440">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Chart" value="Chart 패키지 · Chart.yaml · te…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Values" value="Values" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="372" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Engine" value="Go 템플릿 렌더링 · 최종 YAML 생성" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Warn" value="Warn" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="372" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="API" value="kube-apiserver · 매니페스트 검증 및…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Workloads" value="워크로드 리소스 · Deployment · Ser…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Secret" value="Release 이력 저장 · Secret sh.h…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Chart" target="Engine"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="우선순위 병합" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Values" target="Engine"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="install / upgrade" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Engine" target="API"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="Workloads"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Revision 스냅샷 기록" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="Secret"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="rollback 시 복원" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Secret" target="API"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="업그레이드 시 주의" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Values" target="Warn"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

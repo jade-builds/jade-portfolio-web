@@ -1,0 +1,24 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="core-concepts-deployments-and-namespaces" name="ReplicaSet · Deployment · Namespace 핵심 정리 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="864" pageHeight="338">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Deploy" value="Deployment · 버전 · 롤아웃 관리" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="244" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Caller" value="team-b Pod · 외부 서비스 호출" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="444" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="RS2" value="ReplicaSet Rev 2 · replicas…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="44" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="RS1" value="ReplicaSet Rev 1 · replicas…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="244" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Fail" value="조회 실패 · team-b 안에서 검색" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="444" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Svc" value="team-a Service · 정상 연결" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="644" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="P1" value="Pod 1 · app=web" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="244" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="P2" value="Pod 2 · app=web" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="444" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Deploy" target="RS2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Deploy" target="RS1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="RS2" target="P1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="RS2" target="P2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="짧은 이름 api-svc" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Caller" target="Fail"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="FQDN api-svc.team…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Caller" target="Svc"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

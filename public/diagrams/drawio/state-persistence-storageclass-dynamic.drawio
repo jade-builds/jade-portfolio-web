@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="state-persistence-storageclass-dynamic" name="StorageClass 동적 프로비저닝과 ReclaimPolicy 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="440">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="SC" value="StorageClass: fast-ssd · re…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Pod" value="Pod 생성 · PVC 마운트 요청" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="PVC" value="PVC 생성 (Pending) · 첫 Pod 스케…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Sched" value="kube-scheduler · 최적 노드 및 Zo…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CSI" value="CSI Provisioner · Zone-A에 1…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Mounted" value="Pod 정상 실행 · 볼륨 마운트 완료" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="클래스 참조" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SC" target="PVC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Pod" target="Sched"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Consumer 대기" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="PVC" target="Sched"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="위치 결정 전달" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Sched" target="CSI"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="1:1 Bound 완료" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CSI" target="Mounted"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

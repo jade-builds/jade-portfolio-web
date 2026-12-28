@@ -1,0 +1,57 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="algo-ponketmon" name="HashSet Early Exit Flow">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="390">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="lane-in" value="1. 입력 배열 (총 4마리, 선택 정원 limit = 2)" style="swimlane;" vertex="1" parent="1">
+          <mxGeometry x="150" y="14" width="420" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="arr-0" value="0번: 3" style="rounded=1;" vertex="1" parent="lane-in">
+          <mxGeometry x="16" y="34" width="84" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="arr-1" value="1번: 1" style="rounded=1;" vertex="1" parent="lane-in">
+          <mxGeometry x="112" y="34" width="84" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="arr-2" value="2~3번: [2, 3] (스킵)" style="rounded=1;dashed=1;" vertex="1" parent="lane-in">
+          <mxGeometry x="210" y="34" width="194" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="hashset" value="고유 종류 집합 (HashSet)&lt;br/&gt;중복 제거 · O(1) 삽입" style="shape=cylinder3;" vertex="1" parent="1">
+          <mxGeometry x="260" y="136" width="200" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="cond" value="고유 종류 수 == 2?" style="rhombus;" vertex="1" parent="1">
+          <mxGeometry x="275" y="246" width="170" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="next" value="다음 원소 이동&lt;br/&gt;(루프 계속)" style="rounded=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="24" y="258" width="144" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="exit" value="조기 종료 (Early Exit)&lt;br/&gt;최댓값 2 즉시 반환" style="rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="536" y="256" width="168" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="3 삽입" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="arr-0" target="hashset">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="1 삽입" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="arr-1" target="hashset">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="크기 확인" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="hashset" target="cond">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="아니오 (1 &lt; 2)" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="cond" target="next">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="루프백" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="next" target="arr-1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="96" y="130" />
+              <mxPoint x="200" y="130" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" value="예 (2 == 2)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="cond" target="exit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

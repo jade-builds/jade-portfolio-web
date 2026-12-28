@@ -1,0 +1,22 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="cs-concurrency-lock-deadlock" name="동시성 제어: Race Condition, Mutex/Semaphore/CAS와 데드락">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="240">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Req" value="Thread Requests Lock" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="92" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="CAS" value="User-space CAS (Fast-Path)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="92" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="CS" value="Execute Critical Section" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="53" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Spin" value="Adaptive Spin / Futex Wait" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="131" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Wake" value="Woken by Owner Unlock" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="590" y="53" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Unlock" value="Release Barrier + Unlock …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="590" y="131" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Req" target="CAS"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Success (No Conte…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CAS" target="CS"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Fail (Contended)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CAS" target="Spin"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="Kernel Sleep Queue" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Spin" target="Wake"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Wake" target="CAS"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CS" target="Unlock"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

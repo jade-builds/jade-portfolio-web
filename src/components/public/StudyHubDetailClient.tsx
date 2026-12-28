@@ -16,6 +16,7 @@ import { Fragment, type ReactNode, useMemo, useState } from "react";
 import { CodeCopyEnhancer } from "@/components/public/CodeCopyEnhancer";
 import { StickyToc } from "@/components/public/StickyToc";
 import { StudyProgressToggle } from "@/components/public/StudyProgressToggle";
+import { StudyHubAnimatedDiagram } from "@/components/public/diagrams/StudyHubAnimatedDiagram";
 import type {
   StudyHubTrackId,
   StudyStageMeta,
@@ -331,6 +332,8 @@ export function StudyHubDetailClient({
                   아키텍처 &amp; 동작 흐름
                 </h2>
               </div>
+
+              <StudyHubAnimatedDiagram topic={topic} />
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {topic.architectureSteps.map((step, idx) => (

@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="pod-design-labels-selectors-annotations" name="Labels · Selectors · Annotations 쿼리와 객체 필터링 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="368">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Pod" value="Pod metadata.labels · app…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="156" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Svc" value="Service spec.selector · 단…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="39" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Deploy" value="Deployment spec.selector …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="117" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Cli" value="kubectl get -l · Set · Eq…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="195" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Ann" value="metadata.annotations · 비식…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="273" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="SvcWarn" value="주의: Service selector는 · m…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="156" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="키-값 일치" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Pod" target="Svc"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="In · NotIn · Exis…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Pod" target="Deploy"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="즉시 CLI 검색" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Pod" target="Cli"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="설명 · 변경 이력" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Pod" target="Ann"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="스키마 차이" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Svc" target="SvcWarn"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

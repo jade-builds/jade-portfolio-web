@@ -1,0 +1,23 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="pod-design-scheduling-constraints" name="NodeSelector · Taints/Tolerations · Node/Pod Affinity 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="644">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Pod" value="Pod 생성 · 스케줄링 대기" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Taint" value="Taint · Toleration 검사 · 허용 …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Hard" value="nodeSelector · required Aff…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Res" value="리소스 requests · · topologyKe…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Pref" value="preferred Affinity 가산점 · Pr…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Pending" value="조건 불일치 시 · Pod Pending 정체" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Bind" value="최고점 노드 선택 · 바인딩 및 kubelet 실행" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="530" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Pod" target="Taint"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Taint" target="Hard"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Hard" target="Res"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="통과" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Res" target="Pref"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="후보 노드 없음" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Res" target="Pending"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Pref" target="Bind"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

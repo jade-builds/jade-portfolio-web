@@ -1,0 +1,19 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="kafka-rebalancing-cooperative-sticky" name="Rebalancing 메커니즘과 `CooperativeStickyAssignor` 점진적 파티션 할당">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="930" pageHeight="220">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="C1" value="Consumer 1 (P0, P1, P2)" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="20" y="34" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="C2" value="Consumer 2 (P3, P4, P5)" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="198" y="118" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="C3" value="Consumer 3 (신규 합류)" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="376" y="34" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="GC" value="GroupCoordinator" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="554" y="118" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="GC-" value="GC-" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="732" y="34" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="JoinGroup" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C3" target="GC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="P2만 Revoke 지시 (P0, …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="GC-" target="C1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="2차 JoinGroup (P2 해제…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C1" target="GC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="SyncGroup -&gt; P2 할당 …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="GC-" target="C3"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

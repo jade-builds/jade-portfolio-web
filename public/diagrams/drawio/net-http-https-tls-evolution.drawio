@@ -1,0 +1,16 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="net-http-https-tls-evolution" name="HTTP/1.1 → HTTP/2 → HTTP/3(QUIC) 진화와 TLS 핸드셰이크">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="220">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="C" value="Client" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="20" y="34" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="S" value="Server (TLS 1.3 + HTTP/…" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="198" y="118" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="ClientHello (SNI, A…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="S"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="ServerHello (key_sh…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S" target="C"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Finished + HTTP/2 S…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="S"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="HTTP/2 Interleaved …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="S" target="C"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

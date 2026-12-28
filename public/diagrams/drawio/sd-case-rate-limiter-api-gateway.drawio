@@ -1,0 +1,24 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="sd-case-rate-limiter-api-gateway" name="분산 API Rate Limiter와 API Gateway 설계">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="368">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="CFG" value="Dynamic Rule Config" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="156" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="GW" value="API Gateway Cluster" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="156" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="C" value="Client" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="39" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="REDIS" value="Redis Cluster (Token Buck…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="117" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="LOCAL" value="Local Emergency Limiter" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="195" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="SVC" value="Backend Services" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="273" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="LB" value="L4/L7 Load Balancer" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="590" y="156" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="LB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="LB" target="GW"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Watch / Push" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="CFG" target="GW"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="1. Atomic Lua Che…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="GW" target="REDIS"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Redis Down -&gt; Fal…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="GW" target="LOCAL"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="Allowed" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="GW" target="SVC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="Exceeded -&gt; 429 +…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="GW" target="C"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

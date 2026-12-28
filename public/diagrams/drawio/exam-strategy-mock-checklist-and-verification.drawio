@@ -1,0 +1,24 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="exam-strategy-mock-checklist-and-verification" name="모의 실전 시나리오 점검과 제출 전 리소스 검증 루틴 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="338">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Start" value="01:50 마지막 10분 시작 · 컨텍스트별 순회…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="W" value="1. 워크로드 · 스토리지 · Running · …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="N" value="2. 네트워크 · Endpoints · get e…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="R" value="3. RBAC · 출력 파일 · auth can-…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Pass" value="모든 조건 충족 · 감점 없는 제출 완료" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Warn" value="Endpoints 비어있음 · 헤더 오염 · 종료…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Start" target="W"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Start" target="N"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Start" target="R"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="상태 정상" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="W" target="Pass"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="실통신 성공" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="N" target="Pass"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="권한 · 파일 일치" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="R" target="Pass"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="비정상 상태 발견" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="W" target="Warn"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e8" value="트래픽 단절 발견" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="N" target="Warn"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,22 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="kafka-lag-monitoring-retry-dlq" name="Consumer Lag 모니터링과 Retry Topic·DLQ 기반 Poison Pill 격리">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="286">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="M" value="Main Topic · (orders)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="C1" value="Main Consumer" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="OK" value="DB / API 반영 + Commit" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="37" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="R1" value="Retry Topic 1 · (orders.r…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="DLQ" value="DLQ Topic · (orders.dlq +…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="193" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="R2" value="Retry Topic 2 · (orders.r…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="590" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="M" target="C1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="성공" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C1" target="OK"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="일시 실패 · (원본 Offse…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C1" target="R1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="재시도 실패" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="R1" target="R2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="최종 실패" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="R2" target="DLQ"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="역직렬화 불가 · (Poison…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C1" target="DLQ"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

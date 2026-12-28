@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CodeCopyEnhancer } from "@/components/public/CodeCopyEnhancer";
 import { StudyProgressToggle } from "@/components/public/StudyProgressToggle";
+import { AlgorithmAnimatedDiagram } from "@/components/public/diagrams/AlgorithmAnimatedDiagram";
 import type {
   AlgorithmApproach,
   AlgorithmProblemDetail,
@@ -1193,6 +1194,10 @@ export function AlgorithmDetailClient({
                       </button>
                     </div>
                   ) : null}
+                </div>
+
+                <div className="mt-4">
+                  <AlgorithmAnimatedDiagram problem={problem} />
                 </div>
 
                 {hasVisualTrace && activeTrace && traceViewMode === "player" ? (

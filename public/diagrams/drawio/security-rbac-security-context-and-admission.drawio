@@ -1,0 +1,20 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="security-rbac-security-context-and-admission" name="SecurityContext(runAsNonRoot/capabilities)와 Pod Security Standards 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="338">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="NS" value="Namespace: prod · enforce: …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="PodSC" value="Pod SecurityContext · runAs…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Gate" value="Pod Security Admission · 생성…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="ContSC" value="Container SecurityContext ·…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Reject" value="Blocked! · privileged 또는 ro…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="PodBox" value="PodBox" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="NS" target="Gate"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="위반 시 생성 거부" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Gate" target="Reject"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="기준 통과" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Gate" target="PodBox"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="하위 설정 덮어쓰기 가능" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PodSC" target="ContSC"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

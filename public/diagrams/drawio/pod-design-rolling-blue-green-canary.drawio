@@ -1,0 +1,23 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="pod-design-rolling-blue-green-canary" name="Rolling Update · Recreate · Blue/Green · Canary 전략 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="368">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="SvcBG" value="Service · version=green 선택" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="117" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="SvcCan" value="Service · 공통 app=web 선택" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="195" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Blue" value="Deployment blue · 대기 · 롤백용" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="39" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Green" value="Deployment green · 100% 트…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="117" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Stable" value="Deployment stable · repli…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="195" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Can" value="Deployment canary · repli…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="273" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="CanWarn" value="주의: Deployment 간 · matchL…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="156" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="기존 차단" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="SvcBG" target="Blue"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="스위치 전환" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SvcBG" target="Green"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SvcCan" target="Stable"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SvcCan" target="Can"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Stable" target="CanWarn"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Can" target="CanWarn"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

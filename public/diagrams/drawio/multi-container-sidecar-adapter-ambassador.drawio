@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="multi-container-sidecar-adapter-ambassador" name="Sidecar · Adapter · Ambassador 패턴과 네이티브 Sidecar 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="542">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Init0" value="일반 Init 컨테이너 · 작업 완료 후 exit…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Sidecar" value="네이티브 Sidecar · restartPolic…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="MainApp" value="메인 App 컨테이너 · 본 작업 실행" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="LegacyWarn" value="일반 containers Sidecar · Job…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Graceful" value="역순 안전 종료 · App 종료 후 Sidecar…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="JobDone" value="Job Pod 상태 · Completed 정상 전환" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="완료" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Init0" target="Sidecar"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="startupProbe 통과" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Sidecar" target="MainApp"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="SIGTERM 완료" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="MainApp" target="Graceful"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Graceful" target="JobDone"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="기존 한계 해결" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Sidecar" target="LegacyWarn"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,23 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="redis-eviction-policies-oom-prevention" name="`maxmemory`와 Eviction 정책(LRU/LFU) 선택 기준 및 OOM 방지">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="542">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="CMD" value="쓰기 명령 수신" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CHK" value="used_memory &gt; · maxmemory?" style="rhombus;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="EXEC" value="정상 실행 &amp; Passive TTL 체크" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="POL" value="정책 확인" style="rhombus;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="ERR" value="OOM 에러 반환" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="SMP" value="samples개 랜덤 추출 · Eviction P…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="BIO" value="BIO 스레드 비동기 해제 후 쓰기 진행" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CMD" target="CHK"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="No" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CHK" target="EXEC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Yes" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CHK" target="POL"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="noeviction" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="POL" target="ERR"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="allkeys / volatile" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="POL" target="SMP"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="lazyfree yes" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SMP" target="BIO"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

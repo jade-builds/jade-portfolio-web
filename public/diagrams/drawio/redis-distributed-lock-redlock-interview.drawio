@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="redis-distributed-lock-redlock-interview" name="분산 락(`SET NX PX`·Redisson Watchdog·Redlock)과 Redis 운영 설계 정리">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="338">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="A" value="클라이언트 A" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="R" value="Redis 락 저장소" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="DB" value="Origin DB · 낙관적 락 / Fencing…" style="shape=cylinder3;" vertex="1" parent="1"><mxGeometry x="372" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="B" value="클라이언트 B" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="WARN" value="Redlock 또는 DB 이중 방어 필수" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="1. SET lock uuid …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="A" target="R"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="획득 실패 -&gt; Pub/Sub …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="B" target="R"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="2. 작업 수행 (필요 시 Wa…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="A" target="DB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="3. finally: Lua(G…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="A" target="R"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="해제 알림 -&gt; B 재시도" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="R" target="B"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="Master 비동기 Failov…" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="R" target="WARN"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

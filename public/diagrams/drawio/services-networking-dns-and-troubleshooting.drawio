@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="services-networking-dns-and-troubleshooting" name="CoreDNS 구조와 서비스 연결 장애 빠른 검증법 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="440">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="App" value="App Pod (ns: dev) · /etc/re…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Fail" value="연결 실패 시 · 1단계 -&gt; 2단계 -&gt; 3단계…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CoreDNS" value="CoreDNS (ns: kube-system) ·…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Target" value="1단계: 대상 Pod (ns: prod) · 10…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="ClusterIP" value="3단계: Service ClusterIP:80 ·…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="EP" value="Endpoints / EndpointSlice ·…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="4단계: 이름 해석 (UDP/T…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="App" target="CoreDNS"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="ClusterIP 반환" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CoreDNS" target="ClusterIP"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="2단계: 주소록 조회" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="ClusterIP" target="EP"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="targetPort: 8080" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="EP" target="Target"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="1단계: Pod IP 직접 호출…" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="App" target="Target"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,19 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="services-networking-network-policies" name="NetworkPolicy Ingress/Egress 격리와 AND/OR 셀렉터 규칙 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="338">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Rogue" value="rogue-client · ns: default" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="FE" value="frontend Pod · ns: web, app…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="API" value="api Pod (app=api) · Ingress…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="DB" value="db Pod (app=db) · TCP 5432" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="DNS" value="CoreDNS · kube-system · k8s…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="차단됨" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Rogue" target="API"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="TCP 8080 허용 (AND)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="FE" target="API"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="TCP 5432 허용" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="DB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="UDP/TCP 53 허용" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="DNS"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

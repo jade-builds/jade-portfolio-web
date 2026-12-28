@@ -1,0 +1,25 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="observability-probes-and-lifecycle" name="Readiness · Liveness · Startup Probe 설계와 장애 복구 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="440">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Start" value="컨테이너 시작" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Startup" value="startupProbe · 성공 여부" style="rhombus;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Kill1" value="컨테이너 재시작 · 기동 실패" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Readiness" value="readinessProbe · 주기적 점검" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Liveness" value="livenessProbe · 주기적 점검" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="ReadyOn" value="Ready: True · Service 트래픽 유입" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="ReadyOff" value="Ready: False · 엔드포인트 제외 · 재…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Kill2" value="컨테이너 강제 재시작 · SIGTERM 후 SIG…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Start" target="Startup"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="실패 횟수 초과" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Startup" target="Kill1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="1회 성공 또는 미설정" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Startup" target="Readiness"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="1회 성공 또는 미설정" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Startup" target="Liveness"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="성공" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Readiness" target="ReadyOn"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="실패" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Readiness" target="ReadyOff"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="실패 횟수 초과" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Liveness" target="Kill2"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

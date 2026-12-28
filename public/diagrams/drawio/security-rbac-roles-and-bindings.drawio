@@ -1,0 +1,23 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="security-rbac-roles-and-bindings" name="Role · ClusterRole · RoleBinding · auth can-i 검증 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="338">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="SA" value="ServiceAccount · app-sa (ns…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Bad" value="ClusterRoleBinding -&gt; Role …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="RB1" value="RoleBinding · ns: dev" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="RB2" value="RoleBinding · ns: dev" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CRB" value="ClusterRoleBinding · 전역 연결" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Role" value="Role · ns: dev 리소스만" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CR" value="ClusterRole · 공통 권한 또는 전역 리…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="권한 부여" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="RB1" target="Role"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="dev 범위로 축소" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="RB2" target="CR"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="전체 NS 및 nodes/pv" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CRB" target="CR"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SA" target="RB1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SA" target="RB2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SA" target="CRB"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

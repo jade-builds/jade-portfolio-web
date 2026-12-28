@@ -1,0 +1,26 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="core-concepts-imperative-and-yaml-workflow" name="명령형 생성 · YAML 편집 · kubectl explain 고속 워크플로 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="644">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Start" value="요구사항 확인" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Dry" value="뼈대 생성 · dry-run=client -o y…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Explain" value="스키마 확인 · kubectl explain --…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="ServerCheck" value="사전 검증 · apply --dry-run=ser…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Apply" value="kubectl apply -f · 변경분만 반영" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Replace" value="kubectl replace --force · 삭…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Err" value="검증 실패 · 스키마 · 따옴표 재확인" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Verify" value="결과 추출 · jsonpath · custom-c…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="530" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Start" target="Dry"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Dry" target="Explain"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Explain" target="ServerCheck"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="Deployment · Serv…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="ServerCheck" target="Apply"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="단독 Pod 불변 필드" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="ServerCheck" target="Replace"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="필드 불일치 · 오타" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="ServerCheck" target="Err"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Apply" target="Verify"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e8" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Replace" target="Verify"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

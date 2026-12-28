@@ -1,0 +1,24 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="configuration-commands-args-and-env" name="Container command/args와 환경변수 오버라이드 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="368">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="EP" value="ENTRYPOINT · 기본 실행 프로그램" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="39" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="CMD" value="CMD · 기본 인자" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="117" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="EnvStep" value="env 위에서 아래로 해석 · $(VAR) 치환" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="195" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Trap" value="공백 포함 단일 문자열 · 예: /bin/sh…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="273" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="ArgsOnly" value="args만 지정 · ENTRYPOINT 유지 …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="39" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="WithCmd" value="command 지정 · ENTRYPOINT와 …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="117" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Exec" value="컨테이너 실행 · 직접 exec 또는 /bin…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="195" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Fail" value="StartError · 컨테이너 기동 실패" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="273" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="EP" target="ArgsOnly"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CMD" target="WithCmd"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="ArgsOnly" target="Exec"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="WithCmd" target="Exec"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="EnvStep" target="Exec"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="실행 파일 못 찾음" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Trap" target="Fail"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

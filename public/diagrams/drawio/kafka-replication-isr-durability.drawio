@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="kafka-replication-isr-durability" name="Leader/Follower 복제, ISR과 무손실 내구성 조합(`acks=all` + `min.insync.replicas`)">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1108" pageHeight="220">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="P" value="Producer (acks=all)" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="20" y="34" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="L" value="Leader Broker (ISR)" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="198" y="118" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="F1" value="Follower 1 (ISR)" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="376" y="34" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="F2" value="Follower 2 (ISR)" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="554" y="118" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="C" value="Consumer" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="732" y="34" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="L-" value="L-" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="910" y="118" width="148" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="1. Produce Batch (O…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="P" target="L"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="2. Fetch (LEO=10) -…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="F1" target="L"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="2. Fetch (LEO=10) -…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="F2" target="L"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="3. ProduceResponse …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="L-" target="P"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="4. Fetch -&gt; Offset …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="L"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,55 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="k8s-cluster" name="Control Plane and Worker Node 2D">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="410">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="kubectl" value="사용자 (kubectl)&lt;br/&gt;YAML 선언 요청" style="rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="66" width="136" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="cp" value="Control Plane (클러스터 제어 계층)" style="swimlane;" vertex="1" parent="1">
+          <mxGeometry x="192" y="16" width="522" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="apiserver" value="kube-apiserver&lt;br/&gt;유일한 API 관문" style="rounded=1;" vertex="1" parent="cp">
+          <mxGeometry x="22" y="38" width="170" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="etcd" value="etcd&lt;br/&gt;클러스터 상태 저장" style="shape=cylinder3;" vertex="1" parent="cp">
+          <mxGeometry x="332" y="34" width="156" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="sched" value="kube-scheduler&lt;br/&gt;노드 배치 결정" style="rounded=1;" vertex="1" parent="cp">
+          <mxGeometry x="22" y="122" width="170" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="cm" value="Controller Manager&lt;br/&gt;목표 상태 Reconcile" style="rounded=1;" vertex="1" parent="cp">
+          <mxGeometry x="320" y="122" width="176" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="wn" value="Worker Node (컨테이너 실행 계층)" style="swimlane;" vertex="1" parent="1">
+          <mxGeometry x="192" y="236" width="522" height="132" as="geometry" />
+        </mxCell>
+        <mxCell id="kubelet" value="kubelet + CRI&lt;br/&gt;컨테이너 생성·감시" style="rounded=1;" vertex="1" parent="wn">
+          <mxGeometry x="22" y="46" width="170" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="pod" value="Pod (Running)&lt;br/&gt;공유 네트워크 · 볼륨" style="rounded=1;" vertex="1" parent="wn">
+          <mxGeometry x="320" y="46" width="176" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="REST API" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="kubectl" target="apiserver">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="상태 영속화" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="apiserver" target="etcd">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="Watch" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="apiserver" target="sched">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="Watch" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="apiserver" target="cm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="PodSpec 배정" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="sched" target="kubelet">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="컨테이너 기동" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="kubelet" target="pod">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="services-networking-ingress-routing" name="Ingress Host/Path 라우팅 · Rewrite · TLS 설정 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="864" pageHeight="236">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Client" value="클라이언트 · HTTPS app.example.c…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="144" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="TLS" value="TLS Secret · app-tls-secret…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="344" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Rules" value="라우팅 규칙 · /web -&gt; web-svc · …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="544" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Controller" value="Ingress Controller Pod · in…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="44" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="WebSvc" value="Service: web-svc · port: 80" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="244" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="ApiSvc" value="Service: api-svc · port: 80…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="444" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Fallback" value="defaultBackend · 매칭 실패 시 폴백" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="644" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="443 요청" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Client" target="Controller"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="/web" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Rules" target="WebSvc"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="/api -&gt; /orders" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Rules" target="ApiSvc"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="미매칭 요청" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Rules" target="Fallback"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

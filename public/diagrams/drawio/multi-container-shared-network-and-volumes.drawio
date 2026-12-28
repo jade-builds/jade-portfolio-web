@@ -1,0 +1,20 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="multi-container-shared-network-and-volumes" name="공유 네트워크 네임스페이스와 emptyDir 볼륨 통신 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="240">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Pause" value="pause 컨테이너 · IP · Port · …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="92" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Writer" value="writer 컨테이너 · 마운트: /work-…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="53" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Nginx" value="nginx 컨테이너 · 마운트: /usr/sh…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="131" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Vol" value="emptyDir 볼륨 · shared-html" style="shape=cylinder3;" vertex="1" parent="1"><mxGeometry x="400" y="53" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="PortClash" value="동일 포트 중복 시 · CrashLoopBac…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="131" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="localhost 공유" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Pause" target="Writer"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="localhost 공유" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Pause" target="Nginx"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="파일 쓰기" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Writer" target="Vol"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="readOnly 읽기" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Nginx" target="Vol"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="포트 충돌 주의" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Nginx" target="PortClash"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

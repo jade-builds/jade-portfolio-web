@@ -1,0 +1,46 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="cs-cache-hierarchy" name="CPU Memory Hierarchy Vertical">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="430">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="cpu-pkg" value="CPU 패키지 내부 (초고속 SRAM 계층)" style="swimlane;" vertex="1" parent="1">
+          <mxGeometry x="60" y="14" width="600" height="206" as="geometry" />
+        </mxCell>
+        <mxCell id="core0" value="CPU Core 0&lt;br/&gt;명령 실행 (0.5ns)" style="rounded=1;" vertex="1" parent="cpu-pkg">
+          <mxGeometry x="44" y="34" width="170" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="core1" value="CPU Core 1&lt;br/&gt;동일 캐시 라인 경쟁" style="rounded=1;dashed=1;" vertex="1" parent="cpu-pkg">
+          <mxGeometry x="386" y="34" width="170" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="l1" value="L1 / L2 캐시 (~1~4ns)&lt;br/&gt;64바이트 캐시 라인 단위 적재" style="rounded=1;" vertex="1" parent="cpu-pkg">
+          <mxGeometry x="165" y="100" width="270" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value="공유 L3 캐시 (~12ns)" style="rounded=1;" vertex="1" parent="cpu-pkg">
+          <mxGeometry x="200" y="156" width="200" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="ram" value="메인 메모리 RAM (~80ns)&lt;br/&gt;캐시 미스 시 64B 블록 로드" style="shape=cylinder3;" vertex="1" parent="1">
+          <mxGeometry x="235" y="246" width="250" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="ssd" value="NVMe SSD (~50µs)&lt;br/&gt;OS Page Fault 발생 시 디스크 I/O" style="shape=cylinder3;" vertex="1" parent="1">
+          <mxGeometry x="220" y="344" width="280" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="Hit (1ns)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="core0" target="l1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="MESI 무효화" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="core1" target="l1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="L1/L2 Miss" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="l1" target="l3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="64B 채우기" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="l3" target="ram">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="Page Fault" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="ram" target="ssd">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

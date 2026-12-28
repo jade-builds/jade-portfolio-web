@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="kafka-control-plane-zookeeper-to-kraft" name="ZooKeeper에서 KRaft(Kafka Raft)로의 Control Plane 메타데이터 전환">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="338">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="B1" value="Data Broker 1 · (Observer)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="B2" value="Data Broker 2 · (Observer)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="B3" value="Data Broker 3 · (Observer)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="AC" value="Active Controller · (Quorum…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="SC1" value="Standby Controller 1 · (Vot…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="SC2" value="Standby Controller 2 · (Vot…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="Raft AppendEntrie…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="AC" target="SC1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Raft AppendEntrie…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="AC" target="SC2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Metadata Fetch (P…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="B1" target="AC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="Metadata Fetch (P…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="B2" target="AC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Metadata Fetch (P…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="B3" target="AC"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

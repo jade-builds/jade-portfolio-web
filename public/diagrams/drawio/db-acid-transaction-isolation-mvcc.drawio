@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="db-acid-transaction-isolation-mvcc" name="ACID 트랜잭션, 격리 수준 4단계와 MVCC(Undo Log) 내부 동작">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="286">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="T1" value="Tx B (UPDATE Row)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Undo" value="Undo Log Chain (DB_ROLL_P…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="37" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="BP" value="Buffer Pool (Dirty Page)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="Redo" value="Redo Log (WAL Disk)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="193" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="T2" value="Tx A (Consistent SELECT)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="Write Old Version" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="T1" target="Undo"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Update Page + DB_…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="T1" target="BP"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="COMMIT (fsync)" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="T1" target="Redo"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="Check Read View" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="T2" target="BP"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="DB_TRX_ID Not Vis…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="BP" target="Undo"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="Return Snapshot R…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Undo" target="T2"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

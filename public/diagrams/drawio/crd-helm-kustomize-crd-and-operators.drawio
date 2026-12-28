@@ -1,0 +1,22 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="crd-helm-kustomize-crd-and-operators" name="CustomResourceDefinition(CRD) 조회와 Operator 패턴 이해 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="440">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="User" value="사용자 요청 · kubectl apply -f c…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="API" value="kube-apiserver · CRD 경로 생성 …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="ETCD" value="etcd · CustomResource 저장" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Ctrl" value="Operator Pod · Watch 감시 · R…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Child" value="네이티브 리소스 · Deployment · Ser…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Warn" value="CRD 또는 RBAC 오류 · 하위 리소스 미생성…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="CR 생성 및 수정" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="User" target="API"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="검증 통과 데이터 저장" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="ETCD"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Watch 변경 이벤트" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="Ctrl"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="조율 요청 및 status 갱신" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Ctrl" target="API"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="생성 · 수정 · 복구" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="API" target="Child"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="권한 부족 또는 스펙 오류" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="Ctrl" target="Warn"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="redis-streams-pubsub-comparison" name="Redis Pub/Sub과 Streams(`XREADGROUP`/`XACK`), Kafka 아키텍처 비교">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="240">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="P" value="Producer" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="92" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="STR" value="Redis Stream · Radix Tree…" style="shape=cylinder3;" vertex="1" parent="1"><mxGeometry x="210" y="92" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="G1" value="Consumer Group A · (c1, c…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="53" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="G2" value="Consumer Group B · (독립 팬아…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="131" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="PEL" value="PEL (XPENDING)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="590" y="92" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="XADD MAXLEN ~ N" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="P" target="STR"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="XREADGROUP &gt;" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="STR" target="G1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="XREADGROUP &gt;" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="STR" target="G2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="미확인 기록" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="G1" target="PEL"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="처리 완료 XACK" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="G1" target="PEL"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="Idle 초과 시 XAUTOCL…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PEL" target="G1"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

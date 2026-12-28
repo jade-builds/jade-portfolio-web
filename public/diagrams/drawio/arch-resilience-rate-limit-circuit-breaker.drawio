@@ -1,0 +1,26 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="arch-resilience-rate-limit-circuit-breaker" name="장애 격리 전략: Rate Limiter, Circuit Breaker, Retry와 멱등성">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="644">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="C" value="Client + Idempotency-Key" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="GW" value="API Gateway (Rate Limiter)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="SVC" value="Order Service" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="IDEM" value="Idempotency Store (DB/Redis)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="BH" value="Bulkhead Pool" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CB" value="Circuit Breaker" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="EXT" value="External Payment API" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="530" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="FB" value="Fallback Response" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="530" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="GW"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="429 Rejected" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="GW" target="C"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Allowed" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="GW" target="SVC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SVC" target="IDEM"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SVC" target="BH"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="BH" target="CB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="Closed / Half-Open" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CB" target="EXT"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e8" value="Open -&gt; Fail-Fast" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CB" target="FB"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

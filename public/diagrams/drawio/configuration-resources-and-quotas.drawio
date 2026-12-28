@@ -1,0 +1,25 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="configuration-resources-and-quotas" name="Requests · Limits · ResourceQuota · LimitRange 아키텍처 흐름">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="542">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Req" value="Pod 생성 요청" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="LR" value="LimitRange 기본값 보정 · default…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="RQ" value="ResourceQuota · 총량 한도 여유 있나" style="rhombus;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Deny" value="403 Forbidden · Pod 생성 거부" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Sched" value="kube-scheduler · requests 기…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CPU" value="CPU limits 초과 · 속도 제한 Throt…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="72" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Mem" value="Memory limits 초과 · OOMKille…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Evict" value="노드 메모리 부족 · BestEffort 먼저 퇴출" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="472" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Req" target="LR"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="LR" target="RQ"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="초과 또는 미기재" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="RQ" target="Deny"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="통과" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="RQ" target="Sched"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Sched" target="CPU"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Sched" target="Mem"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Sched" target="Evict"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="kafka-producer-batching-partitioner-acks" name="Producer 전송 파이프라인: 직렬화, 파티셔닝, RecordAccumulator 배치">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="644">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="APP" value="App Thread · producer.send()" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="SER" value="Serializer · (Key/Value byt…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="PART" value="Partitioner · (Key Hash or …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="ACC" value="RecordAccumulator · P0: [Ba…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="SND" value="Sender Thread · (NetworkCli…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="BRK" value="Kafka Broker · (Leader Part…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="530" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="APP" target="SER"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SER" target="PART"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PART" target="ACC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="batch.size or lin…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="ACC" target="SND"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="ProduceRequest" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SND" target="BRK"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

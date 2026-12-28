@@ -1,0 +1,22 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="db-btree-index-execution-plan" name="B+Tree 인덱스의 물리 구조, 커버링 인덱스와 실행 계획(EXPLAIN)">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="542">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="SQL" value="SQL Query" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Opt" value="Optimizer (Stats &amp; Cost)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Sec" value="B+Tree Root -&gt; Branch -&gt; Le…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Result" value="Return Rows Directly" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="ICP" value="ICP Filter on Index Leaf" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="Clus" value="Clustered Index (PK B+Tree)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SQL" target="Opt"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Secondary Index" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Opt" target="Sec"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Covering Index (U…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Sec" target="Result"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="Need Extra Columns" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Sec" target="ICP"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Extract PK" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="ICP" target="Clus"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="Clus" target="Result"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

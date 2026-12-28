@@ -1,0 +1,23 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="redis-pipelining-lua-transactions" name="Pipelining, `MULTI/EXEC` 트랜잭션과 Lua Script 원자성">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="286">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="P1" value="CMD 1, 2, 3 일괄 전송" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="37" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="T1" value="WATCH key &amp; GET" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="L1" value="KEYS / ARGV 전달" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="193" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="P2" value="서버 순차 실행 · (타 요청 끼어들기 가능)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="37" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="T2" value="MULTI 큐잉 -&gt; EXEC" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="115" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="L2" value="단일 스레드 원자 실행 · Read + 조건 …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="193" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="T3" value="nil 반환 (낙관적 실패)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="76" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="T4" value="일괄 실행 (Rollback 없음)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="154" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="P1" target="P2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="T1" target="T2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="key 변경됨" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="T2" target="T3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="미변경" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="T2" target="T4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="L1" target="L2"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

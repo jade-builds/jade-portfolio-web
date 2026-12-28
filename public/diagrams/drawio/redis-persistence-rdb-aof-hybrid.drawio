@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="redis-persistence-rdb-aof-hybrid" name="Redis 영속성: RDB(CoW `fork`), AOF(`appendfsync`), Hybrid 복구 전략">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="542">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="W" value="쓰기 명령" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="MEM" value="메인 스레드 메모리 반영" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="AOF" value="증분 AOF 파일 (BIO fsync)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="172" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="FORK" value="fork() 자식 프로세스 · Copy-on-Wr…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="372" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="HYB" value="Hybrid Base(RDB) + 증분 AOF" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="REC" value="고속 + 최소 유실 복구" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="W" target="MEM"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="appendfsync every…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="MEM" target="AOF"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="BGSAVE / BGREWRIT…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="MEM" target="FORK"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="aof-use-rdb-pream…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="FORK" target="HYB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="재기동 시 우선 로드" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="HYB" target="REC"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

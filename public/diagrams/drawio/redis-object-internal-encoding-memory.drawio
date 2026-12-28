@@ -1,0 +1,23 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="redis-object-internal-encoding-memory" name="`redisObject`, 내부 인코딩(`int`/`embstr`/`listpack`/`skiplist`)과 메모리 단편화">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="864" pageHeight="440">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="CMD" value="SET / HSET 명령" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="344" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CHK" value="크기 · 타입 검사" style="rhombus;" vertex="1" parent="1"><mxGeometry x="344" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="INT" value="int 인코딩 · ptr에 값 직접 저장" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="44" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="EMB" value="embstr 인코딩 · 64B 단일 연속 할당" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="244" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="RAW" value="raw 인코딩 · redisObject + SDS…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="444" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="LP" value="listpack 인코딩 · 포인터 없는 연속 배열" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="644" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="HT" value="hashtable / skiplist · 단방향 …" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="344" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CMD" target="CHK"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="64-bit 정수" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CHK" target="INT"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="문자열 &lt;= 44B" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CHK" target="EMB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="문자열 &gt; 44B" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CHK" target="RAW"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="소형 Hash/ZSet" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CHK" target="LP"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="entries/value 임계 …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="LP" target="HT"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

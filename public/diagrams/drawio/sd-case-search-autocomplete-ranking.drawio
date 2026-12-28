@@ -1,0 +1,20 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="sd-case-search-autocomplete-ranking" name="검색 자동완성(Trie)과 실시간 랭킹 · 리더보드 설계">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="240">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="U" value="User Typing / Action" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="92" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="AUTO" value="Autocomplete Service (In-…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="53" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="KAFKA" value="Kafka Event Bus" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="131" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="BUILD" value="Trie Builder + Filter" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="53" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="REDIS" value="Redis ZSET Leaderboard" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="131" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="Debounced Prefix" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="U" target="AUTO"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Search / Score Ev…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="U" target="KAFKA"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Batch / Stream De…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="KAFKA" target="BUILD"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="Atomic Snapshot S…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="BUILD" target="AUTO"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="Realtime Score Up…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="KAFKA" target="REDIS"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

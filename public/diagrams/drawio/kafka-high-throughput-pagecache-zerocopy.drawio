@@ -1,0 +1,19 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="kafka-high-throughput-pagecache-zerocopy" name="순차 디스크 I/O, OS Page Cache, Zero-copy(`sendfile`) 고처리량 원리">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="740" pageHeight="240">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="D" value="Disk Segment (.log)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="53" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="JVM" value="Kafka JVM Heap · (4~8GB 유…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="20" y="131" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="PC" value="OS Page Cache · (Kernel S…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="210" y="92" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="SB" value="Socket Buffer · (Kernel S…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="53" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="NIC" value="NIC Buffer · (Network)" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="400" y="131" width="154" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="1. DMA Read" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="D" target="PC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="2. Descriptor만 전달" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PC" target="SB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="3. DMA Scatter-Ga…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="PC" target="NIC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="transferTo() 제어만 …" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="JVM" target="PC"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

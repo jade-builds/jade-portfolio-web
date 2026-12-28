@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="kafka-outbox-cdc-interview-playbook" name="Dual Write 해결(Transactional Outbox + CDC Debezium)과 End-to-End 정합성 설계">
+    <mxGraphModel dx="900" dy="540" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="644">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="SVC" value="Order Service" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="20" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="DB" value="Primary DB · (WAL / Binlog)" style="shape=cylinder3;" vertex="1" parent="1"><mxGeometry x="272" y="122" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CDC" value="Debezium CDC · (Kafka Conne…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="224" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="KF" value="Kafka Cluster · (RF=3, min.…" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="326" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="CON" value="Billing Consumer" style="rounded=0;" vertex="1" parent="1"><mxGeometry x="272" y="428" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="BDB" value="Billing DB" style="shape=cylinder3;" vertex="1" parent="1"><mxGeometry x="272" y="530" width="176" height="56" as="geometry" /></mxCell>
+        <mxCell id="e1" value="1. 단일 DB 트랜잭션 · (…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="SVC" target="DB"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="2. 트랜잭션 로그 스트리밍" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="DB" target="CDC"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="3. Produce (acks=…" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CDC" target="KF"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="4. Manual Commit" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="KF" target="CON"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="5. Idempotent TX …" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="CON" target="BDB"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
