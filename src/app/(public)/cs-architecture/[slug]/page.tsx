@@ -1,97 +1,68 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CsDetailClient } from "@/components/public/CsDetailClient";
+import { CsStudyArticleClient } from "@/components/public/cs-study/CsStudyArticleClient";
 import {
-  getAdjacentPublishedCsTopics,
-  getCsStageById,
-  getCsStats,
-  getCsTopicDetailBySlug,
-  getPublishedCsTopics,
-} from "@/content/cs-architecture";
+  CS_STUDY_ARTICLES,
+  getAdjacentCsStudyArticles,
+  getCsStudyArticleBySlug,
+} from "@/content/cs-study";
+import { highlightCodeHtml } from "@/lib/markdown";
 
 export const dynamic = "force-static";
 
-interface CsDetailPageProps {
+interface CsStudyStagePageProps {
   params: Promise<{ slug: string }>;
 }
 
 export async function generateStaticParams() {
-  return getPublishedCsTopics().map((topic) => ({
-    slug: topic.slug,
+  return CS_STUDY_ARTICLES.map((article) => ({
+    slug: article.slug,
   }));
 }
 
 export async function generateMetadata({
   params,
-}: CsDetailPageProps): Promise<Metadata> {
+}: CsStudyStagePageProps): Promise<Metadata> {
   const { slug } = await params;
-  const topic = getCsTopicDetailBySlug(slug);
-  if (!topic) {
+  const article = getCsStudyArticleBySlug(slug);
+  if (!article) {
     return { title: "CS & Architecture Topic Not Found" };
   }
   return {
-    title: `${topic.title} · CS & Architecture`,
-    description: topic.subtitle,
+    title: `${article.title} · CS & Architecture`,
+    description: article.subtitle,
   };
 }
 
-export default async function CsArchitectureDetailPage({
+export default async function CsStudyStagePage({
   params,
-}: CsDetailPageProps) {
+}: CsStudyStagePageProps) {
   const { slug } = await params;
-  const topic = getCsTopicDetailBySlug(slug);
-  if (!topic) {
+  const article = getCsStudyArticleBySlug(slug);
+  if (!article) {
     notFound();
   }
 
-  const stage = getCsStageById(topic.stageId);
-  const stats = getCsStats();
-  const { prev, next } = getAdjacentPublishedCsTopics(topic.slug);
+  const { prev, next } = getAdjacentCsStudyArticles(slug);
+
+  const codeEntries: (readonly [string, string])[] = [];
+  for (const chapter of article.chapters) {
+    for (let idx = 0; idx < chapter.blocks.length; idx++) {
+      const block = chapter.blocks[idx];
+      if (block.type === "code") {
+        const html = await highlightCodeHtml(block.code, block.language);
+        codeEntries.push([`${chapter.id}:${idx}`, html] as const);
+      }
+    }
+  }
+  const highlightedCodeMap = Object.fromEntries(codeEntries);
 
   return (
-    <article>
-      <section className="theme-hero-backdrop">
-        <div className="mx-auto max-w-5xl px-6 py-10 sm:py-14">
-          <nav aria-label="Breadcrumb" className="font-mono text-[12px] text-muted">
-            <Link href="/cs-architecture" className="no-underline hover:text-accent">
-              CS &amp; Architecture
-            </Link>
-            <span className="mx-2 text-rule-strong">/</span>
-            <span>{stage ? `${stage.actLabel} · ${stage.koreanTitle}` : topic.stageId}</span>
-            <span className="mx-2 text-rule-strong">/</span>
-            <span className="font-semibold text-accent">{topic.code}</span>
-          </nav>
-
-          <header className="mt-5 max-w-[820px]">
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-              <span className="cat-badge">{topic.code} · Slide Blueprint</span>
-              {stage ? (
-                <span className="rounded-[2px] border border-rule bg-cover px-2 py-0.5 font-medium text-ink">
-                  {stage.code} · {stage.title}
-                </span>
-              ) : null}
-              <span className="text-muted tabular-nums">
-                예상 {topic.estimatedMinutes}분 · 업데이트 {topic.updatedAt}
-              </span>
-            </div>
-            <h1 className="mt-3 text-[28px] font-bold leading-[1.28] tracking-tight text-ink sm:text-[36px]">
-              {topic.title}
-            </h1>
-            <p className="mt-3 text-[16px] leading-relaxed text-body">
-              {topic.subtitle}
-            </p>
-          </header>
-        </div>
-      </section>
-
-      <CsDetailClient
-        topic={topic}
-        stage={stage}
-        prevTopic={prev}
-        nextTopic={next}
-        totalCount={stats.totalCount}
-      />
-    </article>
+    <CsStudyArticleClient
+      article={article}
+      prevArticle={prev}
+      nextArticle={next}
+      highlightedCodeMap={highlightedCodeMap}
+    />
   );
 }

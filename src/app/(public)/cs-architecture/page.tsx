@@ -1,88 +1,158 @@
+import { ArrowRight, BookOpen, Layers, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
-import { CsCatalogClient } from "@/components/public/CsCatalogClient";
-import {
-  getCsCatalog,
-  getCsStages,
-  getCsStats,
-} from "@/content/cs-architecture";
+import Link from "next/link";
+import { CS_SLIDE_DEEP_DIVES, CS_STUDY_ARTICLES } from "@/content/cs-study";
 
 export const dynamic = "force-static";
 
 export const metadata: Metadata = {
-  title: "CS & Architecture 면접 대비 학습 허브",
+  title: "CS & Architecture · Visual-First 학습 허브",
   description:
-    "CPU 캐시·OS·네트워크·DB 내부 원리부터 분산 아키텍처 패턴과 6대 실전 시스템 디자인까지 Micro→Macro 순차 학습 허브.",
+    "CPU 캐시·OS부터 네트워크 I/O, DB 내부 원리, 분산 시스템 회복 탄력성, 6대 실전 시스템 설계까지 NotebookLM 슬라이드 기반 6단계 시각적 학습 허브.",
 };
 
 export default function CsArchitecturePage() {
-  const stages = getCsStages();
-  const catalog = getCsCatalog();
-  const stats = getCsStats();
+  const totalSlides = CS_STUDY_ARTICLES.reduce(
+    (acc, art) =>
+      acc +
+      art.chapters.reduce(
+        (cAcc, ch) =>
+          cAcc + ch.blocks.filter((block) => block.type === "slide").length,
+        0,
+      ) +
+      1, // heroSlide
+    0,
+  );
 
   return (
     <div>
-      <section className="theme-hero-backdrop">
+      <section className="theme-hero-backdrop border-b border-rule">
         <div className="mx-auto max-w-5xl px-6 py-10 sm:py-14">
-          <header className="max-w-[780px]">
+          <header className="max-w-3xl">
             <span className="cat-badge">
-              Micro → Macro Blueprint · 5 Acts · {stats.totalCount} Topics
+              Visual-First Study · 6 Stages · {totalSlides} Slides · {CS_SLIDE_DEEP_DIVES.length} Deep-Dives
             </span>
             <h1 className="mt-3 text-[30px] font-bold leading-[1.26] tracking-tight text-ink sm:text-[38px]">
               CS &amp; System Architecture
             </h1>
             <p className="mt-3 text-[16px] leading-relaxed text-body">
-              하드웨어(CPU 캐시·OS)에서 시작해 네트워크·데이터베이스 내부 원리,
-              분산 시스템 패턴, 그리고 6대 실전 시스템 디자인 청사진까지{" "}
-              <strong>“왜 다음 단계 아키텍처가 필요한가”</strong>라는 인과
-              흐름으로 연결한 {stats.totalCount}편 학습 허브입니다.
-            </p>
-            <p className="mt-4 font-mono text-[12px] text-muted tabular-nums">
-              {stats.publishedCount} / {stats.totalCount} Published ·{" "}
-              {stages.length} Acts (Micro → Macro)
+              하드웨어 0.5ns 캐시에서 출발해 OS, 네트워크, 데이터베이스, 분산
+              회복성, 그리고 6대 실전 시스템 디자인까지{" "}
+              <strong>슬라이드 도표 + 인터랙티브 랩 + Active Recall</strong>로
+              바닥부터 쌓아 올리는 6단계 학습 허브입니다.
             </p>
           </header>
         </div>
       </section>
 
-      <div className="mx-auto max-w-5xl space-y-10 px-6 py-10 sm:py-14">
-        <section aria-label="5막 학습 흐름" className="border-y border-rule">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule py-3">
-            <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-              5-Act Engineering Blueprint
-            </p>
-            <p className="text-[13px] text-body">
-              각 단계의 한계점이 다음 단계 아키텍처의 출발점이 됩니다.
-            </p>
+      <div className="mx-auto max-w-5xl space-y-10 px-6 py-10 sm:py-12">
+        {/* Highlighted Slide Deep-Dive Sample */}
+        {CS_SLIDE_DEEP_DIVES.length > 0 ? (
+          <section className="rounded-[4px] border border-accent/40 bg-accent-soft/35 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>전 슬라이드 세부 개념 페이지 ({CS_SLIDE_DEEP_DIVES.length}편 완비)</span>
+                </div>
+                <h2 className="text-[17px] font-bold text-ink">
+                  추천 시작: Stage 1 · SLIDE 05 — 프로세스 vs 스레드: 메모리 격리와 자원 공유
+                </h2>
+                <p className="text-[13.5px] text-body">
+                  모든 스테이지의 각 슬라이드 카드 상단 &quot;세부 개념 페이지 ↗&quot; 버튼으로 심화 해부 페이지로 바로 이동할 수 있습니다.
+                </p>
+              </div>
+              <Link
+                href="/cs-architecture/stage-1-os/slide-05-process-vs-thread"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-[2px] border border-accent bg-accent px-4 py-2 font-mono text-[12px] font-semibold text-paper no-underline transition-opacity hover:opacity-90"
+              >
+                <span>SLIDE 05 바로 보기</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+        ) : null}
+
+        {/* 6 Stages Grid */}
+        <section aria-label="6단계 학습 로드맵" className="space-y-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
+              <h2 className="text-[18px] font-bold text-ink">
+                Stage 0 ~ Stage 5 전체 커리큘럼
+              </h2>
+            </div>
+            <span className="font-mono text-[12px] text-muted">
+              Stage 0(전체 지도)부터 순서대로 읽는 것을 권장합니다
+            </span>
           </div>
-          <ol className="grid grid-cols-1 divide-y divide-rule sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
-            {stages.map((stage) => {
-              const progress = stats.stageProgress[stage.id];
+
+          <div className="grid gap-6 md:grid-cols-2">
+            {CS_STUDY_ARTICLES.map((article) => {
+              const slideCount =
+                article.chapters.reduce(
+                  (sum, ch) =>
+                    sum + ch.blocks.filter((b) => b.type === "slide").length,
+                  0,
+                ) + 1;
               return (
-                <li
-                  key={stage.id}
-                  className="px-0 py-3 sm:px-3.5 sm:first:pl-0 lg:py-3.5"
+                <article
+                  key={article.slug}
+                  className="flex flex-col overflow-hidden rounded-[4px] border border-rule bg-paper transition-colors hover:border-accent"
                 >
-                  <div className="flex items-baseline justify-between gap-2 font-mono text-[11px] tabular-nums">
-                    <span className="font-semibold text-accent">
-                      {stage.actLabel}
-                    </span>
-                    <span className="text-muted">
-                      {progress?.published ?? 0}/{progress?.total ?? 0}
-                    </span>
+                  <Link
+                    href={`/cs-architecture/${article.slug}`}
+                    className="block overflow-hidden border-b border-rule bg-[#0a1320]"
+                  >
+                    <img
+                      src={article.heroSlide.imagePath}
+                      alt={article.heroSlide.alt}
+                      className="aspect-[16/9] w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                    />
+                  </Link>
+                  <div className="flex flex-1 flex-col justify-between p-5">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                        <span className="font-semibold text-accent uppercase">
+                          {article.stageLabel}
+                        </span>
+                        <span className="text-muted tabular-nums">
+                          {article.episodeNumber} · {slideCount} Slides ·{" "}
+                          {article.readingMinutes}분
+                        </span>
+                      </div>
+                      <h3 className="mt-2 text-[19px] font-bold leading-snug text-ink">
+                        <Link
+                          href={`/cs-architecture/${article.slug}`}
+                          className="no-underline hover:text-accent"
+                        >
+                          {article.title}
+                        </Link>
+                      </h3>
+                      <p className="mt-2 text-[13.5px] leading-relaxed text-body">
+                        {article.subtitle}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between border-t border-rule pt-3">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-muted">
+                        <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{article.chapters.length} Chapters</span>
+                      </span>
+                      <Link
+                        href={`/cs-architecture/${article.slug}`}
+                        className="inline-flex items-center gap-1 font-mono text-[12px] font-semibold text-accent no-underline hover:underline"
+                      >
+                        <span>학습 시작하기</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
                   </div>
-                  <p className="mt-1 text-[13.5px] font-semibold text-ink">
-                    {stage.koreanTitle}
-                  </p>
-                  <p className="mt-1 text-[11.5px] leading-snug text-muted">
-                    {stage.corePrinciple}
-                  </p>
-                </li>
+                </article>
               );
             })}
-          </ol>
+          </div>
         </section>
-
-        <CsCatalogClient stages={stages} catalog={catalog} stats={stats} />
       </div>
     </div>
   );
