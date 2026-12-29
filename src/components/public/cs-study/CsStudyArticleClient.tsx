@@ -21,6 +21,8 @@ import {
   ConcurrencyDeadlockLab,
   DbInternalsLab,
   IoModelLab,
+  K8sPodTroubleshootLab,
+  RedisInternalsLab,
   ResilienceCircuitLab,
   SystemDesignTradeoffLab,
 } from "@/components/public/cs-study/StageInteractiveLabs";
@@ -37,6 +39,10 @@ interface CsStudyArticleClientProps {
   prevArticle?: CsStudyArticle | null;
   nextArticle?: CsStudyArticle | null;
   highlightedCodeMap?: Record<string, string>;
+  basePath?: string;
+  hubLabel?: string;
+  detailHrefBase?: string;
+  hideBackToHub?: boolean;
 }
 
 function renderInline(text: string): ReactNode {
@@ -95,6 +101,10 @@ function renderLab(kind: CsStudyLabKind, key: string) {
       return <ResilienceCircuitLab key={key} />;
     case "system-design-tradeoff":
       return <SystemDesignTradeoffLab key={key} />;
+    case "k8s-pod-troubleshoot":
+      return <K8sPodTroubleshootLab key={key} />;
+    case "redis-internals":
+      return <RedisInternalsLab key={key} />;
   }
 }
 
@@ -104,6 +114,7 @@ function renderBlock(
   stageSlug: string,
   chapterId: string,
   highlightedCodeMap?: Record<string, string>,
+  detailHrefBase?: string,
 ) {
   switch (block.type) {
     case "slide":
@@ -112,6 +123,7 @@ function renderBlock(
           key={`slide-${block.slideNumber}-${index}`}
           slide={block}
           stageSlug={stageSlug}
+          detailHrefBase={detailHrefBase}
         />
       );
 
@@ -248,6 +260,10 @@ export function CsStudyArticleClient({
   prevArticle,
   nextArticle,
   highlightedCodeMap,
+  basePath = "/cs-architecture",
+  hubLabel = "CS & Architecture",
+  detailHrefBase,
+  hideBackToHub = false,
 }: CsStudyArticleClientProps) {
   const [checkedIds, setCheckedIds] = useState<Record<string, boolean>>({});
   const [showHints, setShowHints] = useState<Record<string, boolean>>({});
@@ -283,13 +299,19 @@ export function CsStudyArticleClient({
         <section className="theme-hero-backdrop border-b border-rule">
           <div className="mx-auto max-w-5xl px-6 py-10 sm:py-12">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Link
-                href="/cs-architecture"
-                className="inline-flex items-center gap-1.5 font-mono text-[12px] text-muted transition-colors hover:text-ink"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>CS &amp; Architecture 허브로 돌아가기</span>
-              </Link>
+              {hideBackToHub ? (
+                <span className="font-mono text-[12px] font-semibold text-muted">
+                  {hubLabel} · Visual-First Master Guide
+                </span>
+              ) : (
+                <Link
+                  href={basePath}
+                  className="inline-flex items-center gap-1.5 font-mono text-[12px] text-muted transition-colors hover:text-ink"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{hubLabel} 허브로 돌아가기</span>
+                </Link>
+              )}
               <span className="rounded-[2px] border border-accent/40 bg-accent-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent">
                 VISUAL-FIRST STUDY · {article.episodeNumber}
               </span>
@@ -384,6 +406,7 @@ export function CsStudyArticleClient({
                         article.slug,
                         chapter.id,
                         highlightedCodeMap,
+                        detailHrefBase,
                       ),
                     )}
                   </div>
@@ -475,7 +498,7 @@ export function CsStudyArticleClient({
                 >
                   {prevArticle ? (
                     <Link
-                      href={`/cs-architecture/${prevArticle.slug}`}
+                      href={`${basePath}/${prevArticle.slug}`}
                       className="rounded-[4px] border border-rule bg-cover/50 p-4 no-underline transition-colors hover:border-accent"
                     >
                       <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted">
@@ -491,7 +514,7 @@ export function CsStudyArticleClient({
                   )}
                   {nextArticle ? (
                     <Link
-                      href={`/cs-architecture/${nextArticle.slug}`}
+                      href={`${basePath}/${nextArticle.slug}`}
                       className="rounded-[4px] border border-rule bg-cover/50 p-4 text-right no-underline transition-colors hover:border-accent"
                     >
                       <div className="flex items-center justify-end gap-1.5 font-mono text-[11px] text-accent">

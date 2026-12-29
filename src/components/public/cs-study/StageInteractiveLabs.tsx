@@ -2,12 +2,14 @@
 
 import {
   Activity,
+  Box,
   Database,
   Layers,
   Network,
   Server,
   ShieldAlert,
   Split,
+  Zap,
 } from "lucide-react";
 import { useState } from "react";
 export {
@@ -417,6 +419,212 @@ export function ProcessVsThreadLab() {
         </div>
         <p className="mt-2 text-[14px] leading-relaxed text-ink">{outcome}</p>
       </div>
+    </section>
+  );
+}
+
+export function K8sPodTroubleshootLab() {
+  const cases = [
+    {
+      id: "crashloop",
+      status: "CrashLoopBackOff",
+      symptom: "컨테이너가 떴다가 Exit Code 1/137 등으로 즉시 죽고 재시작 대기가 지수적으로 늘어남",
+      cmd: "kubectl logs <pod> --previous && kubectl describe pod <pod>",
+      fix: "애플리케이션 설정/DB 접속 오류(Exit 1) 또는 Liveness Probe 초기 지연 부족 확인. 이전 컨테이너 로그(`--previous`)가 핵심입니다.",
+    },
+    {
+      id: "oom",
+      status: "OOMKilled (Exit 137)",
+      symptom: "메모리 Limits 초과로 커널 cgroup OOM Killer가 컨테이너에 SIGKILL 전송",
+      cmd: "kubectl describe pod <pod> | grep -A5 Last\\ State",
+      fix: "JVM `-Xmx`를 파드 `resources.limits.memory`의 70~75%로 제한해 Native/Metaspace 여유를 확보하세요.",
+    },
+    {
+      id: "pending",
+      status: "Pending",
+      symptom: "스케줄러가 파드를 배치할 워커 노드를 찾지 못해 대기 중",
+      cmd: "kubectl describe pod <pod> | grep -A8 Events",
+      fix: "노드의 가용 `Requests` 자원 부족, `Taint/Toleration` 불일치, 또는 `PVC` 바인딩 실패 여부를 Events에서 확인합니다.",
+    },
+    {
+      id: "imagepull",
+      status: "ImagePullBackOff",
+      symptom: "컨테이너 레지스트리에서 이미지를 내려받지 못함",
+      cmd: "kubectl describe pod <pod> | grep -i image",
+      fix: "이미지 태그 오타, 프라이빗 레지스트리 `imagePullSecrets` 누락 또는 네트워크 정책 차단 여부를 점검합니다.",
+    },
+    {
+      id: "service503",
+      status: "Running인데 503 접속 불가",
+      symptom: "파드는 Running/Ready인데 Service IP로 트래픽이 전달되지 않음",
+      cmd: "kubectl get endpoints <svc> && kubectl get svc <svc> -o yaml",
+      fix: "Service `selector`와 Pod `labels` 불일치, `targetPort` 오기재, 또는 Readiness Probe 실패로 Endpoints가 비어 있는지 확인합니다.",
+    },
+  ];
+  const [selected, setSelected] = useState("crashloop");
+  const current = cases.find((c) => c.id === selected) ?? cases[0];
+
+  return (
+    <section className="rounded-[4px] border border-rule bg-cover/75 p-5">
+      <div className="flex items-center gap-2 border-b border-rule pb-3">
+        <Box className="h-4 w-4 text-accent" aria-hidden="true" />
+        <span className="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">
+          Interactive Lab · Kubernetes Pod Troubleshooting Navigator
+        </span>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {cases.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setSelected(item.id)}
+            className={`rounded-[2px] border px-3 py-1.5 font-mono text-[12px] transition-colors ${
+              item.id === current.id
+                ? "border-accent bg-accent-soft font-semibold text-ink"
+                : "border-rule bg-paper text-body hover:border-accent/50"
+            }`}
+          >
+            {item.status}
+          </button>
+        ))}
+      </div>
+      <div className="mt-3 space-y-3 rounded-[2px] border border-rule bg-paper p-4">
+        <div>
+          <span className="font-mono text-[11px] text-muted uppercase">발생 원인 / 증상</span>
+          <p className="mt-1 text-[13.5px] font-semibold text-ink">{current.symptom}</p>
+        </div>
+        <div>
+          <span className="font-mono text-[11px] text-muted uppercase">1순위 진단 명령어</span>
+          <pre className="mt-1 overflow-x-auto rounded-[2px] bg-[#0d1420] px-3 py-2 font-mono text-[12px] text-[#e6edf6]">
+            <code>{current.cmd}</code>
+          </pre>
+        </div>
+        <div>
+          <span className="font-mono text-[11px] text-muted uppercase">실무 조치</span>
+          <p className="mt-1 text-[13.5px] text-body">{current.fix}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function RedisInternalsLab() {
+  const [tab, setTab] = useState<"eventloop" | "lock">("eventloop");
+  const [cmdType, setCmdType] = useState<"safe" | "keys">("safe");
+  const [lockStep, setLockStep] = useState<"acquire" | "watchdog" | "release">("acquire");
+
+  return (
+    <section className="rounded-[4px] border border-rule bg-cover/75 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+        <div className="flex items-center gap-2">
+          <Zap className="h-4 w-4 text-accent" aria-hidden="true" />
+          <span className="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">
+            Interactive Lab · Redis Single-Thread &amp; Distributed Lock
+          </span>
+        </div>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => setTab("eventloop")}
+            className={`rounded-[2px] border px-2.5 py-1 font-mono text-[11px] ${
+              tab === "eventloop"
+                ? "border-accent bg-accent-soft font-semibold text-accent"
+                : "border-rule bg-paper text-muted"
+            }`}
+          >
+            Event Loop 블로킹 체감
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("lock")}
+            className={`rounded-[2px] border px-2.5 py-1 font-mono text-[11px] ${
+              tab === "lock"
+                ? "border-accent bg-accent-soft font-semibold text-accent"
+                : "border-rule bg-paper text-muted"
+            }`}
+          >
+            분산 락 &amp; Lua 원자 해제
+          </button>
+        </div>
+      </div>
+
+      {tab === "eventloop" ? (
+        <div className="mt-4 space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setCmdType("safe")}
+              className={`rounded-[2px] border px-3 py-1.5 font-mono text-[12px] ${
+                cmdType === "safe"
+                  ? "border-emerald-500/60 bg-emerald-500/10 font-semibold text-emerald-700 dark:text-emerald-400"
+                  : "border-rule bg-paper text-body"
+              }`}
+            >
+              SCAN + O(1) GET/ZADD
+            </button>
+            <button
+              type="button"
+              onClick={() => setCmdType("keys")}
+              className={`rounded-[2px] border px-3 py-1.5 font-mono text-[12px] ${
+                cmdType === "keys"
+                  ? "border-red-500/60 bg-red-500/10 font-semibold text-red-600 dark:text-red-400"
+                  : "border-rule bg-paper text-body"
+              }`}
+            >
+              KEYS * / FLUSHALL / 대용량 HGETALL
+            </button>
+          </div>
+          <div className="rounded-[2px] border border-rule bg-paper p-4 text-[13.5px] leading-relaxed text-ink">
+            {cmdType === "safe" ? (
+              <p>
+                <strong>정상 처리:</strong> I/O 멀티플렉서(`epoll`)가 수만 연결을 동시에 받고, 단일 명령 실행 스레드는 O(1)~O(log N) 명령을 0.1ms 미만으로 순차 실행해 락 경합 없이 초당 수십만 OPS를 유지합니다.
+              </p>
+            ) : (
+              <p>
+                <strong>장애 발생:</strong> 명령 실행 엔진이 싱글 스레드이기 때문에 `KEYS *`가 2초 걸리면, 그 2초 동안 뒤따르는 모든 클라이언트의 단순 `GET`/`SET` 요청까지 타임아웃이 연쇄 발생합니다. 운영에서는 반드시 `SCAN`과 `UNLINK`(비동기 삭제)를 써야 합니다.
+              </p>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-3">
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: "acquire" as const, label: "1. 획득 (SET NX PX)" },
+              { id: "watchdog" as const, label: "2. TTL 연장 (Watchdog)" },
+              { id: "release" as const, label: "3. 안전 해제 (Lua Script)" },
+            ].map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setLockStep(st.id)}
+                className={`rounded-[2px] border px-3 py-1.5 font-mono text-[12px] ${
+                  lockStep === st.id
+                    ? "border-accent bg-accent-soft font-semibold text-ink"
+                    : "border-rule bg-paper text-body"
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+          <div className="rounded-[2px] border border-rule bg-paper p-4 text-[13.5px] leading-relaxed text-ink">
+            {lockStep === "acquire" ? (
+              <p>
+                <code>SET lock_key uuid NX PX 10000</code> — 키가 없을 때만(<code>NX</code>) 내 고유 토큰(<code>uuid</code>)과 만료 시간(<code>PX</code>)을 단일 명령으로 원자적 기록합니다. 락 획득자가 크래시 나도 TTL 후 자동 해제됩니다.
+              </p>
+            ) : lockStep === "watchdog" ? (
+              <p>
+                비즈니스 로직이나 GC Stop-the-world로 TTL 10초를 넘길 위험이 있다면, Redisson Watchdog 같은 백그라운드 타이머가 작업 완료 전까지 TTL을 주기적으로 연장해 조기 만료로 인한 이중 진입을 막습니다.
+              </p>
+            ) : (
+              <p>
+                단순 <code>DEL lock_key</code>는 내 락이 만료된 뒤 남이 잡은 락을 지울 수 있어 위험합니다. Lua Script로 <code>GET == uuid</code> 검증과 <code>DEL</code>을 단일 원자 연산으로 실행해야 안전합니다.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

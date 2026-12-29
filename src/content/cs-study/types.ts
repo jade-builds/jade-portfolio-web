@@ -5,7 +5,9 @@ export type CsStudyLabKind =
   | "io-model"
   | "db-internals"
   | "resilience-circuit"
-  | "system-design-tradeoff";
+  | "system-design-tradeoff"
+  | "k8s-pod-troubleshoot"
+  | "redis-internals";
 
 export interface SlideBlock {
   type: "slide";

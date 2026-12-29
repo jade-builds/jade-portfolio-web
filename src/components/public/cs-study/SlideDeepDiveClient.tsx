@@ -13,6 +13,10 @@ interface SlideDeepDiveClientProps {
   highlightedCodeHtml?: string;
   prevSlide?: CsSlideDeepDive | null;
   nextSlide?: CsSlideDeepDive | null;
+  basePath?: string;
+  hubLabel?: string;
+  stageHref?: string;
+  slideHrefBase?: string;
 }
 
 export function SlideDeepDiveClient({
@@ -20,8 +24,15 @@ export function SlideDeepDiveClient({
   highlightedCodeHtml,
   prevSlide,
   nextSlide,
+  basePath = "/cs-architecture",
+  hubLabel = "CS & Architecture",
+  stageHref,
+  slideHrefBase,
 }: SlideDeepDiveClientProps) {
   const slideLabel = `SLIDE ${String(dive.slideNumber).padStart(2, "0")}`;
+  const resolvedStageHref = stageHref ?? `/cs-architecture/${dive.stageSlug}`;
+  const resolvedSlideBase =
+    slideHrefBase ?? `/cs-architecture/${dive.stageSlug}`;
 
   return (
     <CodeCopyEnhancer>
@@ -32,12 +43,12 @@ export function SlideDeepDiveClient({
               aria-label="Breadcrumb"
               className="flex flex-wrap items-center gap-2 font-mono text-[12px] text-muted"
             >
-              <Link href="/cs-architecture" className="no-underline hover:text-ink">
-                CS &amp; Architecture
+              <Link href={basePath} className="no-underline hover:text-ink">
+                {hubLabel}
               </Link>
               <span>/</span>
               <Link
-                href={`/cs-architecture/${dive.stageSlug}`}
+                href={resolvedStageHref}
                 className="no-underline hover:text-ink"
               >
                 {dive.stageTitle}
@@ -278,7 +289,7 @@ export function SlideDeepDiveClient({
               >
                 {prevSlide ? (
                   <Link
-                    href={`/cs-architecture/${prevSlide.stageSlug}/${prevSlide.slug}`}
+                    href={`${resolvedSlideBase}/${prevSlide.slug}`}
                     className="rounded-[4px] border border-rule bg-cover/50 p-4 no-underline transition-colors hover:border-accent"
                   >
                     <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted">
@@ -296,7 +307,7 @@ export function SlideDeepDiveClient({
                 )}
                 {nextSlide ? (
                   <Link
-                    href={`/cs-architecture/${nextSlide.stageSlug}/${nextSlide.slug}`}
+                    href={`${resolvedSlideBase}/${nextSlide.slug}`}
                     className="rounded-[4px] border border-rule bg-cover/50 p-4 text-right no-underline transition-colors hover:border-accent"
                   >
                     <div className="flex items-center justify-end gap-1.5 font-mono text-[11px] text-accent">
@@ -315,7 +326,7 @@ export function SlideDeepDiveClient({
 
             <div>
               <Link
-                href={`/cs-architecture/${dive.stageSlug}#${dive.backToChapterId}`}
+                href={`${resolvedStageHref}#${dive.backToChapterId}`}
                 className="inline-flex items-center gap-2 rounded-[2px] border border-accent/40 bg-accent-soft px-4 py-2 font-mono text-[12px] font-semibold text-accent no-underline transition-colors hover:bg-accent hover:text-paper"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />

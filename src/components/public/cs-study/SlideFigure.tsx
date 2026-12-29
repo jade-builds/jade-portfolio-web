@@ -8,9 +8,14 @@ import type { SlideBlock } from "@/content/cs-study/types";
 interface SlideFigureProps {
   slide: SlideBlock;
   stageSlug?: string;
+  detailHrefBase?: string;
 }
 
-export function SlideFigure({ slide, stageSlug }: SlideFigureProps) {
+export function SlideFigure({
+  slide,
+  stageSlug,
+  detailHrefBase,
+}: SlideFigureProps) {
   const [zoomed, setZoomed] = useState(false);
 
   useEffect(() => {
@@ -25,9 +30,11 @@ export function SlideFigure({ slide, stageSlug }: SlideFigureProps) {
   }, [zoomed]);
 
   const slideLabel = `SLIDE ${String(slide.slideNumber).padStart(2, "0")}`;
+  const resolvedBase =
+    detailHrefBase ?? (stageSlug ? `/cs-architecture/${stageSlug}` : null);
   const detailHref =
-    slide.detailSlug && stageSlug
-      ? `/cs-architecture/${stageSlug}/${slide.detailSlug}`
+    slide.detailSlug && resolvedBase
+      ? `${resolvedBase}/${slide.detailSlug}`
       : null;
 
   return (
