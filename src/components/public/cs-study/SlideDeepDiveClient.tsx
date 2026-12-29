@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Cpu, Layers, Terminal } from "lucide-react";
+import { ArrowLeft, ArrowRight, Cpu, ExternalLink, Layers, Terminal } from "lucide-react";
 import Link from "next/link";
+import { Fragment } from "react";
 import { CodeCopyEnhancer } from "@/components/public/CodeCopyEnhancer";
 import { SlideFigure } from "@/components/public/cs-study/SlideFigure";
 import { ProcessVsThreadLab } from "@/components/public/cs-study/StageInteractiveLabs";
@@ -82,19 +83,83 @@ export function SlideDeepDiveClient({
             </p>
           </section>
 
-          {/* Reference Slide */}
-          <SlideFigure
-            slide={{
-              type: "slide",
-              slideNumber: dive.slideNumber,
-              imagePath: dive.imagePath,
-              title: dive.title,
-              caption:
-                "프로세스(Code·Data·Heap 완전 격리 + PCB)와 스레드(Code·Data·Heap 공유, Stack + TCB 격리)의 구조 비교.",
-              keyInsight:
-                "클릭해 전체 화면으로 확대하면 가상 주소 공간 분리 경계와 PCB/TCB 구성을 선명하게 볼 수 있습니다.",
-            }}
-          />
+          {/* Reference Slide or Flow Blueprint */}
+          {dive.imagePath ? (
+            <div className="space-y-3">
+              <SlideFigure
+                slide={{
+                  type: "slide",
+                  slideNumber: dive.slideNumber,
+                  imagePath: dive.imagePath,
+                  title: dive.title,
+                  caption: dive.subtitle,
+                  keyInsight:
+                    "클릭해 전체 화면으로 확대하면 아키텍처 세부 흐름과 상태 전이를 선명하게 볼 수 있습니다.",
+                }}
+              />
+              {dive.sourceUrl || dive.instructorName ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-rule bg-cover/50 px-4 py-2.5 font-mono text-[11.5px] text-muted">
+                  <span>
+                    {dive.instructorName
+                      ? `강의 출처: 인프런 · ${dive.instructorName}`
+                      : "강의 출처: 인프런"}
+                  </span>
+                  {dive.sourceUrl ? (
+                    <a
+                      href={dive.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-accent no-underline hover:underline"
+                    >
+                      <span>인프런 강의 원문 보기</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : dive.flowSteps ? (
+            <section className="space-y-3 rounded-[4px] border border-rule bg-[#0a1320] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">
+                  Architecture Flow Blueprint · {slideLabel}
+                </span>
+                <div className="flex items-center gap-3">
+                  {dive.instructorName ? (
+                    <span className="font-mono text-[11px] text-white/70">
+                      강사: {dive.instructorName}
+                    </span>
+                  ) : null}
+                  {dive.sourceUrl ? (
+                    <a
+                      href={dive.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-[2px] border border-white/20 px-2.5 py-1 font-mono text-[11px] text-white/85 no-underline hover:bg-white/10"
+                    >
+                      <span>인프런 강의 원문</span>
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  ) : null}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {dive.flowSteps.map((step, sIdx) => (
+                  <Fragment key={`${step}-${sIdx}`}>
+                    <span className="rounded-[2px] border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[12px] font-medium text-[#e6edf6]">
+                      {step}
+                    </span>
+                    {sIdx < dive.flowSteps!.length - 1 ? (
+                      <ArrowRight
+                        className="h-4 w-4 shrink-0 text-accent"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </Fragment>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           {/* Memory Segments & Kernel Struct Anatomy */}
           <section className="space-y-4">

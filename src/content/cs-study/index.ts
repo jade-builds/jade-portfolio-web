@@ -4,12 +4,15 @@ import { stage2NetworkStudy } from "./stage-2-network";
 import { stage3DatabaseStudy } from "./stage-3-database";
 import { stage4DistributedStudy } from "./stage-4-distributed";
 import { stage5SystemDesignStudy } from "./stage-5-system-design";
+import { stage6RealWorldCasesStudy } from "./stage-6-real-world-cases";
 import { STAGE_0_SLIDE_DEEP_DIVES } from "./slides/stage-0-slides";
 import { STAGE_1_SLIDE_DEEP_DIVES } from "./slides/stage-1-slides";
 import { STAGE_2_SLIDE_DEEP_DIVES } from "./slides/stage-2-slides";
 import { STAGE_3_SLIDE_DEEP_DIVES } from "./slides/stage-3-slides";
 import { STAGE_4_SLIDE_DEEP_DIVES } from "./slides/stage-4-slides";
 import { STAGE_5_SLIDE_DEEP_DIVES } from "./slides/stage-5-slides";
+import { STAGE_6_PART1_DEEP_DIVES } from "./slides/stage-6-part1";
+import { STAGE_6_PART2_DEEP_DIVES } from "./slides/stage-6-part2";
 import type { CsSlideDeepDive, CsStudyArticle } from "./types";
 
 export const CS_STUDY_ARTICLES: readonly CsStudyArticle[] = [
@@ -19,6 +22,7 @@ export const CS_STUDY_ARTICLES: readonly CsStudyArticle[] = [
   stage3DatabaseStudy,
   stage4DistributedStudy,
   stage5SystemDesignStudy,
+  stage6RealWorldCasesStudy,
 ];
 
 export const CS_SLIDE_DEEP_DIVES: readonly CsSlideDeepDive[] = [
@@ -28,6 +32,8 @@ export const CS_SLIDE_DEEP_DIVES: readonly CsSlideDeepDive[] = [
   ...STAGE_3_SLIDE_DEEP_DIVES,
   ...STAGE_4_SLIDE_DEEP_DIVES,
   ...STAGE_5_SLIDE_DEEP_DIVES,
+  ...STAGE_6_PART1_DEEP_DIVES,
+  ...STAGE_6_PART2_DEEP_DIVES,
 ];
 
 export function getCsStudyArticleBySlug(

@@ -4,10 +4,13 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   CheckCircle2,
   ClipboardCheck,
+  ExternalLink,
   Flame,
   Lightbulb,
+  Sparkles,
   Target,
 } from "lucide-react";
 import Link from "next/link";
@@ -22,6 +25,7 @@ import {
   DbInternalsLab,
   IoModelLab,
   K8sPodTroubleshootLab,
+  KafkaInternalsLab,
   RedisInternalsLab,
   ResilienceCircuitLab,
   SystemDesignTradeoffLab,
@@ -105,6 +109,8 @@ function renderLab(kind: CsStudyLabKind, key: string) {
       return <K8sPodTroubleshootLab key={key} />;
     case "redis-internals":
       return <RedisInternalsLab key={key} />;
+    case "kafka-internals":
+      return <KafkaInternalsLab key={key} />;
   }
 }
 
@@ -126,6 +132,97 @@ function renderBlock(
           detailHrefBase={detailHrefBase}
         />
       );
+
+    case "case-blueprint": {
+      const resolvedBase = detailHrefBase ?? `/cs-architecture/${stageSlug}`;
+      const detailHref = `${resolvedBase}/${block.detailSlug}`;
+      const lectureLabel = `LECTURE ${String(block.lectureNumber).padStart(2, "0")}`;
+      return (
+        <article
+          key={`case-${block.lectureNumber}-${index}`}
+          className="overflow-hidden rounded-[4px] border border-rule bg-cover/60 shadow-sm"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-paper/80 px-4 py-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-[2px] border border-accent/40 bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-accent">
+                {lectureLabel} · {block.badge}
+              </span>
+              <h3 className="text-[14px] font-bold text-ink">{block.title}</h3>
+            </div>
+            <div className="flex items-center gap-2">
+              <a
+                href={block.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-[2px] border border-rule bg-paper px-2.5 py-1 font-mono text-[11px] text-muted no-underline transition-colors hover:border-accent hover:text-ink"
+              >
+                <span>인프런 원문</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+              <Link
+                href={detailHref}
+                className="inline-flex items-center gap-1 rounded-[2px] border border-accent/50 bg-accent-soft px-2.5 py-1 font-mono text-[11px] font-semibold text-accent no-underline transition-colors hover:bg-accent hover:text-paper"
+              >
+                <span>세부 케이스 깊게 보기</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="space-y-4 p-4">
+            <p className="text-[14px] leading-relaxed text-body">
+              {block.summary}
+            </p>
+
+            {block.imagePath ? (
+              <Link
+                href={detailHref}
+                className="group block overflow-hidden rounded-[4px] border border-rule bg-[#0a1320]"
+                aria-label={`${block.title} 다이어그램 및 세부 해설 보기`}
+              >
+                <img
+                  src={block.imagePath}
+                  alt={block.title}
+                  loading="lazy"
+                  className="aspect-[16/9] w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
+                />
+              </Link>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-1.5 rounded-[2px] border border-rule bg-[#0a1320] p-3">
+              {block.flowSteps.map((step, sIdx) => (
+                <Fragment key={`${step}-${sIdx}`}>
+                  <span className="rounded-[2px] border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11.5px] font-medium text-[#e6edf6]">
+                    {step}
+                  </span>
+                  {sIdx < block.flowSteps.length - 1 ? (
+                    <ArrowRight
+                      className="h-3.5 w-3.5 shrink-0 text-accent"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </Fragment>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[2px] border border-accent/25 bg-accent-soft/45 px-3 py-2">
+              <div className="flex items-start gap-2">
+                <Sparkles
+                  className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                  aria-hidden="true"
+                />
+                <p className="text-[13px] font-medium leading-snug text-ink">
+                  {block.keyInsight}
+                </p>
+              </div>
+              <span className="font-mono text-[11px] text-muted">
+                강의: {block.instructorName}
+              </span>
+            </div>
+          </div>
+        </article>
+      );
+    }
 
     case "prose":
       return (
@@ -346,16 +443,55 @@ export function CsStudyArticleClient({
                   </p>
                 </div>
 
-                <figure className="overflow-hidden rounded-[4px] border border-rule bg-[#0a1320]">
-                  <img
-                    src={article.heroSlide.imagePath}
-                    alt={article.heroSlide.alt}
-                    className="aspect-[16/9] w-full object-contain"
-                  />
-                  <figcaption className="border-t border-rule bg-cover/75 px-4 py-2.5 font-mono text-[11.5px] text-muted">
-                    {article.heroSlide.caption}
-                  </figcaption>
-                </figure>
+                {article.heroSlide ? (
+                  <figure className="overflow-hidden rounded-[4px] border border-rule bg-[#0a1320]">
+                    <img
+                      src={article.heroSlide.imagePath}
+                      alt={article.heroSlide.alt}
+                      className="aspect-[16/9] w-full object-contain"
+                    />
+                    <figcaption className="border-t border-rule bg-cover/75 px-4 py-2.5 font-mono text-[11.5px] text-muted">
+                      {article.heroSlide.caption}
+                    </figcaption>
+                  </figure>
+                ) : article.heroDiagramSteps ? (
+                  <div className="space-y-3 rounded-[4px] border border-rule bg-[#0a1320] p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">
+                        Architecture Case Blueprint Flow
+                      </span>
+                      {article.sourceAttribution ? (
+                        <a
+                          href={article.sourceAttribution.courseUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono text-[11px] text-white/75 no-underline hover:text-white"
+                        >
+                          <span>
+                            {article.sourceAttribution.courseTitle} (
+                            {article.sourceAttribution.instructorName})
+                          </span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {article.heroDiagramSteps.map((step, idx) => (
+                        <Fragment key={`${step}-${idx}`}>
+                          <span className="rounded-[2px] border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[12px] font-medium text-[#e6edf6]">
+                            {step}
+                          </span>
+                          {idx < article.heroDiagramSteps!.length - 1 ? (
+                            <ArrowRight
+                              className="h-4 w-4 shrink-0 text-accent"
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                        </Fragment>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
 
                 <div className="rounded-[4px] border border-rule bg-paper p-5">
                   <div className="flex items-center gap-2">

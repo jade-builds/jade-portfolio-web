@@ -628,3 +628,124 @@ export function RedisInternalsLab() {
     </section>
   );
 }
+
+export function KafkaInternalsLab() {
+  const [tab, setTab] = useState<"partition" | "dualwrite">("partition");
+  const [rebalanceMode, setRebalanceMode] = useState<"eager" | "coop">("coop");
+  const [writeMode, setWriteMode] = useState<"dual" | "outbox">("outbox");
+
+  return (
+    <section className="rounded-[4px] border border-rule bg-cover/75 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+        <div className="flex items-center gap-2">
+          <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
+          <span className="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">
+            Interactive Lab · Kafka Partitioning &amp; Outbox CDC
+          </span>
+        </div>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => setTab("partition")}
+            className={`rounded-[2px] border px-2.5 py-1 font-mono text-[11px] ${
+              tab === "partition"
+                ? "border-accent bg-accent-soft font-semibold text-accent"
+                : "border-rule bg-paper text-muted"
+            }`}
+          >
+            파티션 &amp; 리밸런싱
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("dualwrite")}
+            className={`rounded-[2px] border px-2.5 py-1 font-mono text-[11px] ${
+              tab === "dualwrite"
+                ? "border-accent bg-accent-soft font-semibold text-accent"
+                : "border-rule bg-paper text-muted"
+            }`}
+          >
+            Dual-Write vs Outbox+CDC
+          </button>
+        </div>
+      </div>
+
+      {tab === "partition" ? (
+        <div className="mt-4 space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setRebalanceMode("eager")}
+              className={`rounded-[2px] border px-3 py-1.5 font-mono text-[12px] ${
+                rebalanceMode === "eager"
+                  ? "border-red-500/60 bg-red-500/10 font-semibold text-red-600 dark:text-red-400"
+                  : "border-rule bg-paper text-body"
+              }`}
+            >
+              Eager Rebalancing (Stop-the-World)
+            </button>
+            <button
+              type="button"
+              onClick={() => setRebalanceMode("coop")}
+              className={`rounded-[2px] border px-3 py-1.5 font-mono text-[12px] ${
+                rebalanceMode === "coop"
+                  ? "border-emerald-500/60 bg-emerald-500/10 font-semibold text-emerald-700 dark:text-emerald-400"
+                  : "border-rule bg-paper text-body"
+              }`}
+            >
+              Cooperative Sticky + Static Membership
+            </button>
+          </div>
+          <div className="rounded-[2px] border border-rule bg-paper p-4 text-[13.5px] leading-relaxed text-ink">
+            {rebalanceMode === "eager" ? (
+              <p>
+                <strong>전체 정지(Stop-the-World):</strong> 컨슈머 1대가 롤링 배포로 재시작되면 그룹 내 모든 컨슈머가 기존 파티션 소유권을 전부 반납한 뒤 재할당할 때까지 소비가 멈추며 Consumer Lag가 급증합니다.
+              </p>
+            ) : (
+              <p>
+                <strong>점진적 재배치:</strong> <code>CooperativeStickyAssignor</code>는 이동이 필요한 일부 파티션만 떼어내 넘기고 나머지는 중단 없이 계속 소비합니다. 여기에 <code>group.instance.id</code>를 두면 짧은 재시작 동안 리밸런싱 자체를 건너뜁니다.
+              </p>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setWriteMode("dual")}
+              className={`rounded-[2px] border px-3 py-1.5 font-mono text-[12px] ${
+                writeMode === "dual"
+                  ? "border-red-500/60 bg-red-500/10 font-semibold text-red-600 dark:text-red-400"
+                  : "border-rule bg-paper text-body"
+              }`}
+            >
+              애플리케이션 Dual-Write
+            </button>
+            <button
+              type="button"
+              onClick={() => setWriteMode("outbox")}
+              className={`rounded-[2px] border px-3 py-1.5 font-mono text-[12px] ${
+                writeMode === "outbox"
+                  ? "border-emerald-500/60 bg-emerald-500/10 font-semibold text-emerald-700 dark:text-emerald-400"
+                  : "border-rule bg-paper text-body"
+              }`}
+            >
+              Transactional Outbox + Debezium CDC
+            </button>
+          </div>
+          <div className="rounded-[2px] border border-rule bg-paper p-4 text-[13.5px] leading-relaxed text-ink">
+            {writeMode === "dual" ? (
+              <p>
+                <strong>데이터 유실/불일치 위험:</strong> DB 커밋 성공 후 Kafka 발행 직전 서버가 죽으면 이벤트가 영구 유실됩니다. 반대로 Kafka 먼저 발행 후 DB 롤백되면 존재하지 않는 주문의 유령 이벤트가 전파됩니다.
+              </p>
+            ) : (
+              <p>
+                <strong>로컬 ACID로 100% 정합성:</strong> 비즈니스 테이블과 <code>outbox</code> 테이블을 단일 DB 트랜잭션으로 커밋하고, Debezium CDC가 WAL/Binlog를 읽어 Kafka로 발행합니다. 컨슈머는 <code>event_id</code> 멱등 처리로 At-least-once를 완성합니다.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

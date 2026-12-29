@@ -7,7 +7,8 @@ export type CsStudyLabKind =
   | "resilience-circuit"
   | "system-design-tradeoff"
   | "k8s-pod-troubleshoot"
-  | "redis-internals";
+  | "redis-internals"
+  | "kafka-internals";
 
 export interface SlideBlock {
   type: "slide";
@@ -51,8 +52,23 @@ export interface LabBlock {
   kind: CsStudyLabKind;
 }
 
+export interface CaseBlueprintBlock {
+  type: "case-blueprint";
+  lectureNumber: number;
+  badge: string;
+  title: string;
+  summary: string;
+  imagePath?: string;
+  flowSteps: readonly string[];
+  keyInsight: string;
+  detailSlug: string;
+  sourceUrl: string;
+  instructorName: string;
+}
+
 export type CsStudyBlock =
   | SlideBlock
+  | CaseBlueprintBlock
   | ProseBlock
   | CalloutBlock
   | CodeBlock
@@ -90,10 +106,16 @@ export interface CsStudyArticle {
   readingMinutes: number;
   hook: string;
   learningGoals: readonly string[];
-  heroSlide: {
+  heroSlide?: {
     imagePath: string;
     alt: string;
     caption: string;
+  };
+  heroDiagramSteps?: readonly string[];
+  sourceAttribution?: {
+    courseTitle: string;
+    instructorName: string;
+    courseUrl: string;
   };
   chapters: readonly CsStudyChapter[];
   selfAudit: readonly CsStudySelfAuditItem[];
@@ -112,7 +134,10 @@ export interface CsSlideDeepDive {
   stageSlug: string;
   stageTitle: string;
   slideNumber: number;
-  imagePath: string;
+  imagePath?: string;
+  flowSteps?: readonly string[];
+  sourceUrl?: string;
+  instructorName?: string;
   title: string;
   subtitle: string;
   readingMinutes: number;

@@ -17,10 +17,14 @@ export default function CsArchitecturePage() {
       acc +
       art.chapters.reduce(
         (cAcc, ch) =>
-          cAcc + ch.blocks.filter((block) => block.type === "slide").length,
+          cAcc +
+          ch.blocks.filter(
+            (block) =>
+              block.type === "slide" || block.type === "case-blueprint",
+          ).length,
         0,
       ) +
-      1, // heroSlide
+      (art.heroSlide ? 1 : 0),
     0,
   );
 
@@ -30,7 +34,7 @@ export default function CsArchitecturePage() {
         <div className="mx-auto max-w-5xl px-6 py-10 sm:py-14">
           <header className="max-w-3xl">
             <span className="cat-badge">
-              Visual-First Study · 6 Stages · {totalSlides} Slides · {CS_SLIDE_DEEP_DIVES.length} Deep-Dives
+              Visual-First Study · {CS_STUDY_ARTICLES.length} Stages · {totalSlides} Visuals · {CS_SLIDE_DEEP_DIVES.length} Deep-Dives
             </span>
             <h1 className="mt-3 text-[30px] font-bold leading-[1.26] tracking-tight text-ink sm:text-[38px]">
               CS &amp; System Architecture
@@ -79,7 +83,7 @@ export default function CsArchitecturePage() {
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
               <h2 className="text-[18px] font-bold text-ink">
-                Stage 0 ~ Stage 5 전체 커리큘럼
+                Stage 0 ~ Stage {CS_STUDY_ARTICLES.length - 1} 전체 커리큘럼
               </h2>
             </div>
             <span className="font-mono text-[12px] text-muted">
@@ -92,9 +96,12 @@ export default function CsArchitecturePage() {
               const slideCount =
                 article.chapters.reduce(
                   (sum, ch) =>
-                    sum + ch.blocks.filter((b) => b.type === "slide").length,
+                    sum +
+                    ch.blocks.filter(
+                      (b) => b.type === "slide" || b.type === "case-blueprint",
+                    ).length,
                   0,
-                ) + 1;
+                ) + (article.heroSlide ? 1 : 0);
               return (
                 <article
                   key={article.slug}
@@ -102,13 +109,31 @@ export default function CsArchitecturePage() {
                 >
                   <Link
                     href={`/cs-architecture/${article.slug}`}
-                    className="block overflow-hidden border-b border-rule bg-[#0a1320]"
+                    className="block overflow-hidden border-b border-rule bg-[#0a1320] no-underline"
                   >
-                    <img
-                      src={article.heroSlide.imagePath}
-                      alt={article.heroSlide.alt}
-                      className="aspect-[16/9] w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
-                    />
+                    {article.heroSlide ? (
+                      <img
+                        src={article.heroSlide.imagePath}
+                        alt={article.heroSlide.alt}
+                        className="aspect-[16/9] w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                      />
+                    ) : (
+                      <div className="flex aspect-[16/9] flex-col justify-between p-5">
+                        <span className="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">
+                          {article.stageLabel}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(article.heroDiagramSteps ?? []).map((step) => (
+                            <span
+                              key={step}
+                              className="rounded-[2px] border border-white/15 bg-white/5 px-2 py-1 font-mono text-[11px] text-[#e6edf6]"
+                            >
+                              {step}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </Link>
                   <div className="flex flex-1 flex-col justify-between p-5">
                     <div>
